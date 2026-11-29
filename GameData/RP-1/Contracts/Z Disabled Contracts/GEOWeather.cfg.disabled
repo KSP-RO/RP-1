@@ -104,7 +104,7 @@ CONTRACT_TYPE
 			type = HasResource
 			resource = WeatherSatPayload
 			minQuantity = @/payload-0.01
-			title = Have a WeatherSatPayload of at least @/payload units on the craft
+			title = Have a WeatherSatPayload of at least @/payload liters on the craft
 			hideChildren = true
 		}
 		PARAMETER

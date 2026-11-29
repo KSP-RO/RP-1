@@ -482,6 +482,7 @@ namespace RP0
                         }
                     }
                 }
+                GameEvents.onEditorShipModified.Fire(EditorLogic.fetch.ship);
             }
 
             //RenderMergeSection(ship);

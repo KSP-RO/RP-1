@@ -12,7 +12,7 @@ namespace RP0
         private const float MassColWidth = 70f;
         private const float SimAirlaunchWindowWidth = 500f;
         private const float RealAirlaunchWindowWidth = 380f;
-        private const float PrepWindowWidth = 720f;
+        private const float PrepWindowWidth = 400f;   // minimum, the window grows to fit the carrier tables
         private const float BuyButtonWidth = 220f;
         private const float RangeColWidth = 110f;
         private const float CostColWidth = 70f;
@@ -74,11 +74,14 @@ namespace RP0
         {
             if (AirlaunchTechLevel.GetAvailable(forSim, true).Count == AirlaunchTechLevel.GetAvailable(forSim).Count)
                 return false;
-            bool v = GUILayout.Toggle(_showSuperseded, "Show superseded carriers");
+            bool v = GUILayout.Toggle(_showSuperseded, "Show superseded carriers", GUILayout.ExpandWidth(false));
             bool changed = v != _showSuperseded;
             _showSuperseded = v;
             if (changed)
+            {
                 _airlaunchPrepWindowPosition.height = _airlaunchWindowPosition.height = 1;
+                _airlaunchPrepWindowPosition.width = PrepWindowWidth;
+            }
             return changed;
         }
 
@@ -186,10 +189,16 @@ namespace RP0
         {
             if (isFilter)
             {
-                GUILayout.Label("Show carriers that can release at:", GetBoldLabelStyle());
-                DrawNumericField($"Speed ({s.SpeedRange}):", ref s.VelocityText, "m/s");
-                DrawNumericField($"Altitude ({s.AltitudeRange}):", ref s.AltitudeText, "m");
-                GUILayout.Label("These only filter the list. The exact release speed and altitude are set at launch.");
+                GUILayout.BeginHorizontal();
+                GUILayout.Label("Filter carriers", GetBoldLabelStyle(), GUILayout.ExpandWidth(false));
+                GUILayout.Label("(the exact release speed and altitude are set at launch)");
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                DrawCompactNumericField($"Speed ({s.SpeedRange}):", ref s.VelocityText, "m/s");
+                GUILayout.Space(20f);
+                DrawCompactNumericField($"Altitude ({s.AltitudeRange}):", ref s.AltitudeText, "m");
+                GUILayout.FlexibleSpace();
+                GUILayout.EndHorizontal();
             }
             else
             {
@@ -312,6 +321,7 @@ namespace RP0
             _airlaunchPrepVessel = b;
             RefreshAirlaunchPrepData(b, resetInputs: true);
             _airlaunchPrepWindowPosition.height = 1;
+            _airlaunchPrepWindowPosition.width = PrepWindowWidth;
             GUIStates.ShowAirlaunchPrep = true;
         }
 
@@ -393,6 +403,7 @@ namespace RP0
             {
                 RefreshAirlaunchPrepData(b, resetInputs: false);
                 _airlaunchPrepWindowPosition.height = 1;
+                _airlaunchPrepWindowPosition.width = PrepWindowWidth;
             }
         }
 
@@ -406,10 +417,11 @@ namespace RP0
             }
 
             GUILayout.BeginVertical();
+            GUILayout.BeginHorizontal();
             GUILayout.Label($"{b.shipName} ({b.GetTotalMass():0.#} t)");
-
             if (DrawSupersededToggle(false))
                 RefreshAirlaunchPrepData(b, resetInputs: false);
+            GUILayout.EndHorizontal();
             DrawCarrierGrid(_prepGrid, AirlaunchTechLevel.GetAvailable(false, _showSuperseded), c => c.CheckFit(b),
                             c => _airlaunchPrepProjects.TryGetValue(c.name, out var p) ? p : null);
             DrawCarrierPurchaseSection(b);
@@ -523,6 +535,16 @@ namespace RP0
             text = GUILayout.TextField(text, GUILayout.Width(70f));
             GUILayout.Label(unit, GUILayout.Width(30f));
             GUILayout.EndHorizontal();
+        }
+
+        /// <summary>
+        /// Label, field and unit packed together, for placing several inputs on one row.
+        /// </summary>
+        private static void DrawCompactNumericField(string label, ref string text, string unit)
+        {
+            GUILayout.Label(label, GUILayout.ExpandWidth(false));
+            text = GUILayout.TextField(text, GUILayout.Width(70f));
+            GUILayout.Label(unit, GUILayout.ExpandWidth(false));
         }
 
         public static void DrawAirlaunchWindow(int windowID)

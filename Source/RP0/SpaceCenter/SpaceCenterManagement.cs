@@ -173,6 +173,8 @@ namespace RP0
         public Guid PreEditorSwapLCID = Guid.Empty;
         public bool IsLaunchSiteControllerDisabled;
 
+        private bool _isFlightReady;
+        private bool _isSimGSTechLevelApplied;
         private DateTime _simMoveDeferTime = DateTime.MaxValue;
         private int _simMoveSecondsRemain = 0;
 
@@ -194,15 +196,14 @@ namespace RP0
 
             if (KSPUtils.CurrentGameIsMission()) return;
 
+            // Subscribed here rather than in Start so it can't miss PostInit's onFlightReady
+            GameEvents.onFlightReady.Add(OnFlightReady);
+
             KCTSettings.Instance.Load();
 
-            if (PresetManager.Instance == null)
-            {
-                PresetManager.Instance = new PresetManager();
-            }
-            PresetManager.Instance.SetActiveFromSaveData();
+            SCMSaveSettings.LoadForCurrentSave();
 
-            if (HighLogic.LoadedScene == GameScenes.SPACECENTER || PresetManager.Instance.ActivePreset?.GeneralSettings?.Enabled == true)
+            if (HighLogic.LoadedScene == GameScenes.SPACECENTER || SCMSaveSettings.Instance?.Enabled == true)
             {
                 var obj = new GameObject("KCTToolbarControl");
                 ToolbarControl = obj.AddComponent<ToolbarControl>();
@@ -230,7 +231,7 @@ namespace RP0
 
             if (IsFirstStart)
             {
-                PresetManager.Instance.SaveActiveToSaveData();
+                SCMSaveSettings.Instance.Save();
             }
 
             if (KCT_GUI.IsPrimarilyDisabled &&
@@ -241,7 +242,7 @@ namespace RP0
 
             KACWrapper.InitKACWrapper();
 
-            if (!PresetManager.Instance.ActivePreset.GeneralSettings.Enabled)
+            if (!SCMSaveSettings.Instance.Enabled)
             {
                 if (InputLockManager.GetControlLock(SCMKSCLock) == ControlTypes.KSC_FACILITIES)
                     InputLockManager.RemoveControlLock(SCMKSCLock);
@@ -337,7 +338,7 @@ namespace RP0
         private void StartFinished()
         {
             RP0Debug.Log("DelayedStart start");
-            if (PresetManager.Instance?.ActivePreset == null || !PresetManager.Instance.ActivePreset.GeneralSettings.Enabled)
+            if (SCMSaveSettings.Instance?.Enabled != true)
                 return;
 
             if (KCT_GUI.IsPrimarilyDisabled && !IsSimulatedFlight) return;
@@ -431,7 +432,7 @@ namespace RP0
                             // fire across the skipped time. Restored from the pre-sim backup on exit.
                             ModIntegrations.AlarmHelper.SuppressAllAlarmActions(SimulationParams.SimulationUT);
                             if (!ModUtils.IsPrincipiaInstalled)
-                                Planetarium.SetUniversalTime(SimulationParams.SimulationUT);
+                                SetSimulationUT(SimulationParams.SimulationUT);
                             else
                                 StartCoroutine(EaseSimulationUT_Coroutine(Planetarium.GetUniversalTime(), SimulationParams.SimulationUT));
                         }
@@ -451,7 +452,7 @@ namespace RP0
         public void FixedUpdate()
         {
             if (KSPUtils.CurrentGameIsMission()) return;
-            if (!PresetManager.Instance?.ActivePreset?.GeneralSettings.Enabled == true)
+            if (SCMSaveSettings.Instance?.Enabled != true)
                 return;
             double UT = Planetarium.GetUniversalTime();
             if (_lastRateUpdateUT == 0d)
@@ -483,6 +484,7 @@ namespace RP0
 
         public void OnDestroy()
         {
+            GameEvents.onFlightReady.Remove(OnFlightReady);
             _simWatermark?.DestroyGameObject();
 
             if (ToolbarControl != null)
@@ -1218,7 +1220,7 @@ namespace RP0
                     RP0Debug.Log($"cP.crewList.Count: {cp.CrewList.Count}");
                     foreach (CrewMemberAssignment assign in crewList)
                     {
-                        ProtoCrewMember crewMember = assign.PCM;
+                        ProtoCrewMember crewMember = assign?.PCM;
                         if (crewMember == null)
                             continue;
 
@@ -1247,6 +1249,11 @@ namespace RP0
             }
         }
 
+        private void OnFlightReady()
+        {
+            _isFlightReady = true;
+        }
+
         private void ProcessSimulation()
         {
             HighLogic.CurrentGame.Parameters.Flight.CanAutoSave = false;
@@ -1258,12 +1265,24 @@ namespace RP0
                 {
                     ModUtils.ToggleFailures(!simParams.DisableFailures);
                 }
+
+                if (!_isSimGSTechLevelApplied)
+                {
+                    _isSimGSTechLevelApplied = true;
+                    if (simParams.SimGroundStationTechLevel >= 0)
+                        KCTUtilities.SetRAGroundStationTechLevel(simParams.SimGroundStationTechLevel);
+                }
+
                 if (!simParams.SimulateInOrbit || !FlightDriver.CanRevertToPrelaunch)
                 {
                     // Either the player does not want to start in orbit or they saved and then loaded back into that save
                     simParams.IsVesselMoved = true;
                     return;
                 }
+
+                // Wait for FlightDriver.PostInit to capture the initial flight state with the vessel on the pad.
+                // Fixes Principia crash caused by packed vessel parts not being initialized (flightID 0).
+                if (!_isFlightReady) return;
 
                 int secondsForMove = simParams.DelayMoveSeconds;
                 if (_simMoveDeferTime == DateTime.MaxValue)
@@ -1691,20 +1710,40 @@ namespace RP0
                 FlightDriver.fetch.framesBeforeInitialSave += Time.frameCount - currentFrame;
                 currentFrame = Time.frameCount;
                 OrbitPhysicsManager.HoldVesselUnpack();
-                Planetarium.SetUniversalTime(nextUT);
+                SetSimulationUT(nextUT);
 
                 yield return new WaitForFixedUpdate();
             }
 
             OrbitPhysicsManager.HoldVesselUnpack();
-            Planetarium.SetUniversalTime(targetUT);
+            SetSimulationUT(targetUT);
+        }
+
+        /// <summary>
+        /// Jumps to the simulation UT without the loaded vessels living through the skipped time.
+        /// FlightIntegrator takes UT - Vessel.lastUT as elapsed time, so without the lastUT reset it runs
+        /// an analytic thermal update over the whole jump, and mods hooked into it (e.g. RealFuels boiloff)
+        /// apply that much time to the vessel.
+        /// </summary>
+        private static void SetSimulationUT(double ut)
+        {
+            Planetarium.SetUniversalTime(ut);
+            foreach (Vessel v in FlightGlobals.VesselsLoaded)
+            {
+                if (v.lastUT >= 0)
+                    v.lastUT = ut;
+            }
         }
 
         #endregion
 
         #region Editor
 
-        private void EditorRecalculation()
+        /// <summary>
+        /// Updates EditorVessel if the ship has changed since it was last calculated.
+        /// Runs once a second, and can be called to get current values without waiting for that.
+        /// </summary>
+        public void EditorRecalculation()
         {
             if (IsEditorRecalcuationRequired)
             {
@@ -1775,7 +1814,7 @@ namespace RP0
                 {
                     if (oldFac == EditorFacility.VAB)
                     {
-                        if (oldLC.LCType == LaunchComplexType.Pad)
+                        if (oldLC != null && oldLC.LCType == LaunchComplexType.Pad)
                         {
                             // cache this off -- we swapped editors
                             PreEditorSwapLCID = oldLC.ID;
@@ -1867,10 +1906,7 @@ namespace RP0
                 if (ActiveSC.ActiveLC.ActiveLPInstance is LCLaunchPad pad)
                 {
                     if (KCTUtilities.GetFacilityLevel(SpaceCenterFacility.LaunchPad) != pad.level)
-                    {
-                        ActiveSC.ActiveLC.SwitchLaunchPad(ActiveSC.ActiveLC.ActiveLaunchPadIndex, false);
-                        pad.UpdateLaunchpadDestructionState(false);
-                    }
+                        pad.SetActive();
                 }
                 yield return _wfsHalf;
             }
@@ -1939,7 +1975,7 @@ namespace RP0
                 double researchTime = UTDiff;
                 while (researchTime > 0d && TechList.Count > 0)
                 {
-                    researchTime = TechList[0].IncrementProgress(UTDiff);
+                    researchTime = TechList[0].IncrementProgress(researchTime);
                 }
 
                 if (fundTarget.IsValid && fundTarget.GetTimeLeft() < 0.5d)
@@ -1974,7 +2010,7 @@ namespace RP0
                 double timeForBuild = UTDiff;
                 while (timeForBuild > 0d && currentLC.BuildList.Count > 0)
                 {
-                    timeForBuild = currentLC.BuildList[0].IncrementProgress(UTDiff);
+                    timeForBuild = currentLC.BuildList[0].IncrementProgress(timeForBuild);
                 }
 
                 for (int i = currentLC.Recon_Rollout.Count; i-- > 0;)
@@ -2073,9 +2109,27 @@ namespace RP0
             _recoverCallback.Invoke();
         }
 
+        /// <summary>
+        /// The stock recovery button unlocks based on horizontal speed only but the stock click handler
+        /// also rejects vertical movement, so a vessel bobbing in water often can't be recovered.
+        /// Request the recovery directly instead, the same way recovery to VAB/SPH does it.
+        /// </summary>
+        private void DoNormalRecoveryInFlight()
+        {
+            if (FlightGlobals.ClearToSave(logMsg: false) == ClearToSaveStatus.NOT_WHILE_ON_A_LADDER ||
+                !HighLogic.CurrentGame.Parameters.Flight.CanLeaveToSpaceCenter)
+            {
+                // Let stock show its own popup or refuse the recovery
+                DoNormalRecovery();
+                return;
+            }
+
+            GameEvents.OnVesselRecoveryRequested.Fire(FlightGlobals.ActiveVessel);
+        }
+
         private void QueueRepairFailures()
         {
-            KCT_Preset_General settings = PresetManager.Instance.ActivePreset.GeneralSettings;
+            SCMSaveSettings settings = SCMSaveSettings.Instance;
             if (settings.BuildTimes)
             {
                 var dataModule = FlightGlobals.ActiveVessel.vesselModules.Find(vm => vm is KCTVesselTracker) as KCTVesselTracker;
@@ -2157,7 +2211,7 @@ namespace RP0
                     tooltipText = isVABAllowed ? genericReuseText : $"Can only be used when the vessel was built in VAB.{techLimitText}"
                 });
 
-                options.Add(new DialogGUIButtonWithTooltip("Normal recovery", DoNormalRecovery)
+                options.Add(new DialogGUIButtonWithTooltip("Normal recovery", DoNormalRecoveryInFlight)
                 {
                     tooltipText = "Vessel will be scrapped and the total value of recovered parts will be refunded."
                 });
@@ -2173,16 +2227,32 @@ namespace RP0
             }
             else
             {
-                options.Add(new DialogGUIButtonWithTooltip("Recover", DoNormalRecovery));
+                options.Add(new DialogGUIButtonWithTooltip("Recover", DoNormalRecoveryInFlight));
             }
 
             options.Add(new DialogGUIButton("Cancel", () => { }));
+
+            // Pause so that the vessel state can't change between opening the dialog and choosing an option
+            bool pausedByDialog = !FlightDriver.Pause;
+            if (pausedByDialog)
+                FlightDriver.SetPause(true, postScreenMessage: false);
 
             var diag = new MultiOptionDialog("RecoverVesselPopup",
                 string.Empty,
                 "Recover vessel",
                 null, options: options.ToArray());
-            PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), diag, false, HighLogic.UISkin).HideGUIsWhilePopup();
+            PopupDialog popup = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), diag, false, HighLogic.UISkin).HideGUIsWhilePopup();
+
+            if (pausedByDialog)
+            {
+                popup.onDestroy.AddListener(() =>
+                {
+                    // LoadedSceneIsFlight turns false as soon as a scene change is requested.
+                    // FlightDriver resets the pause itself when the flight scene is torn down.
+                    if (HighLogic.LoadedSceneIsFlight && FlightDriver.Pause)
+                        FlightDriver.SetPause(false, postScreenMessage: false);
+                });
+            }
         }
 
         #endregion

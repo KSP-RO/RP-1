@@ -929,12 +929,6 @@
     <Content Include="..\GameData\RP-1\Contracts\Sounding Rockets\DistanceSoundingIntermediate.cfg">
       <Link>Contracts\Sounding Rockets\DistanceSoundingIntermediate.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Sounding Rockets\Downrange.cfg">
-      <Link>Contracts\Sounding Rockets\Downrange.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Sounding Rockets\DownrangeEarly.cfg">
-      <Link>Contracts\Sounding Rockets\DownrangeEarly.cfg</Link>
-    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Sounding Rockets\First Flight.cfg">
       <Link>Contracts\Sounding Rockets\First Flight.cfg</Link>
     </Content>
@@ -968,26 +962,29 @@
     <Content Include="..\GameData\RP-1\Contracts\Sounding Rockets\SuborbitalReturn.cfg">
       <Link>Contracts\Sounding Rockets\SuborbitalReturn.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\DockingPlane.cfg">
-      <Link>Contracts\Spaceplanes\DockingPlane.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\Spaceplane_1Crew_Rep.cfg">
+      <Link>Contracts\Spaceplanes\Spaceplane_1Crew_Rep.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\FirstPlaneOrbit.cfg">
-      <Link>Contracts\Spaceplanes\FirstPlaneOrbit.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\Spaceplane_2Crew_Rep.cfg">
+      <Link>Contracts\Spaceplanes\Spaceplane_2Crew_Rep.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\OrbitalPlane1.cfg">
-      <Link>Contracts\Spaceplanes\OrbitalPlane1.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\Spaceplane_3Crew_Rep.cfg">
+      <Link>Contracts\Spaceplanes\Spaceplane_3Crew_Rep.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\OrbitalPlane2.cfg">
-      <Link>Contracts\Spaceplanes\OrbitalPlane2.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\Spaceplane_Demo.cfg">
+      <Link>Contracts\Spaceplanes\Spaceplane_Demo.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\OrbitalPlane3.cfg">
-      <Link>Contracts\Spaceplanes\OrbitalPlane3.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\Spaceplane_Demo_Rep.cfg">
+      <Link>Contracts\Spaceplanes\Spaceplane_Demo_Rep.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\RendezvousPlane.cfg">
-      <Link>Contracts\Spaceplanes\RendezvousPlane.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\Spaceplane_Docking.cfg">
+      <Link>Contracts\Spaceplanes\Spaceplane_Docking.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\SuborbitalPlaneCrewed.cfg">
-      <Link>Contracts\Spaceplanes\SuborbitalPlaneCrewed.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\Spaceplane_Orbital.cfg">
+      <Link>Contracts\Spaceplanes\Spaceplane_Orbital.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\Spaceplane_RDV.cfg">
+      <Link>Contracts\Spaceplanes\Spaceplane_RDV.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\Ariel Landing.cfg">
       <Link>Contracts\Uranian Moon Landings\Ariel Landing.cfg</Link>
@@ -1063,9 +1060,6 @@
     </Content>
     <Content Include="..\GameData\RP-1\Filter_Extensions_Configs\non_wip_RP0.cfg">
       <Link>Filter_Extensions_Configs\non_wip_RP0.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\KCT_Presets\RP1_KCT_Presets.cfg">
-      <Link>KCT_Presets\RP1_KCT_Presets.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Localization\de-de.cfg">
       <Link>Localization\de-de.cfg</Link>
@@ -1520,7 +1514,6 @@
     <Content Include="..\GameData\RP-1\Tree\UpgradeCleanup.cfg">
       <Link>Tree\UpgradeCleanup.cfg</Link>
     </Content>
-
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSHARP.Targets" />
   <ProjectExtensions>

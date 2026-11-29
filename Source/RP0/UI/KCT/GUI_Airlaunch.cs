@@ -39,7 +39,6 @@ namespace RP0
             public double Velocity, Altitude;
             public bool ParseOk;
             public bool SelectedInRange;
-            public bool HasFitting;
             public string SpeedRange = string.Empty, AltitudeRange = string.Empty;
 
             public AirlaunchTechLevel Selected => AirlaunchTechLevel.GetByName(SelectedCarrier);
@@ -100,15 +99,14 @@ namespace RP0
         }
 
         /// <summary>
-        /// Draws release speed/altitude inputs, the table of carriers that can lift the vessel
-        /// and the lists of carriers that can't.
+        /// Draws release speed/altitude inputs above the table of carriers that can lift the vessel,
+        /// then the lists of carriers that can't.
         /// </summary>
         /// <param name="getPrep">Prep project per carrier for cost/time columns, or null to hide those columns (sims)</param>
         private static void DrawCarrierGrid(CarrierGridState s, IReadOnlyList<AirlaunchTechLevel> carriers, Func<AirlaunchTechLevel, FitResult> getFit,
                                             Func<AirlaunchTechLevel, ReconRolloutProject> getPrep)
         {
             var fitting = carriers.Where(c => getFit(c) == FitResult.Fits).ToList();
-            s.HasFitting = fitting.Count > 0;
             if (fitting.Count == 0)
             {
                 GUILayout.Label("None of your carrier aircraft can lift this vessel.", GetLabelStyleYellow());
@@ -126,6 +124,9 @@ namespace RP0
                 var forAltitude = velocityOk ? fitting.Where(c => s.Velocity >= c.MinVelocity && s.Velocity <= c.MaxVelocity).ToList() : fitting;
                 s.SpeedRange = forSpeed.Count > 0 ? $"{forSpeed.Min(c => c.MinVelocity):0} - {forSpeed.Max(c => c.MaxVelocity):0} m/s" : "none at this altitude";
                 s.AltitudeRange = forAltitude.Count > 0 ? $"{forAltitude.Min(c => c.MinAltitude):0} - {forAltitude.Max(c => c.MaxAltitude):0} m" : "none at this speed";
+
+                DrawReleaseInputs(s, isFilter: getPrep != null);
+                GUILayout.Space(5f);
 
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("Carrier", GUILayout.Width(CarrierColWidth));
@@ -180,13 +181,21 @@ namespace RP0
         /// <summary>
         /// Release speed/altitude inputs for a carrier grid, drawn in the same style as the other numeric fields. The available ranges are computed by <see cref="DrawCarrierGrid"/>.
         /// </summary>
-        private static void DrawReleaseInputs(CarrierGridState s)
+        /// <param name="isFilter">Prep window: the values only filter the carriers, the actual release values are entered at launch</param>
+        private static void DrawReleaseInputs(CarrierGridState s, bool isFilter)
         {
-            if (!s.HasFitting)
-                return;
-
-            DrawNumericField($"Release speed ({s.SpeedRange}):", ref s.VelocityText, "m/s");
-            DrawNumericField($"Release altitude ({s.AltitudeRange}):", ref s.AltitudeText, "m");
+            if (isFilter)
+            {
+                GUILayout.Label("Show carriers that can release at:", GetBoldLabelStyle());
+                DrawNumericField($"Speed ({s.SpeedRange}):", ref s.VelocityText, "m/s");
+                DrawNumericField($"Altitude ({s.AltitudeRange}):", ref s.AltitudeText, "m");
+                GUILayout.Label("These only filter the list. The exact release speed and altitude are set at launch.");
+            }
+            else
+            {
+                DrawNumericField($"Release speed ({s.SpeedRange}):", ref s.VelocityText, "m/s");
+                DrawNumericField($"Release altitude ({s.AltitudeRange}):", ref s.AltitudeText, "m");
+            }
             if (!s.ParseOk)
                 GUILayout.Label("Enter a numeric speed and altitude", GetOrangeTextStyle());
         }
@@ -406,8 +415,6 @@ namespace RP0
             DrawCarrierPurchaseSection(b);
 
             GUILayout.Space(5f);
-            DrawReleaseInputs(_prepGrid);
-            GUILayout.Space(5f);
             GUILayout.BeginHorizontal();
             AirlaunchTechLevel carrier = _prepGrid.Selected;
             GUI.enabled = carrier != null && _prepGrid.ParseOk && _prepGrid.SelectedInRange && _airlaunchPrepProjects.ContainsKey(carrier.name);
@@ -548,11 +555,7 @@ namespace RP0
             DrawNumericField("Distance from Space Center:", ref _sKscDistance, "km");
             DrawNumericField("Azimuth from Space Center:", ref _sKscAzimuth, "°");
             DrawNumericField("Launch azimuth:", ref _sAzimuth, "°");
-            if (isSim)
-            {
-                DrawReleaseInputs(_simGrid);
-            }
-            else
+            if (!isSim)
             {
                 AirlaunchTechLevel carrier = _airlaunchParams.Carrier;
                 DrawNumericField(carrier != null ? $"Release speed ({carrier.MinVelocity:0} - {carrier.MaxVelocity:0} m/s):" : "Release speed:", ref _sVelocity, "m/s");

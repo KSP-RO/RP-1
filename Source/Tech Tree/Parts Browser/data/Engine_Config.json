@@ -19216,6 +19216,28 @@
         "module_tags": []
     },
     {
+        "name": "Vulcain-2.1",
+        "title": "Vulcain-2.1",
+        "description": "",
+        "mod": "Engine_Config",
+        "cost": 505,
+        "entry_cost": 0,
+        "category": "HYDROLOX",
+        "info": "",
+        "year": "2024",
+        "technology": "hydrolox2019",
+        "era": "11-NF",
+        "ro": true,
+        "orphan": false,
+        "rp0_conf": false,
+        "spacecraft": "Ariane 6",
+        "engine_config": "Vulcain",
+        "upgrade": true,
+        "entry_cost_mods": "25000,Vulcain-2",
+        "identical_part_name": "",
+        "module_tags": []
+    },
+    {
         "name": "WAC-Corporal",
         "title": "WAC-Corporal",
         "description": "",

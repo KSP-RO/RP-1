@@ -1541,10 +1541,7 @@ namespace RP0
             if (airlaunchPrep == null && AirlaunchTechLevel.AnyTechResearched())
             {
                 string vpID = b.shipID.ToString();
-                AirlaunchTechLevel cheapestFit = AirlaunchTechLevel.GetAvailable(false, includeSuperseded: true)
-                                                                   .Where(c => c.CheckFit(b) == AirlaunchTechLevel.FitResult.Fits)
-                                                                   .OrderBy(c => c.CostMultiplier)
-                                                                   .FirstOrDefault();
+                AirlaunchTechLevel cheapestFit = GetCheapestFittingCarrier(b);
                 if (cheapestFit == null && AirlaunchTechLevel.GetPurchasable().Any(c => c.CheckFit(b) == AirlaunchTechLevel.FitResult.Fits))
                 {
                     // No owned carrier fits, but one can be bought from the prep window

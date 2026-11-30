@@ -120,7 +120,7 @@ namespace RP0
                 return 0;
 
             double result = vessel.effectiveCost * 0.25d * (carrier?.CostMultiplier ?? 1d);
-            result = result * _RolloutCostBasePortion + Math.Max(0d, result * _RolloutCostSubsidyPortion - GetAirlaunchBP(vessel, carrier) * Database.SettingsSC.salaryEngineers / (365.25d * 86400d * _EngineerBPRate));
+            result = result * _RolloutCostBasePortion + Math.Max(0d, result * _RolloutCostSubsidyPortion - GetAirlaunchBP(vessel) * Database.SettingsSC.salaryEngineers / (365.25d * 86400d * _EngineerBPRate));
             return result * 0.5d;
         }
 

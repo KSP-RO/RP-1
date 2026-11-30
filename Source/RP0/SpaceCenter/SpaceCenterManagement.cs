@@ -351,8 +351,16 @@ namespace RP0
                 _pendingAirlaunchUpgrade = false;
                 // Carriers used to unlock with the tech alone; grant the new upgrade to existing saves
                 foreach (AirlaunchTechLevel c in AirlaunchTechLevel.All)
+                {
                     if (c.IsTechResearched && !c.IsPurchased)
+                    {
                         PartUpgradeManager.Handler.SetUnlocked(c.UpgradeName, true);
+                        // Also tell ECM, or later carriers would charge for this one as an unpaid prerequisite.
+                        // Not firing OnPartUpgradePurchased, since that spends unlock credit.
+                        RealFuels.EntryCostDatabase.SetUnlocked(c.UpgradeName);
+                    }
+                }
+                RealFuels.EntryCostDatabase.UpdateEntryCosts();
             }
 
             if (ActiveSC == null)

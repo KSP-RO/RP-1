@@ -65,6 +65,7 @@ namespace RP0
         }
 
         private static bool _showSuperseded;
+        private static bool _showSupersededPending;   // toggle value, applied on the next Layout event so Layout and Repaint draw the same rows
 
         /// <summary>
         /// Toggle to also list carriers superseded by a better one (e.g. launch on the cheaper B-50 once the NB-52 is bought).
@@ -74,14 +75,15 @@ namespace RP0
         {
             if (AirlaunchTechLevel.GetAvailable(forSim, true).Count == AirlaunchTechLevel.GetAvailable(forSim).Count)
                 return false;
-            bool v = GUILayout.Toggle(_showSuperseded, "Show superseded carriers", GUILayout.ExpandWidth(false));
-            bool changed = v != _showSuperseded;
-            _showSuperseded = v;
-            if (changed)
+            bool changed = false;
+            if (Event.current.type == EventType.Layout && _showSupersededPending != _showSuperseded)
             {
+                _showSuperseded = _showSupersededPending;
                 _airlaunchPrepWindowPosition.height = _airlaunchWindowPosition.height = 1;
                 _airlaunchPrepWindowPosition.width = PrepWindowWidth;
+                changed = true;
             }
+            _showSupersededPending = GUILayout.Toggle(_showSupersededPending, "Show superseded carriers", GUILayout.ExpandWidth(false));
             return changed;
         }
 
@@ -232,12 +234,11 @@ namespace RP0
                 GUIStates.ShowAirlaunchCapability = false;
                 return;
             }
-            IReadOnlyList<AirlaunchTechLevel> carriers = AirlaunchTechLevel.GetAvailable(false, _showSuperseded);
-            var fitting = carriers.Where(c => c.CheckFit(vessel) == FitResult.Fits).ToList();
-
             GUILayout.BeginVertical();
             if (DrawSupersededToggle(false))
                 _airlaunchCapabilityWindowPosition.height = 1;
+            IReadOnlyList<AirlaunchTechLevel> carriers = AirlaunchTechLevel.GetAvailable(false, _showSuperseded);
+            var fitting = carriers.Where(c => c.CheckFit(vessel) == FitResult.Fits).ToList();
             Vector3 size = vessel.GetShipSize();
             GUILayout.Label($"Vessel: {vessel.GetTotalMass():0.#} t, {size.x:0.#} x {size.y:0.#} x {size.z:0.#} m");
             GUILayout.Space(5f);
@@ -316,6 +317,12 @@ namespace RP0
         private static readonly List<AirlaunchTechLevel> _airlaunchPurchasable = new List<AirlaunchTechLevel>();
         private static readonly Dictionary<string, CarrierPrice> _airlaunchPrices = new Dictionary<string, CarrierPrice>();
 
+        /// <summary>
+        /// Cheapest purchased carrier that can lift the vessel, out of the carriers the prep window lists.
+        /// </summary>
+        private static AirlaunchTechLevel GetCheapestFittingCarrier(VesselProject b) =>
+            AirlaunchTechLevel.GetAvailable(false, _showSuperseded).Where(c => c.CheckFit(b) == FitResult.Fits).OrderBy(c => c.CostMultiplier).FirstOrDefault();
+
         public static void OpenAirlaunchPrepWindow(VesselProject b)
         {
             _airlaunchPrepVessel = b;
@@ -346,7 +353,10 @@ namespace RP0
                 _airlaunchPrices[c.name] = new CarrierPrice { PreCreditCost = pre, PostCreditCost = post, Credit = credit, CanAfford = canAfford };
             }
 
-            if (resetInputs || !fitting.Exists(c => c.name == _prepGrid.SelectedCarrier))
+            // On open, pre-select the carrier the build list priced
+            if (resetInputs)
+                _prepGrid.Init(fitting, GetCheapestFittingCarrier(b)?.name);
+            else if (!fitting.Exists(c => c.name == _prepGrid.SelectedCarrier))
                 _prepGrid.Init(fitting, _prepGrid.SelectedCarrier);
         }
 
@@ -433,8 +443,8 @@ namespace RP0
             if (GUILayout.Button(carrier != null ? $"Prep on {carrier.title}" : "Select a carrier"))
             {
                 string vpID = b.shipID.ToString();
-                // Re-check in case the vessel got prepped while the window was open
-                if (b.LC != null && !b.LC.Recon_Rollout.Exists(r => r.associatedID == vpID))
+                // Re-check in case the vessel got prepped, scrapped or moved while the window was open
+                if (b.LC != null && b.LC.Warehouse.Contains(b) && !b.LC.Recon_Rollout.Exists(r => r.associatedID == vpID))
                 {
                     ReconRolloutProject prep = _airlaunchPrepProjects[carrier.name];
                     prep.airlaunchVelocity = _prepGrid.Velocity;
@@ -550,8 +560,25 @@ namespace RP0
         public static void DrawAirlaunchWindow(int windowID)
         {
             bool isSim = SpaceCenterManagement.Instance.IsSimulatedFlight;
-            // Re-initialize when switching between sim and real launches or between vessels, so a stale carrier isn't reused.
-            string paramsKey = isSim ? "sim" + FlightGlobals.ActiveVessel?.id : SpaceCenterManagement.Instance.LaunchedVessel.shipID.ToString();
+            // Re-initialize when switching between sim and real launches, between vessels or carriers, so a stale carrier isn't reused.
+            string paramsKey;
+            if (isSim)
+            {
+                paramsKey = "sim" + FlightGlobals.ActiveVessel?.id;
+            }
+            else
+            {
+                VesselProject vessel = SpaceCenterManagement.Instance.LaunchedVessel;
+                string vpID = vessel.shipID.ToString();
+                ReconRolloutProject mount = vessel.LC?.Recon_Rollout.Find(r => r.associatedID == vpID && r.RRType == ReconRolloutProject.RolloutReconType.AirlaunchMount);
+                // The window stays open while the build list is usable, so the vessel can get unmounted or scrapped meanwhile
+                if (mount == null || !mount.IsComplete())
+                {
+                    CloseAirlaunchWindow();
+                    return;
+                }
+                paramsKey = vpID + "|" + mount.airlaunchCarrier;
+            }
             if (_airlaunchParams == null || _airlaunchParamsKey != paramsKey)
             {
                 _airlaunchParamsKey = paramsKey;
@@ -625,12 +652,7 @@ namespace RP0
             }
             if (GUILayout.Button("Cancel"))
             {
-                _centralWindowPosition.width = 150;
-                _centralWindowPosition.x = (Screen.width - 150) / 2;
-                GUIStates.ShowAirlaunch = false;
-                GUIStates.ShowBuildList = true;
-                _errorMsg = null;
-                _airlaunchParams = null; // re-init on next open so a stale carrier isn't reused
+                CloseAirlaunchWindow();
             }
             GUILayout.EndHorizontal();
 
@@ -639,6 +661,16 @@ namespace RP0
             if (!Input.GetMouseButtonDown(1) && !Input.GetMouseButtonDown(2))
                 GUI.DragWindow();
             ClampWindow(ref _airlaunchWindowPosition, strict: true);
+        }
+
+        private static void CloseAirlaunchWindow()
+        {
+            _centralWindowPosition.width = 150;
+            _centralWindowPosition.x = (Screen.width - 150) / 2;
+            GUIStates.ShowAirlaunch = false;
+            GUIStates.ShowBuildList = true;
+            _errorMsg = null;
+            _airlaunchParams = null; // re-init on next open so a stale carrier isn't reused
         }
 
         private static void HandleLaunch()

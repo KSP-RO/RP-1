@@ -52,6 +52,9 @@ namespace RP0
         public double MaxDropAngle; // Maximum flight path angle at release (deg)
 
         [Persistent]
+        public bool ParachuteDrop; // Payload is extracted and descends under parachutes; the drop angle is then its pitch, not its flight path angle
+
+        [Persistent]
         public double MaxMass; // Maximum mass (t)
 
         [Persistent]
@@ -112,6 +115,11 @@ namespace RP0
         }
 
         public double ClampDropAngle(double angle) => System.Math.Max(MinDropAngle, System.Math.Min(MaxDropAngle, angle));
+
+        /// <summary>
+        /// Carriers that can only release within a few degrees of level always release level, so the angle isn't worth asking for.
+        /// </summary>
+        public bool HasNoticeableDropAngle => System.Math.Max(-MinDropAngle, MaxDropAngle) > 5d;
 
         public bool EnvelopeContains(double velocity, double altitude) =>
             velocity >= MinVelocity && velocity <= MaxVelocity && altitude >= MinAltitude && altitude <= MaxAltitude;

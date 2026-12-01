@@ -587,7 +587,10 @@ namespace RP0
                 DrawNumericField(carrier != null ? $"Release altitude ({carrier.MinAltitude:0} - {carrier.MaxAltitude:0} m):" : "Release altitude:", ref _sAltitude, "m");
             }
             AirlaunchTechLevel angleCarrier = _airlaunchParams.Carrier;
-            DrawNumericField(angleCarrier != null ? $"Release angle ({angleCarrier.MinDropAngle:0.#} to {angleCarrier.MaxDropAngle:0.#}°):" : "Release angle:", ref _sDropAngle, "°");
+            if (angleCarrier != null && angleCarrier.HasNoticeableDropAngle)
+                DrawNumericField($"{(angleCarrier.ParachuteDrop ? "Pitch under parachute" : "Release angle")} ({angleCarrier.MinDropAngle:0.#} to {angleCarrier.MaxDropAngle:0.#}°):", ref _sDropAngle, "°");
+            else
+                _sDropAngle = "0";
 
             try
             {

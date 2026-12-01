@@ -6,6 +6,8 @@ namespace RP0
 {
     public class AirlaunchUtils
     {
+        private const int CountdownSeconds = 10;
+        private const double ParachuteDescentRate = 25d; // m/s under main chutes
 
         public static IEnumerator DoAirlaunchRoutine(AirlaunchParams launchParams, Guid vesselId, bool skipCountdown = false)
         {
@@ -68,13 +70,15 @@ namespace RP0
             Vector3d planetRotVelocity = Vector3d.Cross(omega, holdStartRelPos);
             Vector3d east = planetRotVelocity.normalized;
             Vector3d north = Vector3d.Cross(east, up);
-            // The carrier flies level at the horizontal part of the release velocity; the payload is released along the drop angle.
-            GetReleaseVelocity(launchParams, east, north, up, out Vector3d holdDriftVel, out Vector3d holdStartSurfVel);
+            // The carrier flies along the drop angle during the countdown, or the payload descends under parachutes.
+            Vector3d holdStartSurfVel = GetReleaseVelocity(launchParams, east, north, up, out _, out _);
+            // Start the climb/descent below/above the release altitude so the payload is still released at it.
+            holdStartRelPos -= up * (Vector3d.Dot(holdStartSurfVel, up) * CountdownSeconds);
 
-            // Hold physics inactive for 10 seconds by continuously refreshing the physics hold
+            // Hold physics inactive for the countdown by continuously refreshing the physics hold
             // expiry override (prevents GoOffRails from unpacking) and patching the orbital state
             // each fixed update to counteract Keplerian drift.
-            for (int i = 10; i > 0; i--)
+            for (int i = CountdownSeconds; i > 0; i--)
             {
                 ScreenMessages.PostScreenMessage($"Airlaunching in {i}...", 1f, ScreenMessageStyle.UPPER_CENTER, XKCDColors.Red);
 
@@ -94,7 +98,7 @@ namespace RP0
                     double deltaT = Planetarium.GetUniversalTime() - holdStartUT;
                     float rotAngleDeg = (float)(omega.magnitude * deltaT * Mathf.Rad2Deg);
                     Quaternion rot = Quaternion.AngleAxis(rotAngleDeg, (Vector3)omega.normalized);
-                    Vector3d velocityOffset = holdDriftVel - planetRotVelocity;
+                    Vector3d velocityOffset = holdStartSurfVel - planetRotVelocity;
                     Vector3d newRelPos = (Vector3d)(rot * (Vector3)(holdStartRelPos + velocityOffset * deltaT));
 
                     // Inertial velocity = frame velocity at new position + rotated surface launch velocity.
@@ -124,23 +128,27 @@ namespace RP0
         }
 
         /// <summary>
-        /// Surface-relative release velocity split into its horizontal part (along the launch azimuth) and the full vector including the drop angle.
+        /// Surface-relative release velocity. Normally along the launch azimuth pitched by the drop angle;
+        /// for parachute drops level along the azimuth plus the parachute descent rate.
+        /// heading is the level launch direction, nose the vessel's pitched forward direction.
         /// </summary>
-        private static void GetReleaseVelocity(AirlaunchParams launchParams, Vector3d east, Vector3d north, Vector3d up, out Vector3d horizontal, out Vector3d full)
+        private static Vector3d GetReleaseVelocity(AirlaunchParams launchParams, Vector3d east, Vector3d north, Vector3d up, out Vector3d heading, out Vector3d nose)
         {
             double az = Mathf.Deg2Rad * launchParams.LaunchAzimuth;
             double pitch = Mathf.Deg2Rad * launchParams.DropAngle;
-            Vector3d heading = Math.Sin(az) * east + Math.Cos(az) * north;
-            horizontal = heading * (launchParams.Velocity * Math.Cos(pitch));
-            full = horizontal + up * (launchParams.Velocity * Math.Sin(pitch));
+            heading = Math.Sin(az) * east + Math.Cos(az) * north;
+            nose = heading * Math.Cos(pitch) + up * Math.Sin(pitch);
+            if (launchParams.Carrier?.ParachuteDrop == true)
+                return heading * launchParams.Velocity - up * ParachuteDescentRate;
+            return nose * launchParams.Velocity;
         }
 
         /// <summary>
-        /// DoAirlaunch releases the vessel level along the launch azimuth. Tilt its velocity and nose by the drop angle.
+        /// DoAirlaunch releases the vessel level along the launch azimuth. Tilt its nose by the drop angle and set the release velocity.
         /// </summary>
         private static void ApplyDropAngle(Vessel v, AirlaunchParams launchParams)
         {
-            if (v == null || launchParams.DropAngle == 0d)
+            if (v == null || (launchParams.DropAngle == 0d && launchParams.Carrier?.ParachuteDrop != true))
                 return;
 
             double ut = Planetarium.GetUniversalTime();
@@ -149,13 +157,11 @@ namespace RP0
             Vector3d up = relPos.normalized;
             Vector3d east = Vector3d.Cross(v.mainBody.angularVelocity, relPos).normalized;
             Vector3d north = Vector3d.Cross(east, up);
-            GetReleaseVelocity(launchParams, east, north, up, out _, out Vector3d full);
-            double az = Mathf.Deg2Rad * launchParams.LaunchAzimuth;
-            Vector3d level = (Math.Sin(az) * east + Math.Cos(az) * north) * launchParams.Velocity;
+            Vector3d full = GetReleaseVelocity(launchParams, east, north, up, out Vector3d heading, out Vector3d nose);
 
-            Vector3d obtVel = v.orbit.getOrbitalVelocityAtUT(ut).xzy + (full - level);
+            Vector3d obtVel = v.orbit.getOrbitalVelocityAtUT(ut).xzy + (full - heading * launchParams.Velocity);
             v.orbit.UpdateFromStateVectors(relPos.xzy, obtVel.xzy, v.mainBody, ut);
-            v.SetRotation(Quaternion.FromToRotation((Vector3)level, (Vector3)full) * v.transform.rotation);
+            v.SetRotation(Quaternion.FromToRotation((Vector3)heading, (Vector3)nose) * v.transform.rotation);
         }
 
         /// <summary>

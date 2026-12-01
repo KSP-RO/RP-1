@@ -6,27 +6,29 @@ using ROUtils.DataTypes;
 namespace RP0
 {
     /// <summary>
-    /// An airlaunch carrier aircraft
+    /// An airlaunch carrier aircraft. Loaded into <see cref="Database.AirlaunchCarriers"/> on game start.
     /// </summary>
     public class AirlaunchTechLevel : ConfigNodePersistenceBase, IConfigNode
     {
+        public enum FitResult { Fits, TooHeavy, TooLarge }
+
         /// <summary>
         /// Stable id, persisted in saves.
         /// </summary>
         [Persistent]
-        public string name; // ID
+        public string name;
 
         /// <summary>
         /// Display name.
         /// </summary>
         [Persistent]
-        public string title; // Display name
+        public string title;
 
         [Persistent]
         public string TechRequired;
 
         [Persistent]
-        public string Supersedes; // Plane this carrier replaces/improves
+        public string Supersedes; // Carrier this one replaces/improves
 
         [Persistent]
         public double MinAltitude; // Minimum altitude (m)
@@ -50,7 +52,7 @@ namespace RP0
         public double MaxDropAngle; // Maximum flight path angle at release (deg)
 
         [Persistent]
-        public double MaxMass; // Maximum mass (kg)
+        public double MaxMass; // Maximum mass (t)
 
         [Persistent]
         public Vector3 MaxSize; // Size in m*m*m
@@ -61,7 +63,11 @@ namespace RP0
         [Persistent]
         public double TimeMultiplier = 1d; // Multiplier to mounting time
 
-        private static List<AirlaunchTechLevel> _carriers = null;
+        // Carrier lists are queried for every hangar vessel on every OnGUI event, so they're built once per frame.
+        // Callers must not modify the returned lists.
+        private static int _cacheFrame = -1;
+        private static readonly Dictionary<(bool forSim, bool includeSuperseded), List<AirlaunchTechLevel>> _availableCache = new();
+        private static List<AirlaunchTechLevel> _purchasableCache;
 
         public AirlaunchTechLevel() { }
 
@@ -79,47 +85,11 @@ namespace RP0
             return $"{name};Alt:{MaxAltitude};Vel:{MaxVelocity}";
         }
 
-        public double MaxMassTonnes => MaxMass / 1000d;
-
-        public double ClampDropAngle(double angle) => System.Math.Max(MinDropAngle, System.Math.Min(MaxDropAngle, angle));
-
-        public string TechTitle => ResearchAndDevelopment.GetTechnologyTitle(TechRequired);
-
-
-        public bool CanLaunchVessel(VesselProject vessel, out string reason)
-        {
-            if (vessel == null)
-            {
-                reason = "No vessel";
-                return false;
-            }
-            return CanLaunchVessel(vessel.GetTotalMass(), vessel.GetShipSize(), out reason);
-        }
-
         /// <param name="mass">Vessel mass in tonnes</param>
         /// <param name="dimensions">Vessel size in m (width, height, length)</param>
-        public bool CanLaunchVessel(double mass, Vector3 dimensions, out string reason)
-        {
-            switch (CheckFit(mass, dimensions))
-            {
-                case FitResult.TooHeavy:
-                    reason = $"mass {mass:0.#} t > {MaxMassTonnes:0.#} t max";
-                    return false;
-                case FitResult.TooLarge:
-                    reason = $"size {dimensions.x:0.#} x {dimensions.y:0.#} x {dimensions.z:0.#} m > {MaxSize.x:0.#} x {MaxSize.y:0.#} x {MaxSize.z:0.#} m max";
-                    return false;
-                default:
-                    reason = null;
-                    return true;
-            }
-        }
-
-        public enum FitResult { Fits, TooHeavy, TooLarge }
-
-        /// <param name="mass">Vessel mass in tonnes</param>
         public FitResult CheckFit(double mass, Vector3 dimensions)
         {
-            if (mass > MaxMassTonnes)
+            if (mass > MaxMass)
                 return FitResult.TooHeavy;
             if (dimensions.x > MaxSize.x | dimensions.y > MaxSize.y | dimensions.z > MaxSize.z)
                 return FitResult.TooLarge;
@@ -127,6 +97,21 @@ namespace RP0
         }
 
         public FitResult CheckFit(VesselProject vessel) => CheckFit(vessel.GetTotalMass(), vessel.GetShipSize());
+
+        public bool CanLaunchVessel(VesselProject vessel, out string reason)
+        {
+            double mass = vessel.GetTotalMass();
+            Vector3 dimensions = vessel.GetShipSize();
+            reason = CheckFit(mass, dimensions) switch
+            {
+                FitResult.TooHeavy => $"mass {mass:0.#} t > {MaxMass:0.#} t max",
+                FitResult.TooLarge => $"size {dimensions.x:0.#} x {dimensions.y:0.#} x {dimensions.z:0.#} m > {MaxSize.x:0.#} x {MaxSize.y:0.#} x {MaxSize.z:0.#} m max",
+                _ => null
+            };
+            return reason == null;
+        }
+
+        public double ClampDropAngle(double angle) => System.Math.Max(MinDropAngle, System.Math.Min(MaxDropAngle, angle));
 
         public bool EnvelopeContains(double velocity, double altitude) =>
             velocity >= MinVelocity && velocity <= MaxVelocity && altitude >= MinAltitude && altitude <= MaxAltitude;
@@ -159,39 +144,16 @@ namespace RP0
         /// <summary>
         /// What the player has to do to get this carrier, e.g. "NB-52B (purchase in R&D)".
         /// </summary>
-        public string UnlockHint => IsTechResearched ? $"{title} (purchase in R&D)" : $"{title} ({TechTitle})";
+        public string UnlockHint => IsTechResearched ? $"{title} (purchase in R&D)" : $"{title} ({ResearchAndDevelopment.GetTechnologyTitle(TechRequired)})";
 
         /// <summary>
         /// Marker for carriers that can be simulated but not yet used for real launches.
         /// </summary>
         public string SimAvailabilityTag => IsUnlocked ? string.Empty : IsTechResearched ? " (not purchased)" : " (researching)";
 
-        public static IReadOnlyList<AirlaunchTechLevel> All
-        {
-            get
-            {
-                EnsureLoaded();
-                return _carriers;
-            }
-        }
+        public static bool AnyUnderResearch() => Database.AirlaunchCarriers.Any(c => c.IsUnderResearch);
 
-        public static bool AnyUnlocked()
-        {
-            EnsureLoaded();
-            return _carriers.Any(c => c.IsUnlocked);
-        }
-
-        public static bool AnyUnderResearch()
-        {
-            EnsureLoaded();
-            return _carriers.Any(c => c.IsUnderResearch);
-        }
-
-        public static bool AnyTechResearched()
-        {
-            EnsureLoaded();
-            return _carriers.Any(c => c.IsTechResearched);
-        }
+        public static bool AnyTechResearched() => Database.AirlaunchCarriers.Any(c => c.IsTechResearched);
 
         /// <summary>
         /// Entry cost of the carrier's upgrade, including any unpurchased prerequisites from ENTRYCOSTMODS. Before strategies and unlock credit.
@@ -214,7 +176,7 @@ namespace RP0
             Harmony.RFECMPatcher.techNode = null;
             if (success)
             {
-                InvalidateCache();
+                ClearCache();
                 PartUpgradeManager.Handler.SetUnlocked(up.name, true);
                 GameEvents.OnPartUpgradePurchased.Fire(up);
             }
@@ -236,45 +198,38 @@ namespace RP0
             return superseded;
         }
 
+        private static void ClearCache()
+        {
+            _availableCache.Clear();
+            _purchasableCache = null;
+        }
+
+        private static void ClearCacheOnNewFrame()
+        {
+            if (_cacheFrame != Time.frameCount)
+            {
+                _cacheFrame = Time.frameCount;
+                ClearCache();
+            }
+        }
+
         /// <summary>
         /// Available carriers in config order, without those superseded by another available carrier unless includeSuperseded is set.
         /// </summary>
         public static IReadOnlyList<AirlaunchTechLevel> GetAvailable(bool forSim, bool includeSuperseded = false)
         {
-            EnsureLoaded();
-            ValidateCache();
-            int idx = (forSim ? 1 : 0) | (includeSuperseded ? 2 : 0);
-            if (_availableCache[idx] != null)
-                return _availableCache[idx];
+            ClearCacheOnNewFrame();
+            if (_availableCache.TryGetValue((forSim, includeSuperseded), out var cached))
+                return cached;
 
-            var available = _carriers.Where(c => c.IsAvailable(forSim)).ToList();
+            var available = Database.AirlaunchCarriers.Where(c => c.IsAvailable(forSim)).ToList();
             if (!includeSuperseded)
             {
                 var superseded = GetSuperseded(available);
                 available.RemoveAll(c => superseded.Contains(c.name));
             }
-            return _availableCache[idx] = available;
-        }
-
-        // Carrier lists are queried for every hangar vessel on every OnGUI event, so they're computed once per frame.
-        // Callers must not modify the returned lists.
-        private static int _cacheFrame = -1;
-        private static readonly List<AirlaunchTechLevel>[] _availableCache = new List<AirlaunchTechLevel>[4];
-        private static List<AirlaunchTechLevel> _purchasableCache;
-
-        private static void ValidateCache()
-        {
-            if (_cacheFrame != Time.frameCount)
-            {
-                InvalidateCache();
-                _cacheFrame = Time.frameCount;
-            }
-        }
-
-        private static void InvalidateCache()
-        {
-            System.Array.Clear(_availableCache, 0, _availableCache.Length);
-            _purchasableCache = null;
+            _availableCache[(forSim, includeSuperseded)] = available;
+            return available;
         }
 
         /// <summary>
@@ -282,59 +237,28 @@ namespace RP0
         /// </summary>
         public static IReadOnlyList<AirlaunchTechLevel> GetPurchasable()
         {
-            EnsureLoaded();
-            ValidateCache();
-            if (_purchasableCache != null)
-                return _purchasableCache;
-
-            var superseded = GetSuperseded(_carriers.Where(c => c.IsUnlocked));
-            return _purchasableCache = _carriers.Where(c => c.IsTechResearched && !c.IsPurchased && !superseded.Contains(c.name)).ToList();
+            ClearCacheOnNewFrame();
+            if (_purchasableCache == null)
+            {
+                var superseded = GetSuperseded(Database.AirlaunchCarriers.Where(c => c.IsUnlocked));
+                _purchasableCache = Database.AirlaunchCarriers.Where(c => c.IsTechResearched && !c.IsPurchased && !superseded.Contains(c.name)).ToList();
+            }
+            return _purchasableCache;
         }
 
         public static AirlaunchTechLevel GetByName(string carrierName)
         {
             if (string.IsNullOrEmpty(carrierName))
                 return null;
-            EnsureLoaded();
-            return _carriers.FirstOrDefault(c => c.name == carrierName);
+            return Database.AirlaunchCarriers.FirstOrDefault(c => c.name == carrierName);
         }
 
         /// <summary>
         /// First carrier in config order (regardless of unlock state) that can lift the vessel.
         /// </summary>
-        public static AirlaunchTechLevel FirstFittingInConfig(VesselProject vessel)
+        public static AirlaunchTechLevel GetFirstFittingConfig(VesselProject vessel)
         {
-            EnsureLoaded();
-            return _carriers.FirstOrDefault(c => c.CheckFit(vessel) == FitResult.Fits);
-        }
-
-        /// <summary>
-        /// Resolves the carrier for a stored name. Saves from before carriers existed have no name. If none existed, use the most capable unlocked carrier that fits or last unlocked one 
-        /// </summary>
-        public static AirlaunchTechLevel Resolve(string carrierName, VesselProject vessel)
-        {
-            var carrier = GetByName(carrierName);
-            if (carrier != null)
-                return carrier;
-
-            var available = GetAvailable(false);
-            return available.LastOrDefault(c => c.CanLaunchVessel(vessel, out _)) ?? available.LastOrDefault();
-        }
-
-        private static void EnsureLoaded()
-        {
-            if (_carriers == null)
-            {
-                _carriers = new List<AirlaunchTechLevel>();
-
-                foreach (ConfigNode parentNode in GameDatabase.Instance.GetConfigNodes("KCTAIRLAUNCHTECHS"))
-                {
-                    foreach (ConfigNode n in parentNode.GetNodes("AIRLAUNCHTECHLEVEL"))
-                    {
-                        _carriers.Add(new AirlaunchTechLevel(n));
-                    }
-                }
-            }
+            return Database.AirlaunchCarriers.FirstOrDefault(c => c.CheckFit(vessel) == FitResult.Fits);
         }
     }
 }

@@ -37,9 +37,10 @@ namespace RP0
                 return _cachedRolloutRateLeader;
             }
         }
-        private static void DrawEditorAirlaunchInfo(VesselProject vessel)
+
+        private static void DrawAirlaunchCapabilityButton(VesselProject vessel)
         {
-            if (vessel == null || AirlaunchTechLevel.All.Count == 0)
+            if (vessel == null || Database.AirlaunchCarriers.Count == 0)
                 return;
 
             if (GUILayout.Button("Airlaunch Capability"))
@@ -205,7 +206,7 @@ namespace RP0
                 }
 
                 if (isHangar)
-                    DrawEditorAirlaunchInfo(SpaceCenterManagement.Instance.EditorVessel);
+                    DrawAirlaunchCapabilityButton(SpaceCenterManagement.Instance.EditorVessel);
             }
 
             GUILayout.BeginHorizontal();

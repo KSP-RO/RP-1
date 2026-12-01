@@ -350,7 +350,7 @@ namespace RP0
             {
                 _pendingAirlaunchUpgrade = false;
                 // Carriers used to unlock with the tech alone; grant the new upgrade to existing saves
-                foreach (AirlaunchTechLevel c in AirlaunchTechLevel.All)
+                foreach (AirlaunchTechLevel c in Database.AirlaunchCarriers)
                 {
                     if (c.IsTechResearched && !c.IsPurchased)
                     {
@@ -361,6 +361,27 @@ namespace RP0
                     }
                 }
                 RealFuels.EntryCostDatabase.UpdateEntryCosts();
+
+                // Vessels mounted before carriers existed launch on the highest unlocked carrier, as they used to
+                AirlaunchTechLevel best = Database.AirlaunchCarriers.LastOrDefault(c => c.IsUnlocked);
+                if (best != null)
+                {
+                    foreach (var ksc in KSCs)
+                    {
+                        foreach (var lc in ksc.LaunchComplexes)
+                        {
+                            foreach (var rr in lc.Recon_Rollout)
+                            {
+                                if (rr.RRType == ReconRolloutProject.RolloutReconType.AirlaunchMount)
+                                {
+                                    rr.airlaunchCarrier = best.name;
+                                    rr.airlaunchVelocity = best.MaxVelocity;
+                                    rr.airlaunchAltitude = best.MaxAltitude;
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             if (ActiveSC == null)

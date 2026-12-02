@@ -111,7 +111,7 @@
         "spacecraft": "",
         "engine_config": "BE-7",
         "upgrade": false,
-        "entry_cost_mods": "",
+        "entry_cost_mods": "BE-7",
         "identical_part_name": "",
         "module_tags": [
             "EngineLiquidTurbo",

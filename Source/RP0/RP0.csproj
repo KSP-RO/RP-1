@@ -179,8 +179,11 @@
     <Compile Include="Harmony\CustomBarnKit.cs" />
     <Compile Include="Addons\LoadingScreenChanger.cs" />
     <Compile Include="Settings\SpaceCenterSettings.cs" />
+    <Compile Include="Maintenance\BudgetReports.cs" />
     <Compile Include="Maintenance\MaintenanceHandler.cs" />
+    <Compile Include="Maintenance\MaintenancePeriod.cs" />
     <Compile Include="Crew\CrewHandler.cs" />
+    <Compile Include="Settings\ContractPayloads.cs" />
     <Compile Include="Settings\GameParameters.cs" />
     <Compile Include="PartModules\ModuleNonRecharge.cs" />
     <Compile Include="PartModules\ModuleNonReentryRated.cs" />
@@ -216,8 +219,11 @@
     <Compile Include="Tooling\ModuleToolingSSTUTank.cs" />
     <Compile Include="Tooling\Parameter.cs" />
     <Compile Include="Tooling\ParameterUnits.cs" />
+    <Compile Include="Tooling\EditorTooling.cs" />
+    <Compile Include="Tooling\ToolingBuckets.cs" />
     <Compile Include="Tooling\ToolingDatabase.cs" />
     <Compile Include="Tooling\ToolingDefinition.cs" />
+    <Compile Include="Tooling\ToolingPartResizer.cs" />
     <Compile Include="Tooling\ToolingScenario.cs" />
     <Compile Include="Tooling\ModuleToolingPTank.cs" />
     <Compile Include="UI\TooltipController_TextFunc.cs" />
@@ -240,7 +246,6 @@
     <Compile Include="UI\ContractGUI.cs" />
     <Compile Include="UI\Tooltip.cs" />
     <Compile Include="UI\ToolingGUI.cs" />
-    <Compile Include="UI\ToolingPartResizer.cs" />
     <Compile Include="UI\AvionicsGUI.cs" />
     <Compile Include="UI\Chart\LineChart.cs" />
     <Compile Include="UI\Chart\LineChartGraphic.cs" />
@@ -294,6 +299,7 @@
     <Compile Include="Utilities\CraftFileSanitizer.cs" />
     <Compile Include="Utilities\KCTUtilities.cs" />
     <Compile Include="SpaceCenter\SpaceCenterManagement.cs" />
+    <Compile Include="SpaceCenter\VesselCostBreakdown.cs" />
     <Compile Include="Utilities\ScienceUtils.cs" />
     <Compile Include="Utilities\TextureScale.cs" />
     <Compile Include="Persistence\KCTVesselTracker.cs" />

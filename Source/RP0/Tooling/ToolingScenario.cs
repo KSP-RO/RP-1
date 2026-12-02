@@ -50,6 +50,19 @@ namespace RP0
         protected void LoadSettings(ConfigNode n) => LoadSettings();
         protected void LoadSettings() => toolingEnabled = HighLogic.CurrentGame.Mode == Game.Modes.CAREER;
 
+        /// <summary>
+        /// While on, every part counts as tooled, so the editor shows the integration time and cost of a fully tooled vessel.
+        /// </summary>
+        public void SetFullyTooledPreview(bool on)
+        {
+            if (on)
+                toolingEnabled = false;
+            else
+                LoadSettings();
+
+            GameEvents.onEditorShipModified.Fire(EditorLogic.fetch.ship);
+        }
+
         public ToolingDefinition GetToolingDefinition(string name)
         {
             EnsureDefinitionsLoaded();

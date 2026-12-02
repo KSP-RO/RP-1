@@ -63,6 +63,8 @@ namespace RP0.Crew
             }
         }
 
+        public bool IsLockedByAC => ACLevelRequirement > KCTUtilities.GetFacilityLevel(SpaceCenterFacility.AstronautComplex);
+
         internal string PartsTooltip;
 
         public TrainingTemplate()

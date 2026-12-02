@@ -1,8 +1,6 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
-using RP0.ModIntegrations;
 
 namespace RP0.Crew
 {
@@ -11,8 +9,6 @@ namespace RP0.Crew
         private TrainingCourse _selectedCourse = null;
         private ProtoCrewMember _selectedNaut = null;
         private Vector2 _nautListScroll = new Vector2();
-        private readonly Dictionary<ProtoCrewMember, TrainingCourse> _activeMap = new Dictionary<ProtoCrewMember, TrainingCourse>();
-        private readonly Dictionary<ProtoCrewMember, TrainingCourse> _pendingMap = new Dictionary<ProtoCrewMember, TrainingCourse>();
         private Vector2 _courseSelectorScroll = new Vector2();
         private GUIStyle _courseBtnStyle = null;
         private GUIStyle _courseBtnUnavailStyle = null;
@@ -59,19 +55,14 @@ namespace RP0.Crew
 
         protected void RenderNautListRow(UITab currentTab, ProtoCrewMember student)
         {
-            TrainingCourse currentCourse = null;
-            if (_activeMap.ContainsKey(student))
-                currentCourse = _activeMap[student];
-            TrainingCourse pendingCourse = null;
-            if (_pendingMap.ContainsKey(student))
-                pendingCourse = _pendingMap[student];
-            bool selectedForCourse = _selectedCourse != null && _selectedCourse.Students.Contains(student);
+            CrewHandler.NautTrainingState state = CrewHandler.Instance.GetTrainingState(student, out TrainingCourse course);
             GUILayout.BeginHorizontal();
             try
             {
                 GUILayout.Label($"{student.trait.Substring(0, 1)} {student.experienceLevel}", GUILayout.Width(24));
-                if (currentCourse == null && pendingCourse == null && _selectedCourse != null && (selectedForCourse || _selectedCourse.MeetsStudentReqs(student, allowInactive: true)))
+                if (_selectedCourse != null && CrewHandler.Instance.CanChooseForCourse(_selectedCourse, student))
                 {
+                    bool selectedForCourse = _selectedCourse.Students.Contains(student);
                     var c = new GUIContent(student.name, "Select for training");
                     if (RenderToggleButton(c, selectedForCourse, GUILayout.Width(144)))
                     {
@@ -93,38 +84,31 @@ namespace RP0.Crew
                     GUILayout.Label(student.name, GUILayout.Width(144));
                 }
 
-                string course, complete, retires;
-                bool isInactive = false;
-                if (currentCourse == null)
+                string courseText, complete, retires;
+                switch (state)
                 {
-                    if (pendingCourse != null)
-                    {
-                        course = "(queued)";
-                        complete = RP0DTUtils.PrintDate(pendingCourse.GetProjectedStartUT(), false);
-                    }
-                    else if (student.rosterStatus == ProtoCrewMember.RosterStatus.Assigned)
-                    {
-                        course = "(in-flight)";
+                    case CrewHandler.NautTrainingState.Training:
+                        courseText = course.GetItemName();
+                        complete = RP0DTUtils.PrintDate(Planetarium.GetUniversalTime() + course.GetTimeLeft(), false);
+                        break;
+                    case CrewHandler.NautTrainingState.Queued:
+                        courseText = "(queued)";
+                        complete = RP0DTUtils.PrintDate(course.GetProjectedStartUT(), false);
+                        break;
+                    case CrewHandler.NautTrainingState.InFlight:
+                        courseText = "(in-flight)";
                         complete = "(n/a)";
-                    }
-                    else if (student.inactive)
-                    {
-                        course = "(inactive)";
+                        break;
+                    case CrewHandler.NautTrainingState.Inactive:
+                        courseText = "(inactive)";
                         complete = RP0DTUtils.PrintDate(student.inactiveTimeEnd, false);
-                        isInactive = true;
-                    }
-                    else
-                    {
-                        course = "(free)";
+                        break;
+                    default:
+                        courseText = "(free)";
                         complete = "(n/a)";
-                    }
+                        break;
                 }
-                else
-                {
-                    course = currentCourse.GetItemName();
-                    complete = RP0DTUtils.PrintDate(Planetarium.GetUniversalTime() + currentCourse.GetTimeLeft(), false);
-                }
-                GUILayout.Label(course, GUILayout.Width(96));
+                GUILayout.Label(courseText, GUILayout.Width(96));
                 GUILayout.Label(complete, GUILayout.Width(80));
 
                 double retireTime = CrewHandler.Instance.GetRetireTime(student.name);
@@ -138,32 +122,31 @@ namespace RP0.Crew
                 }
                 GUILayout.Label(retires, GUILayout.Width(80));
 
-                if (currentCourse != null)
+                switch (state)
                 {
-                    if (currentCourse.SeatMin > 1)
-                    {
-                        if (GUILayout.Button(new GUIContent("X", "Cancel training"), HighLogic.Skin.button, GUILayout.ExpandWidth(false)))
-                            CancelCourse(currentCourse);
-                    }
-                    else
-                    {
-                        if (GUILayout.Button(new GUIContent("X", "Remove from training"), HighLogic.Skin.button, GUILayout.ExpandWidth(false)))
-                            LeaveCourse(currentCourse, student);
-                    }
+                    case CrewHandler.NautTrainingState.Training:
+                        if (course.CancelsWhenStudentLeaves)
+                        {
+                            if (GUILayout.Button(new GUIContent("X", "Cancel training"), HighLogic.Skin.button, GUILayout.ExpandWidth(false)))
+                                ConfirmCancelCourse(course);
+                        }
+                        else
+                        {
+                            if (GUILayout.Button(new GUIContent("X", "Remove from training"), HighLogic.Skin.button, GUILayout.ExpandWidth(false)))
+                                ConfirmLeaveCourse(course, student);
+                        }
 
-                    if (GUILayout.Button(_nautRowAlarmBtnContent, HighLogic.Skin.button, GUILayout.ExpandWidth(false)))
-                    {
-                        CreateCourseFinishAlarm(student, currentCourse);
-                    }
-                }
-                else if (pendingCourse != null)
-                {
-                    if (GUILayout.Button(new GUIContent("X", "Cancel queued training"), HighLogic.Skin.button, GUILayout.ExpandWidth(false)))
-                        CancelPendingCourse(pendingCourse);
-                }
-                else if (isInactive && GUILayout.Button(_nautRowAlarmBtnContent, HighLogic.Skin.button, GUILayout.ExpandWidth(false)))
-                {
-                    CreateReturnToDutyAlarm(student);
+                        if (GUILayout.Button(_nautRowAlarmBtnContent, HighLogic.Skin.button, GUILayout.ExpandWidth(false)))
+                            CrewHandler.Instance.CreateCourseFinishAlarm(student, course);
+                        break;
+                    case CrewHandler.NautTrainingState.Queued:
+                        if (GUILayout.Button(new GUIContent("X", "Cancel queued training"), HighLogic.Skin.button, GUILayout.ExpandWidth(false)))
+                            ConfirmCancelQueuedCourse(course);
+                        break;
+                    case CrewHandler.NautTrainingState.Inactive:
+                        if (GUILayout.Button(_nautRowAlarmBtnContent, HighLogic.Skin.button, GUILayout.ExpandWidth(false)))
+                            CrewHandler.Instance.CreateReturnToDutyAlarm(student);
+                        break;
                 }
             }
             catch (Exception ex)
@@ -175,7 +158,6 @@ namespace RP0.Crew
 
         private void RenderSummaryBody(UITab currentTab)
         {
-            UpdateActiveCourseMap();
             float scrollHeight = currentTab == UITab.Astronauts ? 420 : 305;
             _nautListScroll = GUILayout.BeginScrollView(_nautListScroll, GUILayout.Width(505), GUILayout.Height(scrollHeight));
             try
@@ -224,20 +206,11 @@ namespace RP0.Crew
             _courseSelectorScroll = GUILayout.BeginScrollView(_courseSelectorScroll, GUILayout.Width(505), GUILayout.Height(430));
             try
             {
-                int acLevel = KCTUtilities.GetFacilityLevel(SpaceCenterFacility.AstronautComplex);
-                foreach (TrainingTemplate course in CrewHandler.Instance.TrainingTemplates)
+                foreach (TrainingTemplate course in CrewHandler.Instance.GetSelectableTemplates(_showAllTrainings))
                 {
-                    // Mission trainings are only available for purchased parts
-                    if (course.type == TrainingTemplate.TrainingType.Mission && course.isTemporary)
-                        continue;
-
-                    if (!_showAllTrainings && course.isTemporary && course.IsUnlocked)
-                        continue;
-
-                    int reqLevel = course.ACLevelRequirement;
-                    bool isLocked = reqLevel > acLevel;
+                    bool isLocked = course.IsLockedByAC;
                     var style = isLocked ? _courseBtnUnavailStyle : (course.isTemporary ? _courseBtnStyle : HighLogic.Skin.button);
-                    var c = new GUIContent(course.name, isLocked ? $"Requires level {reqLevel + 1} AC.\n{course.PartsTooltip}" : course.PartsTooltip);
+                    var c = new GUIContent(course.name, isLocked ? $"Requires level {course.ACLevelRequirement + 1} AC.\n{course.PartsTooltip}" : course.PartsTooltip);
                     if (GUILayout.Button(c, style))
                     {
                         _selectedCourse = new TrainingCourse(course);
@@ -284,40 +257,26 @@ namespace RP0.Crew
             if (!string.IsNullOrEmpty(_selectedCourse.Description))
                 GUILayout.Label(_selectedCourse.Description);
 
-            int acLevel = KCTUtilities.GetFacilityLevel(SpaceCenterFacility.AstronautComplex);
-            int reqLevel = _selectedCourse.ACLevelRequirement;
-            bool isLocked = reqLevel > acLevel;
-            if (isLocked)
-                GUILayout.Label($"This training requires an Astronaut Complex of level {reqLevel + 1} or higher. Upgrade the Astronaut Complex.", _lockedCourseLblStyle);
+            if (_selectedCourse.IsLockedByAC)
+                GUILayout.Label($"This training requires an Astronaut Complex of level {_selectedCourse.ACLevelRequirement + 1} or higher. Upgrade the Astronaut Complex.", _lockedCourseLblStyle);
 
             if (_selectedCourse.IsTemporary)
                 GUILayout.Label("Tech for this part is still being researched", _tempCourseLblStyle);
 
             RenderSummaryBody(UITab.NewCourse);
             if (_selectedCourse.SeatMax > 0)
-                GUILayout.Label($"{_selectedCourse.SeatMax - _selectedCourse.Students.Count} remaining seat(s).");
-            bool underMin = _selectedCourse.SeatMin > _selectedCourse.Students.Count;
-            if (underMin)
-                GUILayout.Label($"{_selectedCourse.SeatMin - _selectedCourse.Students.Count} more naut(s) required.");
+                GUILayout.Label($"{_selectedCourse.SeatsRemaining} remaining seat(s).");
+            if (_selectedCourse.StudentsMissing > 0)
+                GUILayout.Label($"{_selectedCourse.StudentsMissing} more naut(s) required.");
             const string tooltipProf = "Time for Proficiency training varies\nbased on nauts' prior proficiencies";
             const string tooltipMission = "Time for Mission training varies\nbased on nauts' stupidity";
             string typeTooltip = _selectedCourse.Type == TrainingTemplate.TrainingType.Proficiency ? tooltipProf : tooltipMission;
 
-            // If any selected naut is on R&R the course can't start now; it will be queued and start
-            // once all have returned. In that case the finish date is measured from the projected
-            // start (end of R&R), not from now, so we don't show a date that assumes an instant start.
-            bool anyOnLeave = false;
-            foreach (ProtoCrewMember student in _selectedCourse.Students)
-            {
-                if (student.inactive)
-                {
-                    anyOnLeave = true;
-                    break;
-                }
-            }
-
+            // A course with crew on R&R is queued and starts once all of them are back, so its finish
+            // date counts from that start rather than from now.
+            bool anyOnLeave = _selectedCourse.AnyStudentOnLeave;
             double timeLeft = _selectedCourse.GetTimeLeft();
-            double startUT = anyOnLeave ? _selectedCourse.GetProjectedStartUT() : Planetarium.GetUniversalTime();
+            double startUT = _selectedCourse.GetProjectedStartUT();
             GUILayout.Label(new GUIContent($"Will take {RP0DTUtils.PrintDateDeltaCompact(timeLeft, true, false)}", typeTooltip));
             if (anyOnLeave)
                 GUILayout.Label($"Some crew are on leave. Training will start when all have returned, around {RP0DTUtils.PrintDate(startUT, false)}.");
@@ -327,39 +286,23 @@ namespace RP0.Crew
                 GUILayout.Label($"Retirement increase (avg): {RP0DTUtils.PrintDateDeltaCompact(_selectedCourse.AverageRetireExtension(), true, false)}");
             }
 
-            if (!isLocked && !underMin)
+            if (_selectedCourse.CanStart &&
+                GUILayout.Button(anyOnLeave ? "Queue Training" : "Start Training", HighLogic.Skin.button, GUILayout.ExpandWidth(false)) &&
+                CrewHandler.Instance.StartOrQueueCourse(_selectedCourse) != CrewHandler.StartCourseResult.Failed)
             {
-                if (anyOnLeave)
-                {
-                    if (GUILayout.Button("Queue Training", HighLogic.Skin.button, GUILayout.ExpandWidth(false)))
-                    {
-                        CrewHandler.Instance.PendingTrainingCourses.Add(_selectedCourse);
-                        _selectedCourse = null;
-                    }
-                }
-                else if (GUILayout.Button("Start Training", HighLogic.Skin.button, GUILayout.ExpandWidth(false)))
-                {
-                    if (_selectedCourse.StartCourse())
-                    {
-                        CrewHandler.Instance.TrainingCourses.Add(_selectedCourse);
-                        _selectedCourse = null;
-                        MaintenanceHandler.Instance.ScheduleMaintenanceUpdate();
-                    }
-                }
+                _selectedCourse = null;
             }
             return _selectedCourse == null ? UITab.Astronauts : UITab.NewCourse;
         }
 
         public void RenderNautTab()
         {
-            UpdateActiveCourseMap();
-
             GUILayout.BeginHorizontal();
             GUILayout.FlexibleSpace();
             GUILayout.Label(_selectedNaut.name);
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
-            
+
             GUILayout.BeginHorizontal();
             try
             {
@@ -386,9 +329,8 @@ namespace RP0.Crew
                 GUILayout.EndHorizontal();
             }
 
-            if (_activeMap.ContainsKey(_selectedNaut))
+            if (CrewHandler.Instance.GetTrainingState(_selectedNaut, out TrainingCourse currentCourse) == CrewHandler.NautTrainingState.Training)
             {
-                TrainingCourse currentCourse = _activeMap[_selectedNaut];
                 GUILayout.BeginHorizontal();
                 try
                 {
@@ -396,15 +338,15 @@ namespace RP0.Crew
                         GUILayout.Label("Training paused - purchase the required part to resume");
                     else
                         GUILayout.Label($"Training for {currentCourse.GetItemName()} until {RP0DTUtils.PrintDate(Planetarium.GetUniversalTime() + currentCourse.GetTimeLeft(), false)}");
-                    if (currentCourse.SeatMin > 1)
+                    if (currentCourse.CancelsWhenStudentLeaves)
                     {
                         if (GUILayout.Button("Cancel", HighLogic.Skin.button, GUILayout.ExpandWidth(false)))
-                            CancelCourse(currentCourse);
+                            ConfirmCancelCourse(currentCourse);
                     }
                     else
                     {
                         if (GUILayout.Button("Remove", HighLogic.Skin.button, GUILayout.ExpandWidth(false)))
-                            LeaveCourse(currentCourse, _selectedNaut);
+                            ConfirmLeaveCourse(currentCourse, _selectedNaut);
                     }
                 }
                 catch (Exception ex)
@@ -416,19 +358,11 @@ namespace RP0.Crew
             GUILayout.Label(CrewHandler.Instance.GetTrainingString(_selectedNaut));
         }
 
-        private void LeaveCourse(TrainingCourse course, ProtoCrewMember student)
+        private void ConfirmLeaveCourse(TrainingCourse course, ProtoCrewMember student)
         {
             DialogGUIBase[] options = new DialogGUIBase[3];
             options[0] = new DialogGUIFlexibleSpace();
-            options[1] = new DialogGUIButton("Yes", () =>
-            {
-                course.RemoveStudent(student);
-                if (course.Students.Count == 0)
-                {
-                    CrewHandler.Instance.TrainingCourses.Remove(course);
-                    MaintenanceHandler.Instance.ScheduleMaintenanceUpdate();
-                }
-            });
+            options[1] = new DialogGUIButton("Yes", () => CrewHandler.Instance.RemoveStudentFromCourse(course, student));
             options[2] = new DialogGUIButton("No", () => { });
 
             var diag = new MultiOptionDialog("ConfirmStudentDropCourse", $"Are you sure you want to remove {student.name} from training? They will lose any retirement benefit of the training as well.", "Remove from Training?",
@@ -439,17 +373,11 @@ namespace RP0.Crew
             PopupDialog.SpawnPopupDialog(diag, false, HighLogic.UISkin).HideGUIsWhilePopup();
         }
 
-        private void CancelCourse(TrainingCourse course)
+        private void ConfirmCancelCourse(TrainingCourse course)
         {
             DialogGUIBase[] options = new DialogGUIBase[3];
             options[0] = new DialogGUIFlexibleSpace();
-            options[1] = new DialogGUIButton("Yes", () =>
-            {
-                // We "complete" the course but we didn't mark it as Completed, so it just releases the students and doesn't apply rewards
-                course.CompleteCourse();
-                CrewHandler.Instance.TrainingCourses.Remove(course);
-                MaintenanceHandler.Instance.ScheduleMaintenanceUpdate();
-            });
+            options[1] = new DialogGUIButton("Yes", () => CrewHandler.Instance.CancelCourse(course));
             options[2] = new DialogGUIButton("No", () => { });
             var sb = new StringBuilder("Are you sure you want to cancel this training? The following students will be removed (losing all retirement benefit from the training):");
             foreach (ProtoCrewMember stud in course.Students)
@@ -465,15 +393,11 @@ namespace RP0.Crew
             PopupDialog.SpawnPopupDialog(diag, false, HighLogic.UISkin).HideGUIsWhilePopup();
         }
 
-        private void CancelPendingCourse(TrainingCourse course)
+        private void ConfirmCancelQueuedCourse(TrainingCourse course)
         {
             DialogGUIBase[] options = new DialogGUIBase[3];
             options[0] = new DialogGUIFlexibleSpace();
-            options[1] = new DialogGUIButton("Yes", () =>
-            {
-                // The course never started, so there's nothing to unwind - just drop it.
-                CrewHandler.Instance.PendingTrainingCourses.Remove(course);
-            });
+            options[1] = new DialogGUIButton("Yes", () => CrewHandler.Instance.CancelQueuedCourse(course));
             options[2] = new DialogGUIButton("No", () => { });
             var sb = new StringBuilder("Are you sure you want to cancel this queued training? It will no longer start when the following crew return to duty:");
             foreach (ProtoCrewMember stud in course.Students)
@@ -487,40 +411,6 @@ namespace RP0.Crew
                 new DialogGUIFlexibleSpace(),
                 new DialogGUIHorizontalLayout(options));
             PopupDialog.SpawnPopupDialog(diag, false, HighLogic.UISkin).HideGUIsWhilePopup();
-        }
-
-        private static void CreateCourseFinishAlarm(ProtoCrewMember student, TrainingCourse currentCourse)
-        {
-            double completeUT = Planetarium.GetUniversalTime() + currentCourse.GetTimeLeft();
-            string alarmTxt = $"{currentCourse.GetItemName()} - {student.name}";
-            AlarmHelper.CreateAlarm("RP-1: " + alarmTxt, "", completeUT, KACWrapper.KACAPI.AlarmTypeEnum.Crew);
-        }
-
-        private static void CreateReturnToDutyAlarm(ProtoCrewMember crew)
-        {
-            string alarmTxt = $"Return to duty - {crew.name}";
-            AlarmHelper.CreateAlarm("RP-1: " + alarmTxt, "", crew.inactiveTimeEnd, KACWrapper.KACAPI.AlarmTypeEnum.Crew);
-        }
-
-        private void UpdateActiveCourseMap()
-        {
-            _activeMap.Clear();
-            foreach (TrainingCourse course in CrewHandler.Instance.TrainingCourses)
-            {
-                foreach (ProtoCrewMember student in course.Students)
-                {
-                    _activeMap[student] = course;
-                }
-            }
-
-            _pendingMap.Clear();
-            foreach (TrainingCourse course in CrewHandler.Instance.PendingTrainingCourses)
-            {
-                foreach (ProtoCrewMember student in course.Students)
-                {
-                    _pendingMap[student] = course;
-                }
-            }
         }
     }
 }

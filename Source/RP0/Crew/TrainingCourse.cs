@@ -47,6 +47,40 @@ namespace RP0.Crew
         public TrainingTemplate.TrainingType Type => _template?.type ?? TrainingTemplate.TrainingType.Proficiency;
         public string Target => _template?.training?.target ?? string.Empty;
         public int ACLevelRequirement => _template?.ACLevelRequirement ?? 0;
+        public bool IsLockedByAC => ACLevelRequirement > KCTUtilities.GetFacilityLevel(SpaceCenterFacility.AstronautComplex);
+
+        /// <summary>
+        /// Seats left. Only meaningful when SeatMax is above 0.
+        /// </summary>
+        public int SeatsRemaining => SeatMax - Students.Count;
+
+        /// <summary>
+        /// Students still needed to reach SeatMin.
+        /// </summary>
+        public int StudentsMissing => Math.Max(0, SeatMin - Students.Count);
+
+        public bool CanStart => !IsLockedByAC && StudentsMissing == 0;
+
+        /// <summary>
+        /// Whether any student is on R&R. Such a course is queued until all of them are back.
+        /// </summary>
+        public bool AnyStudentOnLeave
+        {
+            get
+            {
+                foreach (ProtoCrewMember student in Students)
+                {
+                    if (student.inactive)
+                        return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// A course that needs more than one student can't lose one; the player cancels the whole course instead.
+        /// </summary>
+        public bool CancelsWhenStudentLeaves => SeatMin > 1;
 
         public List<AvailablePart> PartsCovered => _template?.partsCovered;
 

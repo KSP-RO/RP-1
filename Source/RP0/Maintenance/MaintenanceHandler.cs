@@ -40,7 +40,7 @@ namespace RP0
         public double lastRepUpdate = 0d;
 
         [KSPField(isPersistant = true)]
-        public MaintenanceGUI.MaintenancePeriod guiSelectedPeriod = MaintenanceGUI.MaintenancePeriod.Day;
+        public MaintenancePeriod guiSelectedPeriod = MaintenancePeriod.Day;
 
         public readonly Dictionary<string, double> IntegrationSalaries = new Dictionary<string, double>();
         public double Researchers => SpaceCenterManagement.Instance.Researchers;
@@ -76,8 +76,13 @@ namespace RP0
                 foreach (double d in IntegrationSalaries.Values)
                     tmp += d;
 
-                return tmp * Database.SettingsSC.salaryEngineers / 365.25d;
+                return GetIntegrationSalaryPerDay(tmp);
             }
+        }
+
+        public static double GetIntegrationSalaryPerDay(double engineers)
+        {
+            return engineers * Database.SettingsSC.salaryEngineers / 365.25d;
         }
 
         public struct SubsidyDetails

@@ -344,6 +344,28 @@ namespace RP0
             File.WriteAllText(path, csv);
         }
 
+        public static string CsvExportPath => KSPUtil.ApplicationRootPath + "/RP-1_Career.csv";
+        public static string JsonExportPath => KSPUtil.ApplicationRootPath + "/RP-1_Career.json";
+
+        /// <summary>
+        /// The server URL and token of the web export, from the game settings.
+        /// </summary>
+        public static void GetWebExportSettings(out string serverUrl, out string token)
+        {
+            var settings = HighLogic.CurrentGame.Parameters.CustomParams<RP0Settings>();
+            serverUrl = null;
+            if (!string.IsNullOrWhiteSpace(settings?.CareerLog_URL))
+                serverUrl = Encoding.UTF8.GetString(Convert.FromBase64String(settings.CareerLog_URL));
+            token = settings?.CareerLog_Token;
+        }
+
+        public static void SaveWebExportSettings(string serverUrl, string token)
+        {
+            var settings = HighLogic.CurrentGame.Parameters.CustomParams<RP0Settings>();
+            settings.CareerLog_URL = Convert.ToBase64String(Encoding.UTF8.GetBytes(serverUrl));    // KSP really doesn't like the symbols that a typical URL contains
+            settings.CareerLog_Token = token;
+        }
+
         public void ExportToWeb(string serverUrl, string token, Action onRequestSuccess, Action<string> onRequestFail)
         {
             string url = $"{serverUrl.TrimEnd('/')}/{token}";

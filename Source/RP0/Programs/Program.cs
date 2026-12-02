@@ -306,6 +306,15 @@ namespace RP0.Programs
             return Math.Max(0, funds2 - fundsPaidOut);
         }
 
+        /// <summary>
+        /// Funds the program pays out from now until utOffset seconds from now.
+        /// </summary>
+        public double GetFundsOverTime(double utOffset)
+        {
+            double ut = Planetarium.GetUniversalTime();
+            return GetFundsForFutureTimestamp(ut + utOffset) - GetFundsForFutureTimestamp(ut);
+        }
+
         public void OnLeaderChange()
         {
             deadlineUT = Planetarium.GetUniversalTime() + (1d - FracElapsed) * DurationYears * secsPerYear;

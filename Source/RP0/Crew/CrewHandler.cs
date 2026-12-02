@@ -801,6 +801,133 @@ namespace RP0.Crew
                 MaintenanceHandler.Instance.ScheduleMaintenanceUpdate();
         }
 
+        public enum StartCourseResult { Started, Queued, Failed }
+
+        /// <summary>
+        /// Starts a new course now, or queues it until all its students are back from leave.
+        /// </summary>
+        public StartCourseResult StartOrQueueCourse(TrainingCourse course)
+        {
+            if (course.AnyStudentOnLeave)
+            {
+                PendingTrainingCourses.Add(course);
+                return StartCourseResult.Queued;
+            }
+
+            if (!course.StartCourse())
+                return StartCourseResult.Failed;
+
+            TrainingCourses.Add(course);
+            MaintenanceHandler.Instance.ScheduleMaintenanceUpdate();
+            return StartCourseResult.Started;
+        }
+
+        /// <summary>
+        /// Takes a student out of a running course, losing its retirement benefit. A course left without students ends.
+        /// </summary>
+        public void RemoveStudentFromCourse(TrainingCourse course, ProtoCrewMember student)
+        {
+            course.RemoveStudent(student);
+            if (course.Students.Count == 0)
+            {
+                TrainingCourses.Remove(course);
+                MaintenanceHandler.Instance.ScheduleMaintenanceUpdate();
+            }
+        }
+
+        /// <summary>
+        /// Cancels a running course. Its students are released without its rewards and retirement benefit.
+        /// </summary>
+        public void CancelCourse(TrainingCourse course)
+        {
+            // Completing a course that isn't marked Completed only releases the students and gives no rewards
+            course.CompleteCourse();
+            TrainingCourses.Remove(course);
+            MaintenanceHandler.Instance.ScheduleMaintenanceUpdate();
+        }
+
+        /// <summary>
+        /// Drops a queued course. It never started, so there is nothing to undo.
+        /// </summary>
+        public void CancelQueuedCourse(TrainingCourse course)
+        {
+            PendingTrainingCourses.Remove(course);
+        }
+
+        public enum NautTrainingState { Training, Queued, InFlight, Inactive, Free }
+
+        /// <summary>
+        /// What a naut is doing as far as training goes, and the running or queued course if any.
+        /// </summary>
+        public NautTrainingState GetTrainingState(ProtoCrewMember pcm, out TrainingCourse course)
+        {
+            course = FindCourse(TrainingCourses, pcm);
+            if (course != null)
+                return NautTrainingState.Training;
+
+            course = FindCourse(PendingTrainingCourses, pcm);
+            if (course != null)
+                return NautTrainingState.Queued;
+
+            if (pcm.rosterStatus == ProtoCrewMember.RosterStatus.Assigned)
+                return NautTrainingState.InFlight;
+
+            return pcm.inactive ? NautTrainingState.Inactive : NautTrainingState.Free;
+        }
+
+        /// <summary>
+        /// Whether the player can add the naut to a new course, or take them out of it again.
+        /// </summary>
+        public bool CanChooseForCourse(TrainingCourse newCourse, ProtoCrewMember pcm)
+        {
+            if (FindCourse(TrainingCourses, pcm) != null || FindCourse(PendingTrainingCourses, pcm) != null)
+                return false;
+
+            return newCourse.Students.Contains(pcm) || newCourse.MeetsStudentReqs(pcm, allowInactive: true);
+        }
+
+        /// <summary>
+        /// The course templates the player can pick a new course from. Templates of parts already researched
+        /// are only listed with showAll.
+        /// </summary>
+        public IEnumerable<TrainingTemplate> GetSelectableTemplates(bool showAll)
+        {
+            foreach (TrainingTemplate template in TrainingTemplates)
+            {
+                // Mission trainings are only available for purchased parts
+                if (template.type == TrainingTemplate.TrainingType.Mission && template.isTemporary)
+                    continue;
+
+                if (!showAll && template.isTemporary && template.IsUnlocked)
+                    continue;
+
+                yield return template;
+            }
+        }
+
+        public void CreateCourseFinishAlarm(ProtoCrewMember student, TrainingCourse course)
+        {
+            double completeUT = Planetarium.GetUniversalTime() + course.GetTimeLeft();
+            string alarmTxt = $"{course.GetItemName()} - {student.name}";
+            ModIntegrations.AlarmHelper.CreateAlarm("RP-1: " + alarmTxt, "", completeUT, KACWrapper.KACAPI.AlarmTypeEnum.Crew);
+        }
+
+        public void CreateReturnToDutyAlarm(ProtoCrewMember crew)
+        {
+            string alarmTxt = $"Return to duty - {crew.name}";
+            ModIntegrations.AlarmHelper.CreateAlarm("RP-1: " + alarmTxt, "", crew.inactiveTimeEnd, KACWrapper.KACAPI.AlarmTypeEnum.Crew);
+        }
+
+        private static TrainingCourse FindCourse(List<TrainingCourse> courses, ProtoCrewMember pcm)
+        {
+            foreach (TrainingCourse course in courses)
+            {
+                if (course.Students.Contains(pcm))
+                    return course;
+            }
+            return null;
+        }
+
         private void SpawnCrewNotification(string dialogName, string title, string message)
         {
             PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f),

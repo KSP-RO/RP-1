@@ -1049,6 +1049,26 @@ namespace RP0
             return fundDelta;
         }
 
+        /// <summary>
+        /// A fund target can't be set while staff are being hired automatically.
+        /// </summary>
+        public bool CanSetFundTarget => !staffTarget.IsValid;
+
+        public void WarpToFundTarget(FundTargetProject target)
+        {
+            fundTarget.Clear();
+            KCTWarpController.Create(target);
+        }
+
+        /// <summary>
+        /// Makes the target the current one, without warping to it.
+        /// </summary>
+        public void SetFundTarget(FundTargetProject target)
+        {
+            fundTarget = target;
+            target.SetAutoWarp(false);
+        }
+
         public double GetConstructionCostOverTime(double time)
         {
             double delta = 0;
@@ -1914,7 +1934,7 @@ namespace RP0
             Tuple<float, List<string>> unlockInfo = KCTUtilities.GetVesselUnlockInfo(ship);
             EditorUnlockCosts = unlockInfo.Item1;
             EditorRequiredTechs = unlockInfo.Item2;
-            ToolingGUI.GetUntooledPartsAndCost(out _, out float toolingCost);
+            EditorTooling.GetUntooledPartsAndCost(out _, out float toolingCost);
             EditorToolingCosts = toolingCost;
 
             // It would be better to only do this if necessary, but eh.

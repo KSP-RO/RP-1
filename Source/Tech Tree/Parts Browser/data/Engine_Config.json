@@ -2462,7 +2462,7 @@
         "spacecraft": "Blue Moon MK1",
         "engine_config": "BE7",
         "upgrade": false,
-        "entry_cost_mods": "30000, HydroloxPumps, throttlingTP",
+        "entry_cost_mods": "30000, HydroloxPumps, PumpReignition, throttlingTP",
         "identical_part_name": "",
         "module_tags": []
     },

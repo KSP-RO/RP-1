@@ -339,13 +339,8 @@ namespace RP0
         private void StartFinished()
         {
             RP0Debug.Log("DelayedStart start");
-            if (SCMSaveSettings.Instance?.Enabled != true)
-                return;
 
-            if (KCT_GUI.IsPrimarilyDisabled && !IsSimulatedFlight) return;
-
-            //The following should only be executed when fully enabled for the save
-
+            // Before the early returns: LoadedSaveVersion is already bumped, so a skipped upgrade would never run again
             if (_pendingAirlaunchUpgrade)
             {
                 _pendingAirlaunchUpgrade = false;
@@ -372,7 +367,9 @@ namespace RP0
                         {
                             foreach (var rr in lc.Recon_Rollout)
                             {
-                                if (rr.RRType == ReconRolloutProject.RolloutReconType.AirlaunchMount)
+                                // Unmounts too: reversing one turns it back into a mount that needs a carrier
+                                if (rr.RRType == ReconRolloutProject.RolloutReconType.AirlaunchMount ||
+                                    rr.RRType == ReconRolloutProject.RolloutReconType.AirlaunchUnmount)
                                 {
                                     rr.airlaunchCarrier = best.name;
                                     rr.airlaunchVelocity = best.MaxVelocity;
@@ -383,6 +380,13 @@ namespace RP0
                     }
                 }
             }
+
+            if (SCMSaveSettings.Instance?.Enabled != true)
+                return;
+
+            if (KCT_GUI.IsPrimarilyDisabled && !IsSimulatedFlight) return;
+
+            //The following should only be executed when fully enabled for the save
 
             if (ActiveSC == null)
             {

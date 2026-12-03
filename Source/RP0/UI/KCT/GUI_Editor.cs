@@ -423,6 +423,9 @@ namespace RP0
 
             RenderBuildRateInputRow(fullVesselBP, rateWithCurEngis);
 
+            if (Math.Abs(bpLeaderEffect - 1) > 0.001d)
+                GUILayout.Label($"Leader Effect on Integration Rate: {LocalizationHandler.FormatRatioAsPercent(bpLeaderEffect)}");
+
             if (double.TryParse(BuildRateForDisplay, out double bR))
             {
                 double startingEff = effic;

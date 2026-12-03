@@ -657,7 +657,8 @@ namespace RP0
             double newTotalBP = SCM.EditorVessel.buildPoints;
 
             newProgressBP = oldProgressBP / origTotalBP * editProgressBP;
-            newProgressBP = Math.Max(0, newProgressBP - (newTotalBP - editProgressBP) * Database.SettingsSC.PartAdditionTimePenalty);
+            double additionPenalty = ship.refurbished ? Database.SettingsRecovery.ReflightEditPenalty : Database.SettingsSC.PartAdditionTimePenalty;
+            newProgressBP = Math.Max(0, newProgressBP - (newTotalBP - editProgressBP) * additionPenalty);
             RP0Debug.Log($"BP after Additive Penalty: {newProgressBP}");
             originalCompletionPercent = oldProgressBP / origTotalBP;
             newCompletionPercent = newProgressBP / newTotalBP;

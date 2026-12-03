@@ -11,6 +11,7 @@ namespace RP0
         public double RefurbishmentRateBase { get; private set; } = 1.0d;
         public double RefurbishmentCostBase { get; private set; } = 1.0d;
         public double SplashdownPenaltyMultBase { get; private set; } = 1.0d;
+        public double ReflightEditPenaltyBase { get; private set; } = 0.10d;
         public double RecoveryRateBase { get; private set; } = 1.0d;
         public double RecoveryCostBase { get; private set; } = 1.0d;
 
@@ -22,6 +23,7 @@ namespace RP0
             public double rateRefurbishment;
             public double costRefurbishment;
             public double splashdownPenaltyMult;
+            public double reflightEditPenalty;
         }
 
         public struct RecoveryTechEntry
@@ -41,6 +43,8 @@ namespace RP0
         public double RefurbishmentRateMult { get; private set; } = 1.0d;
         public double RefurbishmentCostMult { get; private set; } = 1.0d;
         public double SplashdownPenaltyMult { get; private set; } = 1.0d;
+        /// <summary>Replaces PartAdditionTimePenalty when editing a vessel that went through refurbishment.</summary>
+        public double ReflightEditPenalty { get; private set; } = 0.10d;
 
         public void LoadRefurb(ConfigNode refurbNode)
         {
@@ -57,6 +61,8 @@ namespace RP0
                     RefurbishmentCostBase = tempBase;
                 if (b.TryGetValue("SplashdownPenaltyMult", ref tempBase))
                     SplashdownPenaltyMultBase = tempBase;
+                if (b.TryGetValue("ReflightEditPenalty", ref tempBase))
+                    ReflightEditPenaltyBase = tempBase;
             }
 
             foreach (ConfigNode tech in refurbNode.GetNodes("TECH"))
@@ -68,14 +74,17 @@ namespace RP0
                 double tRate = 1.0d;
                 double tCost = 1.0d;
                 double tSplash = 1.0d;
+                double tEdit = 1.0d;
 
                 tech.TryGetValue("RateRefurbishment", ref tRate);
                 tech.TryGetValue("CostRefurbishment", ref tCost);
                 tech.TryGetValue("SplashdownPenaltyMult", ref tSplash);
+                tech.TryGetValue("ReflightEditPenalty", ref tEdit);
 
                 e.rateRefurbishment = tRate;
                 e.costRefurbishment = tCost;
                 e.splashdownPenaltyMult = tSplash;
+                e.reflightEditPenalty = tEdit;
 
                 if (!string.IsNullOrEmpty(e.techID))
                     RefurbEntries.Add(e);
@@ -152,6 +161,7 @@ namespace RP0
             double refurbRate = RefurbishmentRateBase;
             double refurbCost = RefurbishmentCostBase;
             double splashdown = SplashdownPenaltyMultBase;
+            double editPenalty = ReflightEditPenaltyBase;
 
             foreach (var e in RefurbEntries)
             {
@@ -160,6 +170,7 @@ namespace RP0
                     refurbRate *= e.rateRefurbishment;
                     refurbCost *= e.costRefurbishment;
                     splashdown *= e.splashdownPenaltyMult;
+                    editPenalty *= e.reflightEditPenalty;
                 }
             }
 
@@ -167,6 +178,7 @@ namespace RP0
             RefurbishmentRateMult  = PositiveOrOne(refurbRate, "refurbishment rate");
             RefurbishmentCostMult  = refurbCost;
             SplashdownPenaltyMult  = PositiveOrOne(splashdown, "splashdown penalty");
+            ReflightEditPenalty    = Math.Max(0d, editPenalty);    // 0 is valid: no penalty at all
 
             // Recovery
             double recRate = RecoveryRateBase;

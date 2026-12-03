@@ -2124,6 +2124,8 @@ namespace RP0
             if (KCTUtilities.FindVPByID(rr.LC, rr.AssociatedIdAsGuid) is VesselProject vp)
             {
                 lc.Recon_Rollout.Add(rr.CreateFollowOnRefurbishment(vp));
+                // The Edit button is hidden until refurbishment finishes, so this is safe to set now.
+                vp.refurbished = true;
                 RP0Debug.Log($"Initiated follow-on refurbishment for {vp.shipName}");
             }
         }

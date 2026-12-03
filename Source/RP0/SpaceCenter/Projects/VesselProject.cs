@@ -119,6 +119,9 @@ namespace RP0
         public string LandedAt = "";
         [Persistent]
         public bool Splashed = false;
+        /// <summary>Went through refurbishment after recovery; edits use the reflight edit penalty.</summary>
+        [Persistent]
+        public bool refurbished = false;
 
         private double _buildRate = -1d;
         private double _leaderEffect = -1d;

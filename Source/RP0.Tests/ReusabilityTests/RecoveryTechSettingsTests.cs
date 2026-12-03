@@ -141,6 +141,24 @@ namespace RP0.Tests.ReusabilityTests
         }
 
         [Test]
+        public void ReflightEditPenalty_StartsAt10PercentAndReachesZero()
+        {
+            var settings = new RecoveryTechSettings();
+            settings.LoadRefurb(ConfigNode.Load(TestPaths.SCMData("RefurbishmentLevels.cfg")).GetNode("SCMREFURBTECHS"));
+
+            settings.RecalculateAndApply((_, __) => false);
+            double none = settings.ReflightEditPenalty;
+            settings.RecalculateAndApply((_, __) => true);
+            double all = settings.ReflightEditPenalty;
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(none, Is.EqualTo(0.10d), "no tech");
+                Assert.That(all, Is.EqualTo(0d), "every tier bought");
+            });
+        }
+
+        [Test]
         public void TechProgressionIsMonotonic()
         {
             RecoverySettings b = TechTier.Base.Settings;

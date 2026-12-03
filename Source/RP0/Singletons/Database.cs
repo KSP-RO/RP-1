@@ -58,6 +58,11 @@ namespace RP0
         public static readonly SpaceCenterSettings SettingsSC = new SpaceCenterSettings();
         public static readonly CrewSettings SettingsCrew = new CrewSettings();
 
+        /// <summary>
+        /// Holds raw cfg data and active multipliers for both Refurbishment and Recovery tech progression.
+        /// </summary>
+        public static readonly RecoveryTechSettings SettingsRecovery = new RecoveryTechSettings();
+
         private void Awake()
         {
             if (LoadingScreen.Instance?.loaders is List<LoadingSystem> loaders)
@@ -119,7 +124,7 @@ namespace RP0
 
     public class KCTDataLoader : LoadingSystem
     {
-        private const int NumLoaders = 8;
+        private const int NumLoaders = 9;
 
         private IEnumerator LoadRoutine()
         {
@@ -139,7 +144,10 @@ namespace RP0
             
             yield return StartCoroutine(LoadSpaceCenterSettings());
             _progress = ++idx;
-            
+
+            yield return StartCoroutine(LoadRecRefurbTechSettings());
+            _progress = ++idx;
+
             yield return StartCoroutine(LoadCrewSettings());
             _progress = ++idx;
             
@@ -249,6 +257,20 @@ namespace RP0
                 Database.SettingsSC.Load(n);
                 yield return null;
             }
+        }
+
+        /// <summary>
+        /// Loads refurb and recovery cfgs
+        /// </summary>
+        private static IEnumerator LoadRecRefurbTechSettings()
+        {
+            ConfigNode refurbNode = GameDatabase.Instance.GetConfigNodes("SCMREFURBTECHS")?.FirstOrDefault();
+            Database.SettingsRecovery.LoadRefurb(refurbNode);
+
+            ConfigNode recNode = GameDatabase.Instance.GetConfigNodes("SCMRECOVERYTECHS")?.FirstOrDefault();
+            Database.SettingsRecovery.LoadRecovery(recNode);
+
+            yield return null;
         }
 
         private IEnumerator LoadCrewSettings()

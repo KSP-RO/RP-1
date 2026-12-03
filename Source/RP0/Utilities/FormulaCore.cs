@@ -1,7 +1,7 @@
 using System;
 
 // The arithmetic half of Formula, kept free of KSP, Unity, ROUtils and RP-1 singleton
-// references so the recovery/refurbishment math can be exercised against the plain
+// references so RP0.Tests can exercise the recovery/refurbishment math against the plain
 // FormulaInputs struct rather than a fully-constructed VesselProject. Compiled into RP0.dll
 // as part of the Formula partial class. Keep it dependency-free: the VesselProject-facing
 // wrappers in Formula.cs are where singleton and KSP-type access belongs.
@@ -25,7 +25,7 @@ namespace RP0
         public readonly double RefurbishmentRateMult;
         /// <summary>Scales refurbishment cost before the engineer subsidy is applied.</summary>
         public readonly double RefurbishmentCostMult;
-        /// <summary>Scales the 1.5x splashdown penalty. 1.0 = full penalty, 0.0 = none.</summary>
+        /// <summary>Refurbishment BP multiplier for splashed-down vessels: 1.5 with no tech, reduced by tech.</summary>
         public readonly double SplashdownPenaltyMult;
 
         public RecoverySettings(double salaryEngineers,
@@ -62,7 +62,7 @@ namespace RP0
 
     /// <summary>
     /// Everything the vessel-cost formulas read off a VesselProject and its LaunchComplex,
-    /// flattened to scalars. Built in game by Formula.Inputs(VesselProject).
+    /// flattened to scalars. Built in game by VesselProject.inputs.
     ///
     /// Field types deliberately mirror VesselProject/LCData exactly (cost, mass, kscDistance
     /// and massMax are float there, effectiveCost and buildPoints are double). Widening a
@@ -82,14 +82,14 @@ namespace RP0
         public readonly bool HumanRated;
         /// <summary>VesselProject.Type == ProjectType.SPH.</summary>
         public readonly bool IsSPH;
-        /// <summary>LandedAt contains "Splashdown".</summary>
+        /// <summary>Vessel.Splashed at the time of recovery.</summary>
         public readonly bool Splashed;
         /// <summary>LandedAt contains "Runway" or "Launchpad".</summary>
         public readonly bool AtKSC;
         /// <summary>
         /// Effective cost of wear on engines that have already fired, summed over engines as
         /// Formula.EngineRefurbishmentWear times each engine's effective cost. Not part of
-        /// EffectiveCost: it only raises refurbishment.
+        /// EffectiveCost: it only raises refurbishment (BP and cost).
         /// </summary>
         public readonly double EngineWearEC;
 
@@ -299,8 +299,8 @@ namespace RP0
 
         /// <summary>
         /// Refurbishment cost: replacement parts and consumables, as a fraction of effective
-        /// cost. Not subsidised: the engineer labour is paid through the refurbishment BP,
-        /// and makes up roughly three quarters of the total (see RefurbishmentBP).
+        /// cost plus engine wear. Not subsidised: the engineer labour is paid through the
+        /// refurbishment BP, and makes up roughly three quarters of the total (see RefurbishmentBP).
         /// Reduced by tech via RefurbishmentCostMult.
         /// </summary>
         public static double RefurbishmentCost(in FormulaInputs v)
@@ -309,9 +309,11 @@ namespace RP0
         }
 
         /// <summary>
-        /// How much of an engine's effective cost its wear adds to refurbishment, from its
-        /// accumulated run time against its rated burn time. Never decreases with run time and
-        /// has no cap: 0.5 at exactly the rated burn time, climbing twice as steeply beyond it.
+        /// How much of an engine's effective cost its wear adds to the effective cost being
+        /// refurbished (so to both refurbishment BP and cost), from its
+        /// accumulated run time against its rated burn time. Never decreases with run time:
+        /// 0.5 at exactly the rated burn time, climbing three times as steeply beyond it, and
+        /// capped at 1 (a worn-out engine never costs more to refurbish than a new one).
         /// An engine with no rated burn time counts as one full rated burn once it has fired.
         /// </summary>
         public static double EngineRefurbishmentWear(double runTime, double ratedBurnTime)
@@ -320,10 +322,15 @@ namespace RP0
                 return 0d;
 
             double ratio = ratedBurnTime > 0d ? runTime / ratedBurnTime : 1d;
-            return 0.5d * ratio + Math.Max(0d, ratio - 1d);
+            return Math.Min(_EngineWearMax, 0.5d * ratio + Math.Max(0d, ratio - 1d));
         }
 
-        /// <summary>Scales refurbishment work by the share of effective cost added by engine wear.</summary>
+        internal const double _EngineWearMax = 1d;
+
+        /// <summary>
+        /// Refurbishment works on effective cost plus engine wear; scales the vessel's share of
+        /// build BP by that ratio.
+        /// </summary>
         private static double EngineWearMult(in FormulaInputs v)
         {
             return v.EffectiveCost > 0d ? 1d + v.EngineWearEC / v.EffectiveCost : 1d;

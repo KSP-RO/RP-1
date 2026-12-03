@@ -63,6 +63,7 @@ namespace RP0
             EditorShipEditingMode = false;
             Instance.EditedVessel = new VesselProject();
             Instance.MergedVessels.Clear();
+            Instance.MergedRootParts.Clear();
 
             InputLockManager.RemoveControlLock("KCTEditExit");
             InputLockManager.RemoveControlLock("KCTEditLoad");
@@ -102,7 +103,7 @@ namespace RP0
         [KSPField(isPersistant = true)] public bool DontShowFirstRunAgain = false;
         #endregion
 
-        public const int VERSION = 9;
+        public const int VERSION = 10;
         [KSPField(isPersistant = true)] public int LoadedSaveVersion = VERSION;
 
         [KSPField(isPersistant = true)] public bool IsFirstStart = true;
@@ -157,6 +158,8 @@ namespace RP0
 
         public bool MergingAvailable => EditorShipEditingMode && EditedVessel.IsFinished;
         public List<VesselProject> MergedVessels = new List<VesselProject>();
+        /// <summary>persistentId of the root part spawned for each merged vessel, by shipID.</summary>
+        public readonly Dictionary<Guid, uint> MergedRootParts = new Dictionary<Guid, uint>();
 
         private Button.ButtonClickedEvent _recoverCallback, _flyCallback;
         private SpaceTracking _trackingStation;
@@ -590,6 +593,27 @@ namespace RP0
                     if (LoadedSaveVersion < 9)
                     {
                         KCTUtilities.RefreshGroundStationActiveState();
+                    }
+
+                    // Recovery BP used to be engineer BP; it is now the distance hauled at m/s.
+                    // Keep the fraction already done. Old recoveries stay free and skip refurbishment.
+                    if (LoadedSaveVersion < 10)
+                    {
+                        foreach (var ksc in KSCs)
+                        {
+                            foreach (var lc in ksc.LaunchComplexes)
+                            {
+                                foreach (var rr in lc.Recon_Rollout)
+                                {
+                                    if (rr.RRType != ReconRolloutProject.RolloutReconType.Recovery || rr.BP <= 0d)
+                                        continue;
+                                    double fraction = rr.progress / rr.BP;
+                                    rr.BP = KCTUtilities.FindVPByID(lc, rr.AssociatedIdAsGuid)?.kscDistance ?? 0d;
+                                    rr.progress = rr.BP * fraction;
+                                    rr.skipRefurbishment = true;
+                                }
+                            }
+                        }
                     }
 
                     // This upgrades to new payloads
@@ -1818,6 +1842,13 @@ namespace RP0
             if (EditorShipEditingMode)
             {
                 EditorVessel.LCID = EditedVessel.LCID;
+
+                // A merged vessel whose parts were deleted or undone is no longer used up by the edit.
+                // persistentId, not Part, because undo recreates the Part objects.
+                MergedVessels.RemoveAll(mv => !MergedRootParts.TryGetValue(mv.shipID, out uint rootId) ||
+                                              (!ship.parts.Exists(p => p.persistentId == rootId) &&
+                                               EditorLogic.SelectedPart?.persistentId != rootId));
+
                 KCTUtilities.GetShipEditProgress(EditedVessel, out editProgressBP, out oldEditProgressPercentage, out newEditProgressPercentage);
 
                 // Mirrors KCTUtilities.TrySaveShipEdits / SaveShipEdits
@@ -2054,13 +2085,7 @@ namespace RP0
                     }
                     Profiler.EndSample();
 
-                    if (rr.RRType == ReconRolloutProject.RolloutReconType.Recovery && 
-                        rr.IsComplete() && 
-                        KCTUtilities.FindVPByID(rr.LC, rr.AssociatedIdAsGuid) is VesselProject vpRec)
-                    {
-                        currentLC.Recon_Rollout.Add(rr.CreateFollowOnRefurbishment(vpRec));
-                        RP0Debug.Log($"Initiated follow-on refurbishment for {vpRec.shipName}");
-                    }
+                    QueueRefurbishmentIfRecovered(currentLC, rr);
                 }
 
                 for (int i = currentLC.VesselRepairs.Count; i-- > 0;)
@@ -2083,18 +2108,24 @@ namespace RP0
                     if (!rr.IsBlocking)
                     {
                         rr.IncrementProgress(UTDiff);
-                        if (rr.RRType == ReconRolloutProject.RolloutReconType.Recovery && 
-                            rr.IsComplete() && 
-                            KCTUtilities.FindVPByID(rr.LC, rr.AssociatedIdAsGuid) is VesselProject vpRec)
-                        {
-                            currentLC.Recon_Rollout.Add(rr.CreateFollowOnRefurbishment(vpRec));
-                            RP0Debug.Log($"Initiated follow-on refurbishment for {vpRec.shipName}");
-                        }
+                        QueueRefurbishmentIfRecovered(currentLC, rr);
                     }
                 }
             }
 
             currentLC.Recon_Rollout.RemoveAll(rr => rr.RRType != ReconRolloutProject.RolloutReconType.Rollout && rr.RRType != ReconRolloutProject.RolloutReconType.AirlaunchMount && rr.IsComplete());
+        }
+
+        private static void QueueRefurbishmentIfRecovered(LaunchComplex lc, ReconRolloutProject rr)
+        {
+            if (rr.RRType != ReconRolloutProject.RolloutReconType.Recovery || !rr.IsComplete() || rr.skipRefurbishment)
+                return;
+
+            if (KCTUtilities.FindVPByID(rr.LC, rr.AssociatedIdAsGuid) is VesselProject vp)
+            {
+                lc.Recon_Rollout.Add(rr.CreateFollowOnRefurbishment(vp));
+                RP0Debug.Log($"Initiated follow-on refurbishment for {vp.shipName}");
+            }
         }
 
         #endregion
@@ -2302,7 +2333,11 @@ namespace RP0
             ProjectType projType = isSPH ? ProjectType.SPH : ProjectType.VAB;
             VesselProject dummyVessel = new VesselProject(v, projType);
 
-            LaunchComplex activeLC = dummyVessel.LC != null ? dummyVessel.LC : ActiveSC.ActiveLC;
+            // Same LC choice as RecoverActiveVesselToStorage
+            dummyVessel.LCID = v.GetKCTVesselData()?.LCID ?? Guid.Empty;
+            LaunchComplex activeLC = dummyVessel.LC ?? KCTUtilities.FindRecoveryLC(projType);
+            if (activeLC == null)
+                return "No operational LC of matching type to store this vessel.";
             dummyVessel.LC = activeLC;
             // consider landing loc
             dummyVessel.Splashed = v.Splashed;
@@ -2311,15 +2346,13 @@ namespace RP0
             ReconRolloutProject tmpRecover = new ReconRolloutProject(dummyVessel, ReconRolloutProject.RolloutReconType.Recovery, dummyVessel.shipID.ToString());
             ReconRolloutProject tmpRefurb = new ReconRolloutProject(dummyVessel, ReconRolloutProject.RolloutReconType.Refurbishment, dummyVessel.shipID.ToString());
 
-            double recoverRate = tmpRecover.GetBuildRate(activeLC.MaxEngineers); // calculate with maximum possible engineers for the craft.
-            double refurbRate = tmpRefurb.GetBuildRate(activeLC.MaxEngineers);
-
             int maxEngs = activeLC.MaxEngineersFor(dummyVessel);
-            
+            int delta = maxEngs - activeLC.Engineers; // estimate with the most engineers the craft can use
+            double recoverRate = tmpRecover.GetBuildRate(delta);
+            double refurbRate = tmpRefurb.GetBuildRate(delta);
+
             double recTime = tmpRecover.BP / recoverRate;
             double refTime = tmpRefurb.BP / refurbRate;
-            
-            RP0Debug.Log($"Mass: {dummyVessel.mass}. Distance: {dummyVessel.kscDistance}");
 
             return $"Recovery time: {DTUtils.GetColonFormattedTime(recTime, false, 0, false, true)} for {tmpRecover.cost:N0} funds\n" + 
                 $"Refurbishment time: {DTUtils.GetColonFormattedTime(refTime, false, 0, false, true)} with {maxEngs} engineers for {tmpRefurb.cost:N0} additional funds\n" + 

@@ -675,13 +675,15 @@ namespace RP0
                 return;
             }
 
-            if (reasonRP0 == TransactionReasonsRP0.VesselPurchase)
+            if (reasonRP0 == TransactionReasonsRP0.VesselPurchase || reasonRP0 == TransactionReasonsRP0.VesselRefurbishment)
             {
                 CurrentPeriod.VesselPurchase -= changeDelta;
                 return;
             }
 
-            if ((reasonRP0 & TransactionReasonsRP0.Rollouts) != 0)
+            // Recovery transport is charged under VesselRecovery; keep it out of recovery income
+            if ((reasonRP0 & TransactionReasonsRP0.Rollouts) != 0 ||
+                (reasonRP0 == TransactionReasonsRP0.VesselRecovery && changeDelta < 0))
             {
                 CurrentPeriod.LaunchFees -= changeDelta;
                 return;

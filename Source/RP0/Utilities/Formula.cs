@@ -179,7 +179,7 @@ namespace RP0
         /// </summary>
         public static double GetRefurbishmentCost(VesselProject vessel)
         {
-            if (!PresetManager.Instance.ActivePreset.GeneralSettings.Enabled)
+            if (!SCMSaveSettings.Instance.Enabled)
                 return 0;
 
             return RefurbishmentCost(vessel.inputs);
@@ -192,7 +192,7 @@ namespace RP0
         /// </summary>
         public static double GetRecoveryCost(VesselProject vessel)
         {
-            if (!PresetManager.Instance.ActivePreset.GeneralSettings.Enabled)
+            if (!SCMSaveSettings.Instance.Enabled)
                 return 0;
 
             return RecoveryCost(vessel.inputs);

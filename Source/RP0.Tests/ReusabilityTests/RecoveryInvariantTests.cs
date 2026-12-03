@@ -170,21 +170,21 @@ namespace RP0.Tests.ReusabilityTests
         }
 
         /// <summary>
-        /// Running an engine longer must never make it cheaper to refurbish, and there is no
-        /// point past which extra run time is free (the old run-time discount bottomed out at
-        /// sqrt(1.5) x rated burn time).
+        /// Running an engine longer must never make it cheaper to refurbish. Wear rises until it
+        /// reaches one engine's worth of effective cost, so reflown engines cannot compound past it.
         /// </summary>
         [Test]
-        public void EngineWearNeverFallsWithRunTimeAndHasNoCap()
+        public void EngineWearNeverFallsWithRunTimeAndIsCapped()
         {
             const double rated = 500d;
             double previous = Formula.EngineRefurbishmentWear(0d, rated);
             Assert.That(previous, Is.EqualTo(0d), "an unfired engine has no wear");
 
-            for (double runTime = 1d; runTime <= 3d * rated; runTime += 1d)
+            for (double runTime = 1d; runTime <= 10d * rated; runTime += 1d)
             {
                 double wear = Formula.EngineRefurbishmentWear(runTime, rated);
-                Assert.That(wear, Is.GreaterThan(previous), $"wear at {runTime} s");
+                Assert.That(wear, Is.GreaterThanOrEqualTo(previous), $"wear at {runTime} s");
+                Assert.That(wear, Is.LessThanOrEqualTo(1d), $"cap at {runTime} s");
                 previous = wear;
             }
 
@@ -192,6 +192,7 @@ namespace RP0.Tests.ReusabilityTests
             {
                 Assert.That(Formula.EngineRefurbishmentWear(rated, rated), Is.EqualTo(0.5d).Within(AbsTol), "one rated burn");
                 Assert.That(Formula.EngineRefurbishmentWear(10d, 0d), Is.EqualTo(0.5d).Within(AbsTol), "no rated burn time: one rated burn");
+                Assert.That(Formula.EngineRefurbishmentWear(10d * rated, rated), Is.EqualTo(1d), "ten rated burns");
             });
         }
 

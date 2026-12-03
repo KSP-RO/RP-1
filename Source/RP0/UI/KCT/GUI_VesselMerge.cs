@@ -41,12 +41,25 @@ namespace RP0
                             EditorLogic.fetch.SpawnConstruct(mergedShip);
 
                             SpaceCenterManagement.Instance.MergedVessels.Add(vessel);
+                            SpaceCenterManagement.Instance.MergedRootParts[vessel.shipID] = mergedShip.parts[0].persistentId;
                             flagRecompute = true;
                         }
-                        else if (index != -1 && GUILayout.Button($"Merging: {vessel.shipName}", _greenButton))
+                        else if (index != -1)
                         {
-                            SpaceCenterManagement.Instance.MergedVessels.RemoveAt(index);
-                            flagRecompute = true;
+                            // Unmerging must take the spawned parts with it. Once attached, the player
+                            // deletes them like any other part and the merge is dropped on recalculation.
+                            Part held = EditorLogic.SelectedPart;
+                            bool isHeld = held != null && SpaceCenterManagement.Instance.MergedRootParts.TryGetValue(vessel.shipID, out uint rootId) && held.persistentId == rootId;
+                            if (isHeld && GUILayout.Button($"Merging: {vessel.shipName} (click to cancel)", _greenButton))
+                            {
+                                EditorLogic.fetch.DestroySelectedPart();
+                                SpaceCenterManagement.Instance.MergedVessels.RemoveAt(index);
+                                flagRecompute = true;
+                            }
+                            else if (!isHeld)
+                            {
+                                GUILayout.Label(new GUIContent($"Merged: {vessel.shipName}", "Delete its parts to unmerge"));
+                            }
                         }
                     }
                 }

@@ -1457,7 +1457,7 @@
         "title": "P241A EAP",
         "description": "A steel casing solid rocket motor used in pairs by the Ariane 5 launch vehicle for the initial phases of the flight. Plume configured by RealPlume.",
         "mod": "Real Scale Boosters",
-        "cost": 2200,
+        "cost": 2175,
         "entry_cost": 120000,
         "category": "SOLID",
         "info": "",

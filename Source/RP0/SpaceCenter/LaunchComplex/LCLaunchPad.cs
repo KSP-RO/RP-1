@@ -52,6 +52,11 @@ namespace RP0
         [Persistent] public string launchSiteName = "LaunchPad";
 
         /// <summary>
+        /// The pad is hooked up to a launch site other than the stock pad, such as a KerbalKonstructs site.
+        /// </summary>
+        public bool HasCustomLaunchSite => launchSiteName != "LaunchPad" && !string.IsNullOrEmpty(launchSiteName);
+
+        /// <summary>
         /// ID of the last vessel that was rolled out and loaded into the flight scene.
         /// Used for keeping track of vessels that are just sitting on the pad in flight scene, waiting to be launched.
         /// </summary>

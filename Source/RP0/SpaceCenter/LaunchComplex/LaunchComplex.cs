@@ -11,8 +11,6 @@ namespace RP0
         public const int MinEngineersConst = 1;
         public const int EngineersPerPacket = 10;
 
-        public double accumEffic = 0d; // for UI use
-
         [Persistent(name = "LCName")]
         public string Name;
         [Persistent(name = "id")]
@@ -264,6 +262,82 @@ namespace RP0
 
             RP0Debug.Log($"Build rate for {Name} = {_rate:N3}, capped {_rateHRCapped:N3}");
         }
+
+        /// <summary>
+        /// Turns rush integration on or off and updates the rates and upkeep.
+        /// </summary>
+        public void SetRushing(bool rushing)
+        {
+            if (rushing == IsRushing)
+                return;
+
+            IsRushing = rushing;
+            KCTUtilities.ChangeEngineers(this, 0);
+        }
+
+        /// <summary>
+        /// Moves a vessel up the integration list by one place, or to the top.
+        /// </summary>
+        public void MoveUpInBuildList(int index, bool toTop)
+        {
+            if (index <= 0 || index >= BuildList.Count)
+                return;
+
+            VesselProject b = BuildList[index];
+            BuildList.RemoveAt(index);
+            BuildList.Insert(toTop ? 0 : index - 1, b);
+            UpdateBuildListRates();
+        }
+
+        /// <summary>
+        /// Moves a vessel down the integration list by one place, or to the bottom.
+        /// </summary>
+        public void MoveDownInBuildList(int index, bool toBottom)
+        {
+            if (index < 0 || index >= BuildList.Count - 1)
+                return;
+
+            VesselProject b = BuildList[index];
+            BuildList.RemoveAt(index);
+            if (toBottom)
+            {
+                BuildList.Add(b);
+            }
+            else
+            {
+                BuildList.Insert(index + 1, b);
+            }
+            UpdateBuildListRates();
+        }
+
+        private void UpdateBuildListRates()
+        {
+            for (int i = BuildList.Count; i-- > 0;)
+                BuildList[i].UpdateBuildRate();
+        }
+
+        /// <summary>
+        /// Moves a vessel to the top of the integration list. False if the vessel isn't in the list.
+        /// </summary>
+        public bool MoveToTopOfBuildList(VesselProject vp)
+        {
+            if (!BuildList.Remove(vp))
+                return false;
+
+            BuildList.Insert(0, vp);
+            RecalculateBuildRates();
+            return true;
+        }
+
+        public void CancelVesselRepair(VesselRepairProject repair)
+        {
+            VesselRepairs.Remove(repair);
+        }
+
+        /// <summary>
+        /// A pad can be dismantled while the LC has another operational pad.
+        /// </summary>
+        public bool CanDismantlePad(LCLaunchPad pad) => LaunchPadCount > 1 && pad.isOperational;
 
         public void SwitchToPrevLaunchPad() => SwitchLaunchPad(false);
         public void SwitchToNextLaunchPad() => SwitchLaunchPad(true);

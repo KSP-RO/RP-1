@@ -35,9 +35,6 @@ namespace RP0
         /// </summary>
         private const int _MaxNameChars = 40;
 
-        public static bool IsPrimarilyDisabled => SCMSaveSettings.IsLoaded && (!SCMSaveSettings.Instance.Enabled ||
-                                                                               !SCMSaveSettings.Instance.BuildTimes);
-
         public static void SetGUIPositions()
         {
             GUISkin oldSkin = GUI.skin;
@@ -158,7 +155,7 @@ namespace RP0
 
             if (HighLogic.LoadedScene == GameScenes.FLIGHT)
             {
-                if (!IsPrimarilyDisabled)
+                if (!SCMSaveSettings.IsPrimarilyDisabled)
                 {
                     BuildListWindowPosition.height = 1;
                     GUIStates.ShowBuildList = isVisible;
@@ -178,7 +175,7 @@ namespace RP0
             }
             else if ((HighLogic.LoadedScene == GameScenes.EDITOR))
             {
-                if (!IsPrimarilyDisabled)
+                if (!SCMSaveSettings.IsPrimarilyDisabled)
                 {
                     EditorWindowPosition.height = 1;
                     GUIStates.ShowEditorGUI = isVisible;
@@ -191,7 +188,7 @@ namespace RP0
                     GUIStates.ShowSimConfig = isVisible;
                 }
             }
-            else if ((HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedScene == GameScenes.TRACKSTATION) && !IsPrimarilyDisabled)
+            else if ((HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedScene == GameScenes.TRACKSTATION) && !SCMSaveSettings.IsPrimarilyDisabled)
             {
                 BuildListWindowPosition.height = 1;
                 GUIStates.ShowBuildList = isVisible;

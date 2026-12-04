@@ -235,7 +235,7 @@ namespace RP0
                 SCMSaveSettings.Instance.Save();
             }
 
-            if (KCT_GUI.IsPrimarilyDisabled &&
+            if (SCMSaveSettings.IsPrimarilyDisabled &&
                 InputLockManager.GetControlLock(SCMLaunchLock) == ControlTypes.EDITOR_LAUNCH)
             {
                 InputLockManager.RemoveControlLock(SCMLaunchLock);
@@ -264,7 +264,7 @@ namespace RP0
             {
                 case GameScenes.EDITOR:
                     KCT_GUI.HideAll();
-                    if (!KCT_GUI.IsPrimarilyDisabled)
+                    if (!SCMSaveSettings.IsPrimarilyDisabled)
                     {
                         KCT_GUI.GUIStates.ShowEditorGUI = ShowWindows[1];
                         if (EditorShipEditingMode)
@@ -314,7 +314,7 @@ namespace RP0
         {
             KCT_GUI.BuildRateForDisplay = null;
             _hasFirstRecalculated = false;
-            if (!KCT_GUI.IsPrimarilyDisabled)
+            if (!SCMSaveSettings.IsPrimarilyDisabled)
             {
                 IsEditorRecalcuationRequired = true;
             }
@@ -382,7 +382,7 @@ namespace RP0
             if (SCMSaveSettings.Instance?.Enabled != true)
                 return;
 
-            if (KCT_GUI.IsPrimarilyDisabled && !IsSimulatedFlight) return;
+            if (SCMSaveSettings.IsPrimarilyDisabled && !IsSimulatedFlight) return;
 
             //The following should only be executed when fully enabled for the save
 
@@ -406,7 +406,7 @@ namespace RP0
                     }
                     break;
                 case GameScenes.SPACECENTER:
-                    if (!KCT_GUI.IsPrimarilyDisabled)
+                    if (!SCMSaveSettings.IsPrimarilyDisabled)
                     {
                         // TODO: This looks like a duplicate of the code in Start's switch, can we combine?
                         if (ToolbarManager.ToolbarAvailable && KCTSettings.Instance.PreferBlizzyToolbar)
@@ -499,7 +499,7 @@ namespace RP0
             if (_lastRateUpdateUT == 0d)
                 _lastRateUpdateUT = UT;
             double UTDiff = UT - _lastRateUpdateUT;
-            if (!KCT_GUI.IsPrimarilyDisabled && (TimeWarp.CurrentRateIndex > 0 || UTDiff > BUILD_TIME_INTERVAL))
+            if (!SCMSaveSettings.IsPrimarilyDisabled && (TimeWarp.CurrentRateIndex > 0 || UTDiff > BUILD_TIME_INTERVAL))
             {
                 // Drive this from RP-1: ProgressBuildTime(UTDiff);
                 _lastRateUpdateUT = UT;
@@ -1234,7 +1234,7 @@ namespace RP0
                 }
             }
 
-            if (KCT_GUI.IsPrimarilyDisabled) return;
+            if (SCMSaveSettings.IsPrimarilyDisabled) return;
 
             AssignCrewToCurrentVessel();
 
@@ -1847,7 +1847,7 @@ namespace RP0
         public static void ShowLaunchAlert(string launchSite)
         {
             RP0Debug.Log("Showing Launch Alert");
-            if (KCT_GUI.IsPrimarilyDisabled)
+            if (SCMSaveSettings.IsPrimarilyDisabled)
             {
                 EditorLogic.fetch.launchVessel();
             }

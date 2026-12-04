@@ -1,6 +1,4 @@
-﻿using System;
-using UniLinq;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace RP0
 {
@@ -42,75 +40,35 @@ namespace RP0
             LaunchComplex activeLC = SpaceCenterManagement.Instance.ActiveSC.ActiveLC;
             if (isLC)
             {
-                if (activeLC.LCType == LaunchComplexType.Hangar)
+                string msg = null;
+                switch (LCActions.DismantleLC(activeLC, out LCLaunchPad failedPad, out string err))
                 {
-                    ScreenMessages.PostScreenMessage("Dismantle failed: can't dismantle the Hangar", 5f, ScreenMessageStyle.UPPER_CENTER);
-                    return;
+                    case LCActions.DismantleResult.IsHangar:
+                        msg = "Dismantle failed: can't dismantle the Hangar";
+                        break;
+                    case LCActions.DismantleResult.InUse:
+                        msg = "Dismantle failed: Launch Complex in use";
+                        break;
+                    case LCActions.DismantleResult.VesselWaitingOnPad:
+                        msg = "Dismantle failed: a vessel is currently waiting on the launch pad.";
+                        break;
+                    case LCActions.DismantleResult.LCUnderConstruction:
+                        msg = "Dismantle failed: Launch Complex is currently under construction. Cancel construction first.";
+                        break;
+                    case LCActions.DismantleResult.PadUnderConstruction:
+                        msg = "Dismantle failed: a pad is currently under construction. Cancel construction first.";
+                        break;
+                    case LCActions.DismantleResult.PadNotDismantled:
+                        msg = $"Dismantle failed dismantling pad {failedPad.name}: {err}";
+                        break;
                 }
-
-                if (!activeLC.CanDismantle)
-                {
-                    ScreenMessages.PostScreenMessage("Dismantle failed: Launch Complex in use", 5f, ScreenMessageStyle.UPPER_CENTER);
-                    return;
-                }
-
-                bool hasVesselOnPad = activeLC.LaunchPads.Any(lp => lp.HasVesselWaitingToBeLaunched(out Vessel foundVessel));
-                if (hasVesselOnPad)
-                {
-                    ScreenMessages.PostScreenMessage("Dismantle failed: a vessel is currently waiting on the launch pad.", 5f, ScreenMessageStyle.UPPER_CENTER);
-                    return;
-                }
-
-                foreach (var cons in SpaceCenterManagement.Instance.ActiveSC.LCConstructions)
-                {
-                    if (cons.lcID == activeLC.ID)
-                    {
-                        ScreenMessages.PostScreenMessage("Dismantle failed: Launch Complex is currently under construction. Cancel construction first.", 5f, ScreenMessageStyle.UPPER_CENTER);
-                        return;
-                    }
-                }
-
-                if (activeLC.PadConstructions.Count > 0)
-                {
-                    ScreenMessages.PostScreenMessage("Dismantle failed: a pad is currently under construction. Cancel construction first.", 5f, ScreenMessageStyle.UPPER_CENTER);
-                    return;
-                }
-
-                for (int i = activeLC.LaunchPads.Count - 1; i >= 0; --i)
-                {
-                    LCLaunchPad lpToDel = activeLC.LaunchPads[i];
-                    if (!lpToDel.Delete(out string err))
-                    {
-                        ScreenMessages.PostScreenMessage($"Dismantle failed dismantling pad {lpToDel.name}: {err}", 5f, ScreenMessageStyle.UPPER_CENTER);
-                        return;
-                    }
-                }
-                for (int i = activeLC.Warehouse.Count; i-- > 0;)
-                {
-                    KCTUtilities.ScrapVessel(activeLC.Warehouse[i]);
-                }
-                LCSpaceCenter ksc = activeLC.KSC;
-                ksc.SwitchToPrevLaunchComplex();
-                activeLC.Delete();
-
-                try
-                {
-                    SCMEvents.OnLCDismantled?.Fire(activeLC);
-                }
-                catch (Exception ex)
-                {
-                    Debug.LogException(ex);
-                }
+                if (msg != null)
+                    ScreenMessages.PostScreenMessage(msg, 5f, ScreenMessageStyle.UPPER_CENTER);
             }
             else
             {
-                if (activeLC.LaunchPadCount < 2) return;
-
-                LCLaunchPad lpToDel = activeLC.ActiveLPInstance;
-                if (!lpToDel.Delete(out string err))
-                {
+                if (LCActions.DismantlePad(activeLC, out string err) == LCActions.DismantleResult.PadNotDismantled)
                     ScreenMessages.PostScreenMessage("Dismantle failed: " + err, 5f, ScreenMessageStyle.UPPER_CENTER);
-                }
             }
         }
     }

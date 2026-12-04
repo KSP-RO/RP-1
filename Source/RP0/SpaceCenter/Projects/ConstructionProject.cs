@@ -132,6 +132,27 @@ namespace RP0
         }
         protected abstract void ProcessCancel();
 
+        /// <summary>
+        /// Cancels the construction if it is still under way at some site.
+        /// </summary>
+        public void CancelIfUnderWay()
+        {
+            if (SpaceCenterManagement.Instance.KSCs.Exists(ksc => ksc.Constructions.Contains(this)))
+            {
+                RP0Debug.Log($"Cancelling construction: {GetItemName()}");
+                Cancel();
+            }
+        }
+
+        /// <summary>
+        /// Sets the work rate in steps of 5%. Above 100% the construction is rushed and costs more.
+        /// </summary>
+        /// <param name="rate">0 to 1.5</param>
+        public void SetWorkRate(float rate)
+        {
+            workRate = UnityEngine.Mathf.RoundToInt(rate * 20f) * 0.05f;
+        }
+
         public void SetBP(double cost, double oldCost)
         {
             BP = Formula.GetConstructionBP(cost, oldCost, FacilityType);

@@ -10,7 +10,6 @@ namespace RP0
 {
     public static partial class KCT_GUI
     {
-        public enum VesselPadStatus { InStorage, RollingOut, RolledOut, RollingBack, Recovering };
         public enum RenameType { None, Vessel, Pad, LaunchComplex };
 
         public static Rect BuildListWindowPosition = new Rect(Screen.width - 400, 40, 500, 1);
@@ -24,7 +23,11 @@ namespace RP0
         private static Guid _selectedVesselId = new Guid();
         private static bool _isSelectingLaunchSiteForVessel = true;
 
-        private static double _accumulatedTimeBefore;
+        private static readonly NextProjectInfo _nextProject = new NextProjectInfo();
+        private static readonly ConstructionListReport _constructionReport = new ConstructionListReport();
+        private static readonly ResearchQueueReport _researchReport = new ResearchQueueReport();
+        private static readonly CombinedProjectList _combinedList = new CombinedProjectList();
+        private static readonly IntegrationListReport _integrationReport = new IntegrationListReport();
 
         private static GUIStyle _redText, _yellowText, _greenText, _blobText, _yellowButton, _redButton, _greenButton, _boldLabel;
         private static GUIContent _emptyTexture, _settingsTexture, _planeTexture, _rocketTexture, _techTexture, _constructTexture, 
@@ -32,8 +35,6 @@ namespace RP0
         private const int _width1 = 120;
         private const int _width2 = 100;
         private const int _butW = 20;
-        private static ISpaceCenterProject _prevBuildItem;
-        private static string _prevItemText;
 
         public static void SelectList(string list)
         {
@@ -131,92 +132,13 @@ namespace RP0
             GUILayout.BeginVertical();
             GUILayout.BeginHorizontal();
             GUILayout.Label("Next:", _windowSkin.label);
-            ISpaceCenterProject nextThing = KCTUtilities.GetNextThingToFinish();
-            string txt = "";
-            double timeLeft = nextThing?.GetTimeLeft() ?? 0d;
+            _nextProject.Update();
+            ISpaceCenterProject nextThing = _nextProject.Project;
+            double timeLeft = _nextProject.TimeLeft;
             if (nextThing != null)
             {
-                txt = nextThing.GetItemName();
-                string locTxt = "VAB";
-                switch (nextThing.GetProjectType())
-                {
-                    case ProjectType.None:
-                        locTxt = string.Empty;
-                        break;
-                    case ProjectType.Reconditioning:
-                        if (nextThing is ReconRolloutProject reconRoll)
-                        {
-                            switch (reconRoll.RRType)
-                            {
-                                case ReconRolloutProject.RolloutReconType.Reconditioning:
-                                    locTxt = reconRoll.launchPadID;
-                                    break;
-                                case ReconRolloutProject.RolloutReconType.Rollout:
-                                {
-                                    VesselProject associated = reconRoll.LC.Warehouse.FirstOrDefault(vp => vp.shipID == reconRoll.AssociatedIdAsGuid);
-                                    txt = $"{associated.shipName} Rollout at {reconRoll.launchPadID}";
-                                    locTxt = "";
-                                    break;
-                                }
-                                case ReconRolloutProject.RolloutReconType.Rollback:
-                                {
-                                    VesselProject associated = reconRoll.LC.Warehouse.FirstOrDefault(vp => vp.shipID == reconRoll.AssociatedIdAsGuid);
-                                    txt = $"{associated.shipName} Rollback at {reconRoll.launchPadID}";
-                                    locTxt = "";
-                                    break;
-                                }
-                                case ReconRolloutProject.RolloutReconType.Recovery:
-                                {
-                                    VesselProject associated = reconRoll.LC.Warehouse.FirstOrDefault(vp => vp.shipID == reconRoll.AssociatedIdAsGuid);
-                                    txt = $"{associated.shipName} Recovery";
-                                    locTxt = associated.LC.Name;
-                                    break;
-                                }
-                                default:
-                                    locTxt = "Storage";
-                                    break;
-                            }
-                        }
-                        break;
-                    case ProjectType.AirLaunch:
-                        if (nextThing is ReconRolloutProject ar)
-                        {
-                            VesselProject associated = ar.AssociatedVP;
-                            if (associated != null)
-                            {
-                                if (ar.RRType == ReconRolloutProject.RolloutReconType.AirlaunchMount)
-                                    txt = $"{associated.shipName} Mounting";
-                                else
-                                    txt = $"{associated.shipName} Unmounting";
-                            }
-                            else
-                                txt = "Airlaunch Operations";
-
-                            locTxt = ar.LC.Name;
-                        }
-                        break;
-                    case ProjectType.VAB:
-                    case ProjectType.SPH:
-                        if (nextThing is VesselProject vp)
-                        {
-                            locTxt = vp.LC == null ? "Vessel" : vp.LC.Name;
-                        }
-                        break;
-                    case ProjectType.TechNode:
-                        locTxt = "Tech";
-                        break;
-                    case ProjectType.KSC:
-                        locTxt = "KSC";
-                        break;
-                    case ProjectType.Crew:
-                        locTxt = txt;
-                        txt = "Training";
-                        break;
-                    case ProjectType.CrewRnR:
-                        locTxt = string.Empty;
-                        break;
-                }
-
+                string txt = _nextProject.Name;
+                string locTxt = _nextProject.Location;
                 GUILayout.Label(txt);
                 GUILayout.Label(locTxt, _windowSkin.label);
                 GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(timeLeft, txt+locTxt+nextThing.GetItemName()));
@@ -229,8 +151,7 @@ namespace RP0
                 }
                 else if (!HighLogic.LoadedSceneIsEditor && TimeWarp.CurrentRateIndex > 0 && GUILayout.Button($"Stop{Environment.NewLine}Warp"))
                 {
-                    KCTWarpController.Instance?.StopWarp();
-                    TimeWarp.SetRate(0, true);  // If the controller doesn't exist, stop warp anyway.
+                    KCTWarpController.StopAnyWarp();
                 }
             }
             else
@@ -238,40 +159,7 @@ namespace RP0
                 GUILayout.Label("No Active Projects");
             }
             GUILayout.EndHorizontal();
-            double UT = Planetarium.GetUniversalTime();
-            bool staleAlarm = _prevBuildItem != nextThing || _prevItemText != txt || (timeLeft > 100 && !KCTUtilities.IsApproximatelyEqual(SpaceCenterManagement.Instance.AlarmUT - UT, timeLeft));
-            // if the timeLeft is less than 100, the difference might be less than a second due to frame times, so we don't care about it
-            if (KCTSettings.Instance.AutoAlarms && _prevBuildItem != null && (staleAlarm || !AlarmHelper.AlarmExistsID(SpaceCenterManagement.Instance.AlarmId)))
-            {
-                SpaceCenterManagement.Instance.AlarmUT = timeLeft + UT;
-                if (nextThing == null)
-                {
-                    if (string.IsNullOrEmpty(SpaceCenterManagement.Instance.AlarmId) || (!AlarmHelper.DeleteAlarmWithID(SpaceCenterManagement.Instance.AlarmId)))
-                    {
-                        RP0Debug.Log("No old alarm found");
-                    }
-                    else
-                    {
-                        RP0Debug.Log("Old alarm deleted");
-                    }
-                    SpaceCenterManagement.Instance.AlarmId = "";
-                }
-                else if (!AlarmHelper.AlarmExistsID(SpaceCenterManagement.Instance.AlarmId))
-                {
-                    RP0Debug.Log($"Creating new alarm");
-                    KACWrapper.KACAPI.AlarmTypeEnum alarmType = KACWrapper.KACAPI.AlarmTypeEnum.Raw;
-                    if (nextThing.GetProjectType() == ProjectType.Crew || nextThing.GetProjectType() == ProjectType.CrewRnR) alarmType = KACWrapper.KACAPI.AlarmTypeEnum.Crew; // TODO, get the specific crew member(s) being trained?
-                    else if (nextThing.GetProjectType() == ProjectType.TechNode) alarmType = KACWrapper.KACAPI.AlarmTypeEnum.ScienceLab;
-                    SpaceCenterManagement.Instance.AlarmId = AlarmHelper.CreateAlarm($"RP-1: {txt}", "", SpaceCenterManagement.Instance.AlarmUT, alarmType);
-                }
-                else
-                {
-                    RP0Debug.Log($"Changing existing alarm");
-                    AlarmHelper.ChangeAlarm(SpaceCenterManagement.Instance.AlarmId, $"RP-1: {txt}", "", SpaceCenterManagement.Instance.AlarmUT);
-                }
-            }
-            _prevBuildItem = nextThing;
-            _prevItemText = txt;
+            _nextProject.UpdateAlarm();
 
             GUILayout.BeginHorizontal();
 
@@ -303,24 +191,7 @@ namespace RP0
             //    GUIStates.ShowBLPlus = false;
             //    _LCIndex = KerbalConstructionTimeData.Instance.ActiveKSC.ActiveLaunchComplexID;
             //}
-            bool hasIdleEngineers = false;
-            // This reimplements FreeEngineers for speed, since we also have to check LCs for idle
-            int engCount = SpaceCenterManagement.Instance.ActiveSC.Engineers;
-            foreach (var lc in SpaceCenterManagement.Instance.ActiveSC.LaunchComplexes)
-            {
-                if (!lc.IsOperational || lc.Engineers == 0)
-                    continue;
-
-                engCount -= lc.Engineers;
-
-                if (!lc.IsActive)
-                {
-                    hasIdleEngineers = true;
-                    break;
-                }
-            }
-            if (!hasIdleEngineers && engCount > 0)
-                hasIdleEngineers = true;
+            bool hasIdleEngineers = SpaceCenterManagement.Instance.ActiveSC.HasIdleEngineers;
 
             if (GUILayout.Button(new GUIContent("Staff", hasIdleEngineers ? "Some engineers are idle!" : (SpaceCenterManagement.Instance.Applicants > 0 ? "Applicants can be hired for free!" : "Hire/fire/reassign staff")),
                 hasIdleEngineers ? _yellowButton : (SpaceCenterManagement.Instance.Applicants > 0 ? _greenButton : GUI.skin.button)))
@@ -387,18 +258,16 @@ namespace RP0
             if (ksc.Constructions.Count == 0)
                 GUILayout.Label("No constructions under way at this space center.");
 
-            double totalCost = 0d;
             for (int i = 0; i < ksc.Constructions.Count; i++)
             {
                 ConstructionProject constr = ksc.Constructions[i];
                 double rCost = constr.RemainingCost;
-                totalCost += rCost;
                 GUILayout.BeginHorizontal();
 
                 if (GUILayout.Button("X", GUILayout.Width(_butW)))
                 {
                     DialogGUIBase[] options = new DialogGUIBase[2];
-                    options[0] = new DialogGUIButton("Yes", () => { CancelConstruction(constr); });
+                    options[0] = new DialogGUIButton("Yes", () => { constr.CancelIfUnderWay(); });
                     options[1] = new DialogGUIButton("No", () => { });
                     MultiOptionDialog diag = new MultiOptionDialog("cancelConstructionPopup", $"Are you sure you want to stop building {constr.GetItemName()}?\n\nYou have already spent <sprite=\"CurrencySpriteAsset\" name=\"Funds\" tint=1> {constr.spentRushCost:N0} funds on this construction ({(constr.spentCost / constr.cost):P0} of the total).", "Cancel Construction?", null, 300, options);
                     PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), diag, false, HighLogic.UISkin).HideGUIsWhilePopup();
@@ -444,7 +313,7 @@ namespace RP0
                 GUILayout.Label(new GUIContent(constr.workRate.ToString("P0"), $"rate{identifier}¶Daily cost multiplier: {constr.RushMultiplier:P0}"), GetLabelRightAlignStyle(), GUILayout.Width(40));
                 
                 float newWorkRate = GUILayout.HorizontalSlider((float)constr.workRate, 0f, 1.5f, GUILayout.Width(150));
-                constr.workRate = Mathf.RoundToInt(newWorkRate * 20f) * 0.05f;
+                constr.SetWorkRate(newWorkRate);
 
                 GUILayout.Label("Remaining Cost:", GUILayout.Width(100));
                 GUILayout.Label($"√{rCost:N0}", GetLabelRightAlignStyle());
@@ -454,31 +323,25 @@ namespace RP0
             }
             GUILayout.EndScrollView();
 
+            // After the rows, so that the totals follow the work rate sliders
+            _constructionReport.Update(ksc);
+
             GUILayout.BeginHorizontal();
             GUILayout.Label("Cost/day:");
-            double costday = 0d;
-            foreach(var c in ksc.Constructions)
-            {
-                double br = c.GetBuildRate();
-                if (br > 0d)
-                {
-                    costday += br * 86400d / c.BP * -CurrencyUtils.Funds(c.TransactionReason, -c.cost * c.RushMultiplier);
-                }
-            }
-            GUILayout.Label($"√{costday:N0}", GetLabelRightAlignStyle());
+            GUILayout.Label($"√{_constructionReport.CostPerDay:N0}", GetLabelRightAlignStyle());
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
             GUILayout.Label("Remaining cost of all constructions:");
-            GUILayout.Label($"√{totalCost:N0}", GetLabelRightAlignStyle());
+            GUILayout.Label($"√{_constructionReport.RemainingCost:N0}", GetLabelRightAlignStyle());
             GUILayout.EndHorizontal();
         }
 
         private static void RenderTechList()
         {
-            _accumulatedTimeBefore = 0d;
-
             PersistentObservableList<ResearchProject> techList = SpaceCenterManagement.Instance.TechList;
+            _researchReport.Update();
+
             GUILayout.BeginHorizontal();
             GUILayout.Label("Name:");
             GUILayout.Label("Progress:", GUILayout.Width(_width1 / 2));
@@ -489,120 +352,56 @@ namespace RP0
 
             if (techList.Count == 0)
                 GUILayout.Label("No tech nodes are being researched!\nBegin research by unlocking tech in the R&D building.");
-            bool forceRecheck = false;
-            for (int i = 0; i < techList.Count; i++)
+            for (int i = 0; i < _researchReport.Rows.Count; i++)
             {
-                ResearchProject t = techList[i];
+                ResearchQueueRow row = _researchReport.Rows[i];
+                ResearchProject t = row.Tech;
                 GUILayout.BeginHorizontal();
 
                 if (GUILayout.Button("X", GUILayout.Width(_butW)))
                 {
-                    forceRecheck = true;
                     DialogGUIBase[] options = new DialogGUIBase[2];
-                    options[0] = new DialogGUIButton("Yes", () => { CancelTechNode(t); });
+                    options[0] = new DialogGUIButton("Yes", () => { ResearchQueue.Cancel(t); });
                     options[1] = new DialogGUIButton("No", () => { });
                     MultiOptionDialog diag = new MultiOptionDialog("cancelNodePopup", $"Are you sure you want to stop researching {t.techName}?\n\nThis will also cancel any dependent techs."
                         + (Crew.CrewHandler.Instance?.GetTrainingCoursesForTech(t.techID) ?? string.Empty), "Cancel Node?", null, 300, options);
                     PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), diag, false, HighLogic.UISkin).HideGUIsWhilePopup();
-                }
-
-                // Can move up if item above is not a parent.
-                List<string> parentList = Database.TechNameToParents[t.techID];
-                bool canMoveUp = i > 0 && (parentList == null || !parentList.Contains(techList[i - 1].techID));
-
-                // Can move down if item below is not a child.
-                List<string> nextParentList = i < techList.Count - 1 ? Database.TechNameToParents[techList[i + 1].techID] : null;
-                bool canMoveDown = nextParentList == null || !nextParentList.Contains(t.techID);
-
-                if (i > 0 && t.BuildRate != techList[0].BuildRate)
-                {
-                    GUI.enabled = canMoveUp;
-                    if (i > 0 && GUILayout.Button("^", GUILayout.Width(_butW)))
-                    {
-                        techList.RemoveAt(i);
-                        if (GameSettings.MODIFIER_KEY.GetKey())
-                        {
-                            // Find furthest postion tech can be moved to.
-                            int newLocation = i - 1;
-                            while (newLocation >= 0)
-                            {
-                                if (parentList != null && parentList.Contains(techList[newLocation].techID))
-                                    break;
-                                --newLocation;
-                            }
-                            ++newLocation;
-
-                            techList.Insert(newLocation, t);
-                        }
-                        else
-                        {
-                            techList.Insert(i - 1, t);
-                        }
-                        forceRecheck = true;
-                    }
-                    GUI.enabled = true;
-                }
-
-                if ((i == 0 && t.BuildRate != techList[techList.Count - 1].BuildRate) || t.BuildRate != techList[techList.Count - 1].BuildRate)
-                {
-                    GUI.enabled = canMoveDown;
-                    if (i < techList.Count - 1 && GUILayout.Button("v", GUILayout.Width(_butW)))
-                    {
-                        techList.RemoveAt(i);
-                        if (GameSettings.MODIFIER_KEY.GetKey())
-                        {
-                            // Find furthest postion tech can be moved to.
-                            int newLocation = i + 1;
-                            while (newLocation < techList.Count)
-                            {
-                                nextParentList = Database.TechNameToParents[techList[newLocation].techID];
-                                if (nextParentList != null && nextParentList.Contains(t.techID))
-                                    break;
-                                ++newLocation;
-                            }
-
-                            techList.Insert(newLocation, t);
-                        }
-                        else
-                        {
-                            techList.Insert(i + 1, t);
-                        }
-                        forceRecheck = true;
-                    }
-                    GUI.enabled = true;
-                }
-
-                if (forceRecheck)
-                {
-                    forceRecheck = false;
                     SpaceCenterManagement.Instance.UpdateTechTimes();
                 }
 
-                string blockingPrereq = t.GetBlockingTech();
+                if (row.ShowMoveUp)
+                {
+                    GUI.enabled = row.CanMoveUp;
+                    if (GUILayout.Button("^", GUILayout.Width(_butW)))
+                        ResearchQueue.MoveUp(i, GameSettings.MODIFIER_KEY.GetKey());
+                    GUI.enabled = true;
+                }
+
+                if (row.ShowMoveDown)
+                {
+                    GUI.enabled = row.CanMoveDown;
+                    if (GUILayout.Button("v", GUILayout.Width(_butW)))
+                        ResearchQueue.MoveDown(i, GameSettings.MODIFIER_KEY.GetKey());
+                    GUI.enabled = true;
+                }
 
                 DrawTypeIcon(t);
                 GUILayout.Label(t.techName);
                 GUILayout.Label($"{t.GetFractionComplete():P2}", GetLabelRightAlignStyle(), GUILayout.Width(_width1 / 2));
-                if (t.BuildRate > 0)
+                DrawYearBasedMult(row.RateMult);
+                switch (row.State)
                 {
-                    DrawYearBasedMult(t, 0);
-                    if (blockingPrereq == null)
-                    {
-                        double seconds = t.TimeLeft;
-                        GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(seconds, t.GetItemName()), GetLabelRightAlignStyle(), GUILayout.Width(_width1));
-                        _accumulatedTimeBefore += seconds;
-                    }
-                    else
+                    case ResearchRowState.Researching:
+                        GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(row.TimeLeft, t.GetItemName()), GetLabelRightAlignStyle(), GUILayout.Width(_width1));
+                        break;
+                    case ResearchRowState.WaitingForPrereq:
                         GUILayout.Label("Waiting for PreReq", GUILayout.Width(_width1));
+                        break;
+                    default:
+                        GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(row.TimeLeft, t.GetItemName(), row.TimeBefore, true), GetLabelRightAlignStyle(), GUILayout.Width(_width1));
+                        break;
                 }
-                else
-                {
-                    DrawYearBasedMult(t, _accumulatedTimeBefore);
-                    double seconds = t.GetTimeLeftEst(_accumulatedTimeBefore);
-                    GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(seconds, t.GetItemName(), _accumulatedTimeBefore, true), GetLabelRightAlignStyle(), GUILayout.Width(_width1));
-                    _accumulatedTimeBefore += seconds;
-                }
-                if (t.BuildRate > 0 && blockingPrereq == null)
+                if (row.State == ResearchRowState.Researching)
                 {
                     if (!HighLogic.LoadedSceneIsEditor && GUILayout.Button("Warp", GUILayout.Width(45)))
                     {
@@ -624,76 +423,14 @@ namespace RP0
                 GUILayout.Label("Work rate:", GUILayout.Width(90));
                 GUILayout.Label(techList[0].workRate.ToString("P0"), GetLabelRightAlignStyle(), GUILayout.Width(40));
                 float newWorkRate = GUILayout.HorizontalSlider((float)techList[0].workRate, 0f, 1f, GUILayout.Width(150));
-                double newWorkRateQuantized = Mathf.RoundToInt(newWorkRate * 20f) * 0.05d;
-                if (newWorkRateQuantized != techList[0].workRate)
-                {
-                    foreach (var tech in techList)
-                        tech.workRate = newWorkRateQuantized;
-                    MaintenanceHandler.Instance?.ScheduleMaintenanceUpdate();
-                }
+                ResearchQueue.SetWorkRate(newWorkRate);
                 GUILayout.EndHorizontal();
             }
         }
 
-        private static int CompareBuildItems(ISpaceCenterProject a, ISpaceCenterProject b)
-        {
-            return (_timeBeforeItem.ValueOrDefault(a) + _estTimeForItem[a]).CompareTo(_timeBeforeItem.ValueOrDefault(b) + _estTimeForItem[b]);
-        }
-
-        private static List<ISpaceCenterProject> _allItems = new List<ISpaceCenterProject>();
-        private static Dictionary<ISpaceCenterProject, double> _timeBeforeItem = new Dictionary<ISpaceCenterProject, double>();
-        private static Dictionary<ISpaceCenterProject, double> _estTimeForItem = new Dictionary<ISpaceCenterProject, double>();
         private static void RenderCombinedList()
         {
-            double accTime;
-            foreach (var k in SpaceCenterManagement.Instance.KSCs)
-            {
-                foreach (var l in k.LaunchComplexes)
-                {
-                    accTime = l.GetBlockingProjectTimeLeft();
-                    l.accumEffic = l.Efficiency;
-                    foreach (var b in l.BuildList)
-                    {
-                        // FIXME handle multiple rates
-                        _timeBeforeItem[b] = accTime;
-                        accTime += b.GetTimeLeftEst(accTime, l.accumEffic, out l.accumEffic);
-                        _allItems.Add(b);
-                    }
-                    _allItems.AddRange(l.Recon_Rollout);
-                    _allItems.AddRange(l.VesselRepairs);
-                }
-                accTime = 0d;
-                foreach (var c in k.Constructions)
-                {
-                    _timeBeforeItem[c] = accTime;
-                    _allItems.Add(c);
-                }
-            }
-            accTime = 0d;
-            foreach (var t in SpaceCenterManagement.Instance.TechList)
-            {
-                _timeBeforeItem[t] = accTime;
-                accTime += t.GetTimeLeftEst(accTime);
-                _allItems.Add(t);
-            }
-            _allItems.AddRange(Crew.CrewHandler.Instance.TrainingCourses);
-            
-            if (SpaceCenterManagement.Instance.fundTarget.IsValid)
-                _allItems.Add(SpaceCenterManagement.Instance.fundTarget);
-
-            if (SpaceCenterManagement.Instance.staffTarget.IsValid)
-                _allItems.Add(SpaceCenterManagement.Instance.staffTarget);
-
-            // Astronauts on R&R aren't queued projects, but we surface them here so they slot in
-            // by return-to-duty time. _timeBeforeItem is left at 0 because R&R runs on wall-clock,
-            // independent of the build queue, so its finish time is purely GetTimeLeftEst.
-            // The list is cached in CrewHandler and only rebuilt when nauts change R&R state.
-            _allItems.AddRange(Crew.CrewHandler.Instance.RnRProjects);
-
-            // Precalc times and then sort
-            foreach (var b in _allItems)
-                _estTimeForItem[b] = b.GetTimeLeftEst(_timeBeforeItem.ValueOrDefault(b));
-            _allItems.Sort(CompareBuildItems);
+            _combinedList.Update();
 
             GUILayout.BeginHorizontal();
             GUILayout.Label("Name:", GUILayout.Width(250));
@@ -703,10 +440,11 @@ namespace RP0
             GUILayout.EndHorizontal();
             _scrollPos = GUILayout.BeginScrollView(_scrollPos, GUILayout.Height(350 - GUI.skin.label.lineHeight * 5));
 
-            for (int i = 0; i < _allItems.Count; i++)
+            for (int i = 0; i < _combinedList.Rows.Count; i++)
             {
-                ISpaceCenterProject t = _allItems[i];
-                if (t.IsComplete())
+                CombinedProjectRow row = _combinedList.Rows[i];
+                ISpaceCenterProject t = row.Project;
+                if (row.IsComplete)
                     continue;
 
                 GUILayout.BeginHorizontal();
@@ -759,27 +497,29 @@ namespace RP0
 
                 GUILayout.Label($"{t.GetFractionComplete():P2}", GetLabelRightAlignStyle(), GUILayout.Width(_width1 / 2));
 
-                double timeBeforeItem = _timeBeforeItem.ValueOrDefault(t);
-                if (t is ResearchProject tech)
-                    DrawYearBasedMult(tech, timeBeforeItem);
+                if (t is ResearchProject)
+                    DrawYearBasedMult(row.RateMult);
                 else
                     GUILayout.Space(18);
 
-                if (t.GetBuildRate() > 0d)
+                switch (row.TimeState)
                 {
-                    if (t is ResearchProject rp && rp.GetBlockingTech() != null)
-                    {
+                    case CombinedRowTimeState.Running:
+                        GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(row.TimeLeft, "combined" + i), GetLabelRightAlignStyle(), GUILayout.Width(_width1));
+                        break;
+                    case CombinedRowTimeState.WaitingForPrereq:
                         GUILayout.Label("Waiting for PreReq", GUILayout.Width(_width1));
-                    }
-                    else
-                        GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(t.GetTimeLeft(), "combined" + i), GetLabelRightAlignStyle(), GUILayout.Width(_width1));
+                        break;
+                    case CombinedRowTimeState.SiteReconstructing:
+                        GUILayout.Label("(site reconstructing)", GetLabelRightAlignStyle(), GUILayout.Width(_width1));
+                        break;
+                    case CombinedRowTimeState.PartNotPurchased:
+                        GUILayout.Label("(part not purchased)", GetLabelRightAlignStyle(), GUILayout.Width(_width1));
+                        break;
+                    default:
+                        GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(row.TimeLeft, "combined" + i, row.TimeBefore, true), GetLabelRightAlignStyle(), GUILayout.Width(_width1));
+                        break;
                 }
-                else if (t is VesselProject b && !b.LC.IsOperational)
-                    GUILayout.Label("(site reconstructing)", GetLabelRightAlignStyle(), GUILayout.Width(_width1));
-                else if (t is Crew.TrainingCourse tc && !tc.HasTemplate)
-                    GUILayout.Label("(part not purchased)", GetLabelRightAlignStyle(), GUILayout.Width(_width1));
-                else
-                    GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(_estTimeForItem[t], "combined" + i, timeBeforeItem, true), GetLabelRightAlignStyle(), GUILayout.Width(_width1));
                 GUILayout.EndHorizontal();
             }
 
@@ -802,35 +542,29 @@ namespace RP0
                 GUILayout.Label("No vessels in storage!");
 
             GUILayout.EndScrollView();
-            _allItems.Clear();
-            _timeBeforeItem.Clear();
-            _estTimeForItem.Clear();
         }
 
-        private static void DrawYearBasedMult(ResearchProject t, double offset)
+        private static void DrawYearBasedMult(double mult)
         {
-            double mult = offset == 0 ? t.YearBasedRateMult : t.CalculateYearBasedRateMult(offset);
-
             string rateDesc;
-            if (mult < 0.5)
+            switch (ResearchQueue.GetRateBand(mult))
             {
-                _blobText.normal.textColor = Color.red;
-                rateDesc = "Speculative R&D";
-            }
-            else if (mult < 0.85)
-            {
-                _blobText.normal.textColor = XKCDColors.Orange;
-                rateDesc = "Bleeding edge R&D";
-            }
-            else if (mult > 1.15)
-            {
-                _blobText.normal.textColor = Color.green;
-                rateDesc = "Catching up with competition";
-            }
-            else 
-            { 
-                _blobText.normal.textColor = Color.yellow;
-                rateDesc = "State-of-the art R&D";
+                case ResearchRateBand.Speculative:
+                    _blobText.normal.textColor = Color.red;
+                    rateDesc = "Speculative R&D";
+                    break;
+                case ResearchRateBand.BleedingEdge:
+                    _blobText.normal.textColor = XKCDColors.Orange;
+                    rateDesc = "Bleeding edge R&D";
+                    break;
+                case ResearchRateBand.CatchingUp:
+                    _blobText.normal.textColor = Color.green;
+                    rateDesc = "Catching up with competition";
+                    break;
+                default:
+                    _blobText.normal.textColor = Color.yellow;
+                    rateDesc = "State-of-the art R&D";
+                    break;
             }
 
             string txt = $"{rateDesc}\nResearch rate: {mult:F2}x";
@@ -897,16 +631,13 @@ namespace RP0
             if (HighLogic.LoadedSceneIsFlight)
             {
                 // Recover button shown once at the top in flight, not per LC
-                LCSpaceCenter kscFlight = SpaceCenterManagement.Instance.ActiveSC;
-                bool anyVab = kscFlight.LaunchComplexes.Find(lc => lc.IsOperational && lc.LCType == LaunchComplexType.Pad) != null;
-                bool anyHangar = kscFlight.Hangar.IsOperational;
-                if (anyVab && KCTUtilities.IsVabRecoveryAvailable(FlightGlobals.ActiveVessel) &&
+                if (KCTUtilities.CanRecoverActiveVesselToStorage(ProjectType.VAB) &&
                     GUILayout.Button("Recover Active Vessel To Warehouse"))
                 {
                     if (!KCTUtilities.RecoverActiveVesselToStorage(ProjectType.VAB))
                         PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "vesselRecoverErrorPopup", "Error!", "There was an error while recovering the ship. Sometimes reloading the scene and trying again works. Sometimes a vessel just can't be recovered this way and you must use the stock recover system.", KSP.Localization.Localizer.GetStringByTag("#autoLOC_190905"), false, HighLogic.UISkin).HideGUIsWhilePopup();
                 }
-                else if (anyHangar && KCTUtilities.IsSphRecoveryAvailable(FlightGlobals.ActiveVessel) &&
+                else if (KCTUtilities.CanRecoverActiveVesselToStorage(ProjectType.SPH) &&
                     GUILayout.Button("Recover Active Vessel To Warehouse"))
                 {
                     if (!KCTUtilities.RecoverActiveVesselToStorage(ProjectType.SPH))
@@ -956,12 +687,10 @@ namespace RP0
             GUILayout.Label($"{lc.Name} ({lc.SupportedMassAsPrettyText})", _boldLabel, GUILayout.Width(BuildListWindowPosition.width * 0.6f));
             GUILayout.Label(new GUIContent($"{lc.Engineers}/{lc.MaxEngineers} eng", "Engineers assigned / max"), GUILayout.ExpandWidth(false));
             GUILayout.FlexibleSpace();
-            bool oldRushing = lc.IsRushing;
-            lc.IsRushing = GUILayout.Toggle(lc.IsRushing, new GUIContent("Rush",
+            bool rushing = GUILayout.Toggle(lc.IsRushing, new GUIContent("Rush",
                 $"Enable rush integration.\nRate: {Database.SettingsSC.RushRateMult:N1}x\nSalary cost: {Database.SettingsSC.RushSalaryMult:N1}x{(lc.LCType == LaunchComplexType.Pad ? "\nLC will not gain efficiency" : string.Empty)}"),
                 GUILayout.ExpandWidth(false));
-            if (oldRushing != lc.IsRushing)
-                KCTUtilities.ChangeEngineers(lc, 0);
+            lc.SetRushing(rushing);
             GUILayout.EndHorizontal();
         }
 
@@ -1030,7 +759,7 @@ namespace RP0
                 if (GUILayout.Button("X", GUILayout.Width(_butW)))
                 {
                     DialogGUIBase[] options = new DialogGUIBase[2];
-                    options[0] = new DialogGUIButton("Yes", () => lc.VesselRepairs.Remove(repair));
+                    options[0] = new DialogGUIButton("Yes", () => lc.CancelVesselRepair(repair));
                     options[1] = new DialogGUIButton("No", () => { });
                     MultiOptionDialog diag = new MultiOptionDialog("scrapVesselPopup", $"Are you sure you want to cancel this repair?",
                         "Cancel Repair", null, options: options);
@@ -1048,8 +777,7 @@ namespace RP0
 
         private static void RenderVesselsBeingBuilt(LaunchComplex lc)
         {
-            _accumulatedTimeBefore = 0d;
-            lc.accumEffic = lc.Efficiency;
+            _integrationReport.Update(lc);
             if (lc.BuildList.Count == 0)
             {
                 if (HighLogic.LoadedSceneIsEditor)
@@ -1057,12 +785,9 @@ namespace RP0
                 else
                     GUILayout.Label($"No vessels integrating! Go to the {(SpaceCenterManagement.Instance.ActiveSC.ActiveLC.LCType == LaunchComplexType.Pad ? "VAB" : "SPH")} to add more.");
             }
-            bool recalc = false;
-            for (int i = 0; i < lc.BuildList.Count; i++)
+            foreach (IntegrationRow row in _integrationReport.Rows)
             {
-                VesselProject b = lc.BuildList[i];
-                if (!b.AllPartsValid)
-                    continue;
+                VesselProject b = row.Vessel;
                 GUILayout.BeginHorizontal();
 
                 if (HighLogic.LoadedSceneIsEditor)
@@ -1071,10 +796,10 @@ namespace RP0
                     {
                         _selectedVesselId = b.shipID;
                         DialogGUIBase[] options = new DialogGUIBase[2];
-                        options[0] = new DialogGUIButton("Yes", ScrapVessel);
+                        options[0] = new DialogGUIButton("Yes", ScrapSelectedVessel);
                         options[1] = new DialogGUIButton("No", () => { });
                         MultiOptionDialog diag = new MultiOptionDialog("scrapVesselPopup", $"Are you sure you want to scrap this vessel? You will regain "
-                            + CurrencyModifierQueryRP0.RunQuery(TransactionReasonsRP0.VesselPurchase, b.cost, 0f, 0f).GetCostLineOverride(false, false) +".",
+                            + KCTUtilities.GetScrapRefund(b).GetCostLineOverride(false, false) +".",
                             "Scrap Vessel", null, options: options);
                         PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), diag, false, HighLogic.UISkin).HideGUIsWhilePopup();
                     }
@@ -1091,50 +816,24 @@ namespace RP0
                     }
                 }
 
-                if (i > 0 && GUILayout.Button("^", GUILayout.Width(_butW)))
+                if (row.CanMoveUp && GUILayout.Button("^", GUILayout.Width(_butW)))
                 {
-                    lc.BuildList.RemoveAt(i);
-                    lc.BuildList.Insert(GameSettings.MODIFIER_KEY.GetKey() ? 0 : i - 1, b);
-                    recalc = true;
+                    lc.MoveUpInBuildList(row.Index, GameSettings.MODIFIER_KEY.GetKey());
                 }
 
-                if (i < lc.BuildList.Count - 1 && GUILayout.Button("v", GUILayout.Width(_butW)))
+                if (row.CanMoveDown && GUILayout.Button("v", GUILayout.Width(_butW)))
                 {
-                    recalc = true;
-                    lc.BuildList.RemoveAt(i);
-                    if (GameSettings.MODIFIER_KEY.GetKey())
-                    {
-                        lc.BuildList.Add(b);
-                    }
-                    else
-                    {
-                        lc.BuildList.Insert(i + 1, b);
-                    }
+                    lc.MoveDownInBuildList(row.Index, GameSettings.MODIFIER_KEY.GetKey());
                 }
 
                 DrawTypeIcon(b);
                 GUILayout.Label(b.shipName);
                 GUILayout.Label($"{b.GetFractionComplete():P2}", GetLabelRightAlignStyle(), GUILayout.Width(_width1 / 2));
-                if (b.BuildRate > 0)
-                {
-                    double seconds = b.GetTimeLeft(out lc.accumEffic);
-                    GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(seconds, b.shipID.ToString()), GetLabelRightAlignStyle(), GUILayout.Width(_width2));
-                    _accumulatedTimeBefore += seconds;
-                }
+                if (!row.IsEstimate)
+                    GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(row.TimeLeft, b.shipID.ToString()), GetLabelRightAlignStyle(), GUILayout.Width(_width2));
                 else
-                {
-                    if (_accumulatedTimeBefore == 0d)
-                        _accumulatedTimeBefore = lc.GetBlockingProjectTimeLeft();
-                    double seconds = b.GetTimeLeftEst(_accumulatedTimeBefore, lc.accumEffic, out lc.accumEffic);
-                    GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(seconds, b.shipID.ToString(), _accumulatedTimeBefore, true), GetLabelRightAlignStyle(), GUILayout.Width(_width2));
-                    _accumulatedTimeBefore += seconds;
-                }
+                    GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(row.TimeLeft, b.shipID.ToString(), row.TimeBefore, true), GetLabelRightAlignStyle(), GUILayout.Width(_width2));
                 GUILayout.EndHorizontal();
-            }
-            if (recalc)
-            {
-                for (int i = lc.BuildList.Count; i-- > 0;)
-                    lc.BuildList[i].UpdateBuildRate();
             }
         }
 
@@ -1157,88 +856,44 @@ namespace RP0
             if (!b.AllPartsValid)
                 return;
 
-            LaunchComplex vesselLC = b.LC;
-            bool isPad = vesselLC != SpaceCenterManagement.Instance.ActiveSC.Hangar;
-
-            string launchSite = b.launchSite;
-            if (launchSite == "LaunchPad" && isPad)
-            {
-                if (b.launchSiteIndex >= 0 && b.launchSiteIndex < b.LC.LaunchPads.Count)
-                    launchSite = b.LC.LaunchPads[b.launchSiteIndex].name;
-                else
-                    launchSite = b.LC.ActiveLPInstance.name;
-            }
-            ReconRolloutProject rollout = null, rollback = null, recovery = null, padRollout = null;
+            var status = new WarehouseVesselStatus(b);
+            string launchSite = status.LaunchSite;
             string vpID = b.shipID.ToString();
-            foreach (var rr in vesselLC.Recon_Rollout)
-            {
-                if (rr.associatedID == vpID)
-                {
-                    switch (rr.RRType)
-                    {
-                        case ReconRolloutProject.RolloutReconType.Recovery: recovery = rr; break;
-                        case ReconRolloutProject.RolloutReconType.Rollback: rollback = rr; break;
-                        case ReconRolloutProject.RolloutReconType.Rollout: rollout = rr; break;
-                        // any other type is wrong
-                    }
-                }
-                else if (isPad && rr.RRType == ReconRolloutProject.RolloutReconType.Rollout && rr.launchPadID == launchSite)
-                    padRollout = rr;    // something else is being rolled out to this launchsite
-            }
-            ReconRolloutProject airlaunchPrep = !isPad ? vesselLC.Recon_Rollout.FirstOrDefault(r => r.associatedID == vpID) : null;
-
-            ISpaceCenterProject typeIcon = rollout ?? rollback ?? recovery ?? null;
-            typeIcon = typeIcon ?? airlaunchPrep;
-            typeIcon = typeIcon ?? b;
-
-            VesselPadStatus padStatus = VesselPadStatus.InStorage;
-            if (recovery != null)
-                padStatus = VesselPadStatus.Recovering;
-            if ( isPad && rollback != null)
-                padStatus = VesselPadStatus.RollingBack;
 
             GUIStyle textColor = GUI.skin.label;
-            string status = "In Storage";
-            if (rollout != null)
+            string statusText = "In Storage";
+            switch (status.State)
             {
-                padStatus = VesselPadStatus.RollingOut;
-                status = $"Rolling Out to {launchSite}";
-                textColor = _yellowText;
-                if (rollout.IsComplete())
-                {
-                    padStatus = VesselPadStatus.RolledOut;
-                    status = $"At {launchSite}";
-                    textColor = _greenText;
-                }
-            }
-            else if (rollback != null)
-            {
-                status = $"Rolling Back from {launchSite}";
-                textColor = _yellowText;
-            }
-            else if (recovery != null)
-            {
-                status = "Recovering";
-                textColor = _redText;
-            }
-            else if (airlaunchPrep != null)
-            {
-                if (airlaunchPrep.IsComplete())
-                {
-                    status = "Ready";
-                    textColor = _greenText;
-                }
-                else
-                {
-                    status = airlaunchPrep.GetItemName();
+                case WarehouseVesselState.RollingOut:
+                    statusText = $"Rolling Out to {launchSite}";
                     textColor = _yellowText;
-                }
+                    break;
+                case WarehouseVesselState.AtPad:
+                    statusText = $"At {launchSite}";
+                    textColor = _greenText;
+                    break;
+                case WarehouseVesselState.RollingBack:
+                    statusText = $"Rolling Back from {launchSite}";
+                    textColor = _yellowText;
+                    break;
+                case WarehouseVesselState.Recovering:
+                    statusText = "Recovering";
+                    textColor = _redText;
+                    break;
+                case WarehouseVesselState.AirlaunchReady:
+                    statusText = "Ready";
+                    textColor = _greenText;
+                    break;
+                case WarehouseVesselState.AirlaunchPrep:
+                    statusText = status.AirlaunchPrep.GetItemName();
+                    textColor = _yellowText;
+                    break;
             }
             if (!b.LC.IsOperational)
                 textColor = _redText;
 
             GUILayout.BeginHorizontal();
-            if (b.LC.IsOperational && !HighLogic.LoadedSceneIsEditor && (padStatus != VesselPadStatus.Recovering))
+            if (status.HasOptions && !HighLogic.LoadedSceneIsEditor)
             {
                 if (GUILayout.Button("*", GUILayout.Width(_butW)))
                 {
@@ -1252,9 +907,9 @@ namespace RP0
             else
                 GUILayout.Space(_butW + 4);
 
-            DrawTypeIcon(typeIcon);
+            DrawTypeIcon(status.IconProject);
             GUILayout.Label(b.shipName, textColor);
-            
+
             if (!b.LC.IsOperational)
             {
                 GUILayout.Label("(site reconstructing)", GetLabelRightAlignStyle(), GUILayout.ExpandWidth(false));
@@ -1262,43 +917,34 @@ namespace RP0
                 return;
             }
 
-            GUILayout.Label($"{status}   ", textColor, GUILayout.ExpandWidth(false));
-            
-            if (recovery != null)
+            GUILayout.Label($"{statusText}   ", textColor, GUILayout.ExpandWidth(false));
+
+            ReconRolloutProject rollout = status.Rollout;
+            ReconRolloutProject rollback = status.Rollback;
+            if (status.Recovery != null)
             {
-                GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(recovery.GetTimeLeft(), "recovery"+ vpID), GetLabelRightAlignStyle(), GUILayout.ExpandWidth(false));
+                GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(status.Recovery.GetTimeLeft(), "recovery"+ vpID), GetLabelRightAlignStyle(), GUILayout.ExpandWidth(false));
             }
             else
             {
-                if (isPad)
+                if (status.IsPad)
                 {
-                    LCLaunchPad foundPad = null;
-                    LaunchPadState lpState = LaunchPadState.None;
-                    if (rollout == null && rollback == null)
+                    if (!HighLogic.LoadedSceneIsEditor && status.ShowsRollout) //rollout if the pad isn't busy
                     {
-                        foundPad = vesselLC.LaunchPads.Find(lp => lp.State == LaunchPadState.Free);
-                        lpState = foundPad != null ? LaunchPadState.Free : vesselLC.GetBestLaunchPadState();
-                    }
-
-                    if (!HighLogic.LoadedSceneIsEditor && lpState > LaunchPadState.Nonoperational) //rollout if the pad isn't busy
-                    {
-                        List<string> failedFacilityChecks = new List<string>();
-                        bool meetsChecks = b.MeetsFacilityRequirements(failedFacilityChecks);
-
+                        LaunchPadState lpState = status.PadState;
                         GUIStyle btnColor = _greenButton;
                         if (lpState == LaunchPadState.Destroyed)
                             btnColor = _redButton;
                         else if (lpState <  LaunchPadState.Free)
                             btnColor = _yellowButton;
-                        else if (!meetsChecks)
+                        else if (!status.MeetsFacilityRequirements)
                             btnColor = _yellowButton;
-                        ReconRolloutProject tmpRollout = new ReconRolloutProject(b, ReconRolloutProject.RolloutReconType.Rollout, vpID, launchSite);
-                        if (tmpRollout.cost > 0d)
-                            GUILayout.Label($"√{-CurrencyUtils.Funds(TransactionReasonsRP0.RocketRollout, -tmpRollout.cost):N0}");
-                        GUIContent rolloutText = listIdx == _mouseOnRolloutButton ? RP0DTUtils.GetColonFormattedTimeWithTooltip(tmpRollout.GetTimeLeft(), "rollout"+ vpID) : new GUIContent("Rollout");
+                        if (status.RolloutPreview.cost > 0d)
+                            GUILayout.Label($"√{status.RolloutCost:N0}");
+                        GUIContent rolloutText = listIdx == _mouseOnRolloutButton ? RP0DTUtils.GetColonFormattedTimeWithTooltip(status.RolloutPreview.GetTimeLeft(), "rollout"+ vpID) : new GUIContent("Rollout");
                         if (GUILayout.Button(rolloutText, btnColor, GUILayout.ExpandWidth(false)))
                         {
-                            ProcessRollout(b, tmpRollout, foundPad, lpState, failedFacilityChecks);
+                            ProcessRollout(status);
                         }
                         if (Event.current.type == EventType.Repaint)
                             if (GUILayoutUtility.GetLastRect().Contains(Event.current.mousePosition))
@@ -1313,7 +959,7 @@ namespace RP0
                     }
                     else if (!HighLogic.LoadedSceneIsEditor && rollback != null && !rollback.IsComplete())
                     {
-                        if (rollout == null && padRollout == null)
+                        if (status.CanReverseRollback)
                         {
                             if (GUILayout.Button(RP0DTUtils.GetColonFormattedTimeWithTooltip(rollback.GetTimeLeft(), "rollback"+ vpID), GUILayout.ExpandWidth(false)))    //switch rollback back to rollout
                                 rollback.SwitchDirection();
@@ -1326,19 +972,23 @@ namespace RP0
                     else if (HighLogic.LoadedScene != GameScenes.TRACKSTATION &&
                              rollout != null && rollout.IsComplete())
                     {
-                        LCLaunchPad pad = vesselLC.LaunchPads.Find(lp => lp.name == rollout.launchPadID);
-                        bool operational = pad != null && !pad.IsDestroyed && pad.isOperational;
+                        PadLaunchState padLaunchState = status.GetPadLaunchState(out LCLaunchPad pad);
                         GUIStyle btnColor = _greenButton;
                         string launchTxt = "Launch";
-                        if (!operational)
+                        switch (padLaunchState)
                         {
-                            launchTxt = pad == null ? "No Pad" : "Repairs Required";
-                            btnColor = _redButton;
-                        }
-                        else if (KCTUtilities.ReconditioningActive(vesselLC, rollout.launchPadID))
-                        {
-                            launchTxt = "Reconditioning";
-                            btnColor = _yellowButton;
+                            case PadLaunchState.NoPad:
+                                launchTxt = "No Pad";
+                                btnColor = _redButton;
+                                break;
+                            case PadLaunchState.RepairsRequired:
+                                launchTxt = "Repairs Required";
+                                btnColor = _redButton;
+                                break;
+                            case PadLaunchState.Reconditioning:
+                                launchTxt = "Reconditioning";
+                                btnColor = _yellowButton;
+                                break;
                         }
 
                         if (GameSettings.MODIFIER_KEY.GetKey() && GUILayout.Button("Roll Back", GUILayout.ExpandWidth(false)))
@@ -1349,19 +999,19 @@ namespace RP0
                                  !GameSettings.MODIFIER_KEY.GetKey() &&
                                  GUILayout.Button(launchTxt, btnColor, GUILayout.ExpandWidth(false)))
                         {
-                            ProcessRocketLaunch(b, launchSite, pad);
+                            ProcessRocketLaunch(status, pad);
                         }
                     }
                 }
                 else
                 {
-                    RenderMountUnmountAirlaunch(b, airlaunchPrep, listIdx);
+                    RenderMountUnmountAirlaunch(status, listIdx);
 
-                    string launchBtnText = airlaunchPrep != null ? "Airlaunch" : "Launch";
-                    if (!HighLogic.LoadedSceneIsEditor && HighLogic.LoadedScene != GameScenes.TRACKSTATION && (airlaunchPrep == null || airlaunchPrep.IsComplete()) &&
+                    string launchBtnText = status.AirlaunchPrep != null ? "Airlaunch" : "Launch";
+                    if (!HighLogic.LoadedSceneIsEditor && HighLogic.LoadedScene != GameScenes.TRACKSTATION && status.CanLaunchFromRunway &&
                         GUILayout.Button(launchBtnText, GUILayout.ExpandWidth(false)))
                     {
-                        ProcessPlaneLaunch(b, airlaunchPrep);
+                        ProcessPlaneLaunch(status);
                     }
                 }
             }
@@ -1369,16 +1019,21 @@ namespace RP0
             GUILayout.EndHorizontal();
         }
 
-        private static void ProcessRollout(VesselProject b, ReconRolloutProject tmpRollout, LCLaunchPad foundPad, LaunchPadState lpState, List<string> failedFacilityChecks)
+        private static void ShowFailedFacilityChecksPopup(List<string> failedFacilityChecks, string lcText)
         {
-            if (foundPad != null && lpState == LaunchPadState.Free)
+            PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "cannotLaunchEditorChecksPopup", "Cannot Launch!", $"Warning! This vessel did not pass the editor checks! Until you upgrade this launch complex{lcText} it cannot be launched. Listed below are the failed checks:\n" + string.Join("\n", failedFacilityChecks.Select(s => $"• {s}").ToArray()), "Acknowledged", false, HighLogic.UISkin).HideGUIsWhilePopup();
+        }
+
+        private static void ShowPadOccupiedPopup(Vessel waitingVessel)
+        {
+            PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "cannotRollOutVesselOnPad", "Cannot Roll out!", $"{waitingVessel.vesselName} is already waiting on the launch pad.", "Acknowledged", false, HighLogic.UISkin).HideGUIsWhilePopup();
+        }
+
+        private static void ProcessRollout(WarehouseVesselStatus status)
+        {
+            switch (status.StartRollout(out List<LCLaunchPad> freePads, out Vessel waitingVessel))
             {
-                bool meetsChecks = failedFacilityChecks == null || failedFacilityChecks.Count == 0;
-                if (meetsChecks)
-                {
-                    LaunchComplex vesselLC = b.LC;
-                    List<LCLaunchPad> freePads = vesselLC.LaunchPads.FindAll(lp => lp.State == LaunchPadState.Free);
-                    if (freePads != null && freePads.Count > 1)
+                case RolloutResult.ChoosePad:
                     {
                         // Multiple free pads — let the player pick one
                         List<DialogGUIBase> opts = new List<DialogGUIBase>();
@@ -1387,186 +1042,138 @@ namespace RP0
                             LCLaunchPad capturedPad = pad;
                             opts.Add(new DialogGUIButton(capturedPad.name, () =>
                             {
-                                if (!capturedPad.HasVesselWaitingToBeLaunched(out Vessel waitingVessel))
-                                {
-                                    b.launchSiteIndex = vesselLC.LaunchPads.IndexOf(capturedPad);
-                                    tmpRollout.launchPadID = capturedPad.name;
-                                    vesselLC.Recon_Rollout.Add(tmpRollout);
-                                }
-                                else
-                                {
-                                    PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "cannotRollOutVesselOnPad", "Cannot Roll out!", $"{waitingVessel.vesselName} is already waiting on the launch pad.", "Acknowledged", false, HighLogic.UISkin).HideGUIsWhilePopup();
-                                }
+                                if (status.RolloutToPad(capturedPad, out Vessel padVessel) == RolloutResult.PadOccupied)
+                                    ShowPadOccupiedPopup(padVessel);
                             }));
                         }
                         opts.Add(new DialogGUIButton("Cancel", () => { }));
                         PopupDialog.SpawnPopupDialog(new MultiOptionDialog("padPickerPopup", "Select a launch pad to roll out to:", "Roll Out", null, opts.ToArray()), false, HighLogic.UISkin).HideGUIsWhilePopup();
+                        break;
                     }
-                    else
-                    {
-                        bool padClear = !foundPad.HasVesselWaitingToBeLaunched(out Vessel foundVessel);
-                        if (padClear)
-                        {
-                            b.launchSiteIndex = vesselLC.LaunchPads.IndexOf(foundPad);
-                            tmpRollout.launchPadID = foundPad.name;
-                            vesselLC.Recon_Rollout.Add(tmpRollout);
-                        }
-                        else
-                        {
-                            PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "cannotRollOutVesselOnPad", "Cannot Roll out!", $"{foundVessel.vesselName} is already waiting on the launch pad.", "Acknowledged", false, HighLogic.UISkin).HideGUIsWhilePopup();
-                        }
-                    }
-                }
-                else
-                {
-                    PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "cannotLaunchEditorChecksPopup", "Cannot Launch!", "Warning! This vessel did not pass the editor checks! Until you upgrade this launch complex it cannot be launched. Listed below are the failed checks:\n" + string.Join("\n", failedFacilityChecks.Select(s => $"• {s}").ToArray()), "Acknowledged", false, HighLogic.UISkin).HideGUIsWhilePopup();
-                }
-            }
-            else if (lpState == LaunchPadState.Destroyed)
-            {
-                PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "cannotRollOutDestroyedPopup", "Cannot Roll out!", "You must repair the launchpad before you can roll out to it!", "Acknowledged", false, HighLogic.UISkin).HideGUIsWhilePopup();
-            }
-            else if (lpState == LaunchPadState.Reconditioning)
-            {
-                PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "cannotRollOutReconditioningPopup", "Cannot Roll out!", "You must finish reconditioning at least one pad before you can roll out to it!", "Acknowledged", false, HighLogic.UISkin).HideGUIsWhilePopup();
-            }
-            else if (lpState != LaunchPadState.Free)
-            {
-                PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "cannotRollOutBusyPopup", "Cannot Roll out!", "All pads are in use by other vessels", "Acknowledged", false, HighLogic.UISkin).HideGUIsWhilePopup();
+                case RolloutResult.PadOccupied:
+                    ShowPadOccupiedPopup(waitingVessel);
+                    break;
+                case RolloutResult.FailedFacilityChecks:
+                    ShowFailedFacilityChecksPopup(status.FailedFacilityChecks, string.Empty);
+                    break;
+                case RolloutResult.PadDestroyed:
+                    PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "cannotRollOutDestroyedPopup", "Cannot Roll out!", "You must repair the launchpad before you can roll out to it!", "Acknowledged", false, HighLogic.UISkin).HideGUIsWhilePopup();
+                    break;
+                case RolloutResult.PadReconditioning:
+                    PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "cannotRollOutReconditioningPopup", "Cannot Roll out!", "You must finish reconditioning at least one pad before you can roll out to it!", "Acknowledged", false, HighLogic.UISkin).HideGUIsWhilePopup();
+                    break;
+                case RolloutResult.PadsBusy:
+                    PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "cannotRollOutBusyPopup", "Cannot Roll out!", "All pads are in use by other vessels", "Acknowledged", false, HighLogic.UISkin).HideGUIsWhilePopup();
+                    break;
             }
         }
 
-        private static void ProcessRocketLaunch(VesselProject b, string launchSite, LCLaunchPad pad)
+        private static void ShowCrewAssignment()
         {
-            LaunchComplex vesselLC = pad.LC;
-            if (b.launchSiteIndex >= 0)
-            {
-                vesselLC.SwitchLaunchPad(b.launchSiteIndex);
-            }
-            b.launchSiteIndex = vesselLC.ActiveLaunchPadIndex;
+            GUIStates.ShowBuildList = false;
+            SpaceCenterManagement.ToolbarControl?.SetFalse();
+            _centralWindowPosition.height = 1;
+            AssignInitialCrew();
+            GUIStates.ShowShipRoster = true;
+        }
 
-            List<string> facilityChecks = new List<string>();
-            if (!b.MeetsFacilityRequirements(facilityChecks))
+        private static void ProcessRocketLaunch(WarehouseVesselStatus status, LCLaunchPad pad)
+        {
+            switch (status.PrepareRocketLaunch(pad, out List<string> facilityChecks, out ReconRolloutProject recon))
             {
-                PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "cannotLaunchEditorChecksPopup", "Cannot Launch!", "Warning! This vessel did not pass the editor checks! Until you upgrade this launch complex it cannot be launched. Listed below are the failed checks:\n" + string.Join("\n", facilityChecks.Select(s => $"• {s}").ToArray()), "Acknowledged", false, HighLogic.UISkin).HideGUIsWhilePopup();
-                return;
-            }
-            if (vesselLC.GetReconditioning(launchSite) is ReconRolloutProject recon)
-            {
-                ScreenMessage message = new ScreenMessage($"Cannot launch while launch pad is being reconditioned. It will be finished in {RP0DTUtils.GetFormattedTime(recon.GetTimeLeft(), 0, false)}", 4f, ScreenMessageStyle.UPPER_CENTER);
-                ScreenMessages.PostScreenMessage(message);
-                return;
+                case LaunchCheckResult.FailedFacilityChecks:
+                    ShowFailedFacilityChecksPopup(facilityChecks, string.Empty);
+                    return;
+                case LaunchCheckResult.PadReconditioning:
+                    ScreenMessage message = new ScreenMessage($"Cannot launch while launch pad is being reconditioned. It will be finished in {RP0DTUtils.GetFormattedTime(recon.GetTimeLeft(), 0, false)}", 4f, ScreenMessageStyle.UPPER_CENTER);
+                    ScreenMessages.PostScreenMessage(message);
+                    return;
             }
             GameplayTips.Instance.ShowNoActiveContractWarning(pass =>
             {
                 if (!pass) return;
 
-                SpaceCenterManagement.Instance.LaunchedVessel = b;
-                if (ShipConstruction.FindVesselsLandedAt(HighLogic.CurrentGame.flightState, pad.launchSiteName).Count == 0)
+                switch (status.LaunchFromPad(pad))
                 {
-                    GUIStates.ShowBLPlus = false;
-                    if (!b.IsCrewable())
-                        b.Launch();
-                    else
-                    {
-                        GUIStates.ShowBuildList = false;
-
-                        SpaceCenterManagement.ToolbarControl?.SetFalse();
-
-                        _centralWindowPosition.height = 1;
-                        AssignInitialCrew();
-                        GUIStates.ShowShipRoster = true;
-                    }
-                }
-                else
-                {
-                    ShowClearLaunchWindow(pad.launchSiteName);
+                    case LaunchResult.Launched:
+                        GUIStates.ShowBLPlus = false;
+                        break;
+                    case LaunchResult.NeedsCrew:
+                        GUIStates.ShowBLPlus = false;
+                        ShowCrewAssignment();
+                        break;
+                    case LaunchResult.SiteOccupied:
+                        ShowClearLaunchWindow(pad.launchSiteName);
+                        break;
                 }
             });
         }
 
-        private static void ProcessPlaneLaunch(VesselProject b, ReconRolloutProject airlaunchPrep)
+        private static void ProcessPlaneLaunch(WarehouseVesselStatus status)
         {
-            List<string> facilityChecks = new List<string>();
-            if (!b.MeetsFacilityRequirements(facilityChecks))
+            switch (status.CheckRunwayLaunch(out List<string> facilityChecks))
             {
-                PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "cannotLaunchEditorChecksPopup", "Cannot Launch!", "Warning! This vessel did not pass the editor checks! Until you upgrade this launch complex (the Hangar) it cannot be launched. Listed below are the failed checks:\n" + string.Join("\n", facilityChecks.Select(s => $"• {s}").ToArray()), "Acknowledged", false, HighLogic.UISkin).HideGUIsWhilePopup();
-                return;
-            }
-            bool operational = KCTUtilities.IsLaunchFacilityIntact(ProjectType.SPH);
-            if (!operational)
-            {
-                ScreenMessages.PostScreenMessage("You must repair the runway prior to launch!", 4f, ScreenMessageStyle.UPPER_CENTER);
-                return;
+                case LaunchCheckResult.FailedFacilityChecks:
+                    ShowFailedFacilityChecksPopup(facilityChecks, " (the Hangar)");
+                    return;
+                case LaunchCheckResult.RunwayDestroyed:
+                    ScreenMessages.PostScreenMessage("You must repair the runway prior to launch!", 4f, ScreenMessageStyle.UPPER_CENTER);
+                    return;
             }
             GameplayTips.Instance.ShowNoActiveContractWarning(pass =>
             {
                 if (!pass) return;
 
                 GUIStates.ShowBLPlus = false;
-                SpaceCenterManagement.Instance.LaunchedVessel = b;
-
-                if (ShipConstruction.FindVesselsLandedAt(HighLogic.CurrentGame.flightState, "Runway").Count == 0)
+                switch (status.LaunchFromRunway())
                 {
-                    if (airlaunchPrep != null)
-                    {
+                    case LaunchResult.Airlaunch:
                         GUIStates.ShowBuildList = false;
                         GUIStates.ShowAirlaunch = true;
-                    }
-                    else if (!b.IsCrewable())
-                    {
-                        b.Launch();
-                    }
-                    else
-                    {
-                        GUIStates.ShowBuildList = false;
-                        SpaceCenterManagement.ToolbarControl?.SetFalse();
-                        _centralWindowPosition.height = 1;
-                        AssignInitialCrew();
-                        GUIStates.ShowShipRoster = true;
-                    }
-                }
-                else
-                {
-                    ShowClearLaunchWindow("Runway");
-                    GUIStates.ShowAirlaunch = airlaunchPrep != null;
+                        break;
+                    case LaunchResult.NeedsCrew:
+                        ShowCrewAssignment();
+                        break;
+                    case LaunchResult.SiteOccupied:
+                        ShowClearLaunchWindow("Runway");
+                        GUIStates.ShowAirlaunch = status.AirlaunchPrep != null;
+                        break;
                 }
             });
         }
 
-        private static void RenderMountUnmountAirlaunch(VesselProject b, ReconRolloutProject airlaunchPrep, int listIdx)
+        private static void RenderMountUnmountAirlaunch(WarehouseVesselStatus status, int listIdx)
         {
             const float prepButtonWidth = 125f;
-            if (airlaunchPrep == null && AirlaunchTechLevel.AnyTechResearched())
+            ReconRolloutProject airlaunchPrep = status.AirlaunchPrep;
+            if (status.CanPrepareAirlaunch)
             {
-                string vpID = b.shipID.ToString();
-                AirlaunchTechLevel cheapestFit = GetCheapestFittingCarrier(b);
-                if (cheapestFit == null)
+                string vpID = status.Vessel.shipID.ToString();
+                if (status.CheapestCarrier == null)
                 {
                     // No owned carrier fits, but the prep window can buy one that does
-                    bool canBuy = AirlaunchTechLevel.GetPurchasable().Any(c => c.CheckFit(b) == AirlaunchTechLevel.FitResult.Fits);
+                    bool canBuy = status.CanBuyFittingCarrier;
                     string tooltip = "No purchased carrier can lift this vessel.";
                     if (!canBuy)
                     {
-                        AirlaunchTechLevel needed = AirlaunchTechLevel.GetFirstFittingConfig(b);
+                        AirlaunchTechLevel needed = status.NeededCarrier;
                         tooltip = needed != null ? $"No current carrier aircraft can lift this vessel. Needs {needed.UnlockHint}."
                                                  : "No carrier aircraft can lift this vessel.";
                     }
                     GUI.enabled = canBuy;
                     if (GUILayout.Button(new GUIContent("Prep for airlaunch", tooltip), GUILayout.Width(prepButtonWidth)))
-                        OpenAirlaunchPrepWindow(b);
+                        OpenAirlaunchPrepWindow(status.Vessel);
                     GUI.enabled = true;
                     return;
                 }
 
                 // Show the cost and time of the cheapest carrier that fits; the prep window shows all of them.
-                var tmpPrep = new ReconRolloutProject(b, ReconRolloutProject.RolloutReconType.AirlaunchMount, vpID, carrier: cheapestFit);
-                if (tmpPrep.cost > 0d)
-                    GUILayout.Label($"√{-CurrencyUtils.Funds(TransactionReasonsRP0.AirLaunchRollout, -tmpPrep.cost):N0}", GUILayout.ExpandWidth(false));
-                GUIContent airlaunchText = listIdx == _mouseOnAirlaunchButton ? RP0DTUtils.GetColonFormattedTimeWithTooltip(tmpPrep.GetTimeLeft(), "airlaunch" + vpID) : new GUIContent("Prep for airlaunch");
+                if (status.AirlaunchPrepPreview.cost > 0d)
+                    GUILayout.Label($"√{status.AirlaunchPrepCost:N0}", GUILayout.ExpandWidth(false));
+                GUIContent airlaunchText = listIdx == _mouseOnAirlaunchButton ? RP0DTUtils.GetColonFormattedTimeWithTooltip(status.AirlaunchPrepPreview.GetTimeLeft(), "airlaunch" + vpID) : new GUIContent("Prep for airlaunch");
                 if (GUILayout.Button(airlaunchText, GUILayout.Width(prepButtonWidth)))
                 {
-                    OpenAirlaunchPrepWindow(b);
+                    OpenAirlaunchPrepWindow(status.Vessel);
                 }
                 if (Event.current.type == EventType.Repaint)
                     if (GUILayoutUtility.GetLastRect().Contains(Event.current.mousePosition))
@@ -1584,6 +1191,7 @@ namespace RP0
             }
         }
 
+
         public static void DrawLCManagentWindow(int id)
         {
             LCSpaceCenter ksc = SpaceCenterManagement.Instance.ActiveSC;
@@ -1597,11 +1205,11 @@ namespace RP0
 
                 GUILayout.BeginHorizontal();
 
-                GUI.enabled = !isHangar && i > LCSpaceCenter.HangarIndex + 1;
+                GUI.enabled = ksc.CanMoveLaunchComplexUp(i);
                 if (GUILayout.Button("▲", GUILayout.Width(22)))
                     ksc.SwapLaunchComplexes(i, i - 1);
 
-                GUI.enabled = !isHangar && i < count - 1;
+                GUI.enabled = ksc.CanMoveLaunchComplexDown(i);
                 if (GUILayout.Button("▼", GUILayout.Width(22)))
                     ksc.SwapLaunchComplexes(i, i + 1);
 
@@ -1684,14 +1292,12 @@ namespace RP0
 
                 if (lc.LCType == LaunchComplexType.Pad)
                 {
-                    int lpCount = lc.LaunchPadCount;
                     for (int j = 0; j < lc.LaunchPads.Count; j++)
                     {
                         LCLaunchPad pad = lc.LaunchPads[j];
                         GUILayout.BeginHorizontal();
                         GUILayout.Space(44); // indent under LC name
-                        bool hasKKSite = pad.launchSiteName != "LaunchPad" && !string.IsNullOrEmpty(pad.launchSiteName);
-                        string padLabel = hasKKSite ? $"{pad.name} ({pad.launchSiteName})" : pad.name;
+                        string padLabel = pad.HasCustomLaunchSite ?$"{pad.name} ({pad.launchSiteName})" : pad.name;
                         GUILayout.Label(padLabel, GUILayout.ExpandWidth(true));
 
                         if (GUILayout.Button(new GUIContent("Rename", "Rename this launch pad"), GUILayout.ExpandWidth(false)))
@@ -1731,7 +1337,7 @@ namespace RP0
                             }
                         }
 
-                        if (lpCount > 1 && pad.isOperational && GUILayout.Button(new GUIContent("Dismantle", "Permanently dismantle this pad"), GUILayout.ExpandWidth(false)))
+                        if (lc.CanDismantlePad(pad) && GUILayout.Button(new GUIContent("Dismantle", "Permanently dismantle this pad"), GUILayout.ExpandWidth(false)))
                         {
                             ksc.SwitchLaunchComplex(i);
                             lc.SwitchLaunchPad(j);
@@ -1761,75 +1367,6 @@ namespace RP0
                 GUI.DragWindow();
         }
 
-        public static void CancelTechNode(int index, bool initialCancel = true)
-        {
-            if (initialCancel)
-            {
-                SpaceCenterManagement.TechListIgnoreUpdates = true;
-                KCTUtilities.RemoveResearchedPartsFromExperimental();
-            }
-
-            if (SpaceCenterManagement.Instance.TechList.Count > index)
-            {
-                ResearchProject node = SpaceCenterManagement.Instance.TechList[index];
-                RP0Debug.Log($"Cancelling tech: {node.techName}");
-
-                // cancel children
-                for (int i = 0; i < SpaceCenterManagement.Instance.TechList.Count; i++)
-                {
-                    List<string> parentList = Database.TechNameToParents[SpaceCenterManagement.Instance.TechList[i].techID];
-                    if (parentList.Contains(node.techID))
-                    {
-                        CancelTechNode(i, false);
-                        // recheck list in case multiple levels of children were deleted.
-                        i = -1;
-                        index = SpaceCenterManagement.Instance.TechList.FindIndex(t => t.techID == node.techID);
-                    }
-                }
-
-                if (KSPUtils.CurrentGameHasScience())
-                {
-                    bool valBef = SpaceCenterManagement.IsRefundingScience;
-                    SpaceCenterManagement.IsRefundingScience = true;
-                    try
-                    {
-                        ResearchAndDevelopment.Instance.AddScience(node.scienceCost, TransactionReasons.RnDTechResearch);
-                    }
-                    finally
-                    {
-                        SpaceCenterManagement.IsRefundingScience = valBef;
-                    }
-                }
-                SpaceCenterManagement.Instance.TechList.RemoveAt(index);
-                Crew.CrewHandler.Instance?.OnTechCanceled(node.techID);
-
-                if (initialCancel) // do this only once
-                {
-                    // Research rate depends on the queue position, so refresh it for the techs that moved up.
-                    SpaceCenterManagement.Instance.UpdateTechTimes();
-                    SpaceCenterManagement.Instance.TechListUpdated();
-                    SpaceCenterManagement.TechListIgnoreUpdates = false;
-                    KCTUtilities.AddResearchedPartsToExperimental();
-                }
-            }
-        }
-
-        public static void CancelTechNode(ResearchProject project)
-        {
-            int index = SpaceCenterManagement.Instance.TechList.FindIndex(t => t.techID == project.techID);
-            if (index >= 0)
-                CancelTechNode(index);
-        }
-
-        public static void CancelConstruction(ConstructionProject item)
-        {
-            if (SpaceCenterManagement.Instance.KSCs.Exists(ksc => ksc.Constructions.Contains(item)))
-            {
-                RP0Debug.Log($"Cancelling construction: {item.GetItemName()}");
-                item.Cancel();
-            }
-        }
-
         private static void DrawBLPlusWindow(int windowID)
         {
             Rect parentPos = HighLogic.LoadedSceneIsEditor ? EditorBuildListWindowPosition : BuildListWindowPosition;
@@ -1837,25 +1374,9 @@ namespace RP0
             _blPlusPosition.height = 225;
             VesselProject b = KCTUtilities.FindVPByID(SpaceCenterManagement.Instance.ActiveSC.ActiveLC, _selectedVesselId);
             GUILayout.BeginVertical();
-            string launchSite = b.launchSite;
+            var options = new VesselOptionsStatus(b);
 
-            if (launchSite == "LaunchPad")
-            {
-                if (b.launchSiteIndex >= 0 && b.launchSiteIndex < b.LC.LaunchPads.Count)
-                    launchSite = b.LC.LaunchPads[b.launchSiteIndex].name;
-                else
-                    launchSite = b.LC.ActiveLPInstance.name;
-            }
-            string vpID = b.shipID.ToString();
-            ReconRolloutProject rollout = b.LC.GetReconRollout(ReconRolloutProject.RolloutReconType.Rollout, launchSite);
-            ReconRolloutProject rollback = rollout == null ? b.LC.GetReconRollout(ReconRolloutProject.RolloutReconType.Rollback, launchSite) : null;
-            bool isRollingOut = rollout != null && rollout.associatedID == vpID;
-            bool isRollingBack = rollback != null && rollback.associatedID == vpID;
-            bool hasReconRollout = b.LC.Recon_Rollout.Exists(a => a.associatedID == vpID);
-
-            // Only allow selecting launch site for planes.
-            // Rockets use whatever location is set for their pad.
-            if (b.Type == ProjectType.SPH && !hasReconRollout && GUILayout.Button("Select LaunchSite"))
+            if (options.CanSelectLaunchSite && GUILayout.Button("Select LaunchSite"))
             {
                 _launchSites = KCTUtilities.GetLaunchSites(b.Type == ProjectType.VAB);
                 if (_launchSites.Any())
@@ -1870,35 +1391,24 @@ namespace RP0
                 }
             }
 
-            if (!hasReconRollout && GUILayout.Button("Scrap"))
+            if (options.CanScrap && GUILayout.Button("Scrap"))
             {
                 GUIStates.ShowBLPlus = false;
-                DialogGUIBase[] options = new DialogGUIBase[2];
-                options[0] = new DialogGUIButton("Yes", ScrapVessel);
-                options[1] = new DialogGUIButton("No", () => { });
+                DialogGUIBase[] dialogOptions = new DialogGUIBase[2];
+                dialogOptions[0] = new DialogGUIButton("Yes", ScrapSelectedVessel);
+                dialogOptions[1] = new DialogGUIButton("No", () => { });
                 MultiOptionDialog diag = new MultiOptionDialog("scrapVesselPopup", $"Are you sure you want to scrap this vessel? You will regain "
-                            + CurrencyModifierQueryRP0.RunQuery(TransactionReasonsRP0.VesselPurchase, b.cost, 0f, 0f).GetCostLineOverride(false, false) + ".",
-                            "Scrap Vessel", null, options: options);
+                            + KCTUtilities.GetScrapRefund(b).GetCostLineOverride(false, false) + ".",
+                            "Scrap Vessel", null, options: dialogOptions);
                 PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), diag, false, HighLogic.UISkin).HideGUIsWhilePopup();
                 ResetBLWindow(false);
             }
 
-            if (!hasReconRollout && GUILayout.Button("Edit"))
+            if (options.CanEdit && GUILayout.Button("Edit"))
             {
                 GUIStates.ShowBLPlus = false;
                 EditorWindowPosition.height = 1;
-                string tempFile = $"{KSPUtil.ApplicationRootPath}saves/{HighLogic.SaveFolder}/Ships/temp.craft";
-                b.UpdateNodeAndSave(tempFile);
-                SpaceCenterManagement.Instance.EditedVessel = b;
-                GamePersistence.SaveGame("persistent", HighLogic.SaveFolder, SaveMode.OVERWRITE);
-                SpaceCenterManagement.EditorShipEditingMode = true;
-                SpaceCenterManagement.Instance.MergingAvailable = b.IsFinished;
-
-                InputLockManager.SetControlLock(ControlTypes.EDITOR_EXIT, "KCTEditExit");
-                InputLockManager.SetControlLock(ControlTypes.EDITOR_NEW, "KCTEditNew");
-                InputLockManager.SetControlLock(ControlTypes.EDITOR_LAUNCH, "KCTEditLaunch");
-
-                EditorDriver.StartAndLoadVessel(tempFile, b.Type == ProjectType.SPH ? EditorFacility.SPH : EditorFacility.VAB);
+                KCTUtilities.StartVesselEdit(b);
             }
 
             if (GUILayout.Button("Rename"))
@@ -1918,7 +1428,7 @@ namespace RP0
 
             if (GUILayout.Button("Duplicate"))
             {
-                KCTUtilities.TryAddVesselToBuildList(b.CreateCopy(), skipPartChecks: true);
+                KCTUtilities.DuplicateVessel(b);
             }
 
             if (GUILayout.Button("Add to Plans"))
@@ -1926,29 +1436,23 @@ namespace RP0
                 AddVesselToPlansList(b.CreateCopy());
             }
 
-            ReconRolloutProject vpRollout = b.LC.Recon_Rollout.Find(rr => rr.RRType == ReconRolloutProject.RolloutReconType.Rollout && rr.associatedID == vpID);
-            if (vpRollout != null && GUILayout.Button("Rollback"))
+            if (options.Rollout != null && GUILayout.Button("Rollback"))
             {
-                vpRollout.SwitchDirection();
+                options.Rollout.SwitchDirection();
                 GUIStates.ShowBLPlus = false;
             }
 
-            if (!b.IsFinished && b.BuildRate > 0 && GUILayout.Button(new GUIContent("Warp To", $"√ Gain/Loss:\n{SpaceCenterManagement.Instance.GetBudgetDelta(b.GetTimeLeft()):N0}")))
+            if (options.CanWarpTo && GUILayout.Button(new GUIContent("Warp To", $"√ Gain/Loss:\n{SpaceCenterManagement.Instance.GetBudgetDelta(b.GetTimeLeft()):N0}")))
             {
                 KCTWarpController.Create(b);
                 GUIStates.ShowBLPlus = false;
             }
 
-            if (!isRollingOut && !isRollingBack && !b.IsFinished && GUILayout.Button("Move to Top"))
+            if (options.CanMoveToTop && GUILayout.Button("Move to Top"))
             {
                 if (_isIntegrationSelected)
                 {
-                    LaunchComplex lc = b.LC;
-                    if (lc.BuildList.Remove(b))
-                    {
-                        lc.BuildList.Insert(0, b);
-                        lc.RecalculateBuildRates();
-                    }
+                    b.LC.MoveToTopOfBuildList(b);
                 }
             }
 
@@ -1995,15 +1499,9 @@ namespace RP0
             CenterWindow(ref _centralWindowPosition);
         }
 
-        private static void ScrapVessel()
+        private static void ScrapSelectedVessel()
         {
-            VesselProject b = KCTUtilities.FindVPByID(null, _selectedVesselId);
-            if (b == null)
-            {
-                RP0Debug.Log("Tried to remove a vessel that doesn't exist!");
-                return;
-            }
-            KCTUtilities.ScrapVessel(b);
+            KCTUtilities.ScrapVessel(_selectedVesselId);
         }
     }
 }

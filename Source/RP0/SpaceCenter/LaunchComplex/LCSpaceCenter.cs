@@ -221,6 +221,37 @@ namespace RP0
             else if (LCIndex == indexB) LCIndex = indexA;
         }
 
+        /// <summary>
+        /// The hangar stays first, so the LC right after it can't move up.
+        /// </summary>
+        public bool CanMoveLaunchComplexUp(int index) => index != HangarIndex && index > HangarIndex + 1;
+
+        public bool CanMoveLaunchComplexDown(int index) => index != HangarIndex && index < LaunchComplexes.Count - 1;
+
+        /// <summary>
+        /// Some engineers are unassigned, or assigned to an operational LC that has nothing to do.
+        /// </summary>
+        public bool HasIdleEngineers
+        {
+            get
+            {
+                // This reimplements FreeEngineers for speed, since we also have to check LCs for idle
+                int engCount = Engineers;
+                foreach (var lc in LaunchComplexes)
+                {
+                    if (!lc.IsOperational || lc.Engineers == 0)
+                        continue;
+
+                    engCount -= lc.Engineers;
+
+                    if (!lc.IsActive)
+                        return true;
+                }
+
+                return engCount > 0;
+            }
+        }
+
         public void Save(ConfigNode node)
         {
             RP0Debug.Log("Saving KSC " + KSCName);

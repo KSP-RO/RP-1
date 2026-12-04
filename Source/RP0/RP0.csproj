@@ -249,6 +249,7 @@
     <Compile Include="UI\AvionicsGUI.cs" />
     <Compile Include="UI\Chart\LineChart.cs" />
     <Compile Include="UI\Chart\LineChartGraphic.cs" />
+    <Compile Include="SpaceCenter\AirlaunchCarrierSelection.cs" />
     <Compile Include="SpaceCenter\AirlaunchParams.cs" />
     <Compile Include="SpaceCenter\AirlaunchTechLevel.cs" />
     <Compile Include="SpaceCenter\Projects\ConstructionProject.cs" />
@@ -258,6 +259,8 @@
     <Compile Include="UI\KCT\GUI_Personnel.cs" />
     <Compile Include="SpaceCenter\LaunchComplex\LaunchComplex.cs" />
     <Compile Include="SpaceCenter\PartCrewAssignment.cs" />
+    <Compile Include="SpaceCenter\LaunchCrewSelection.cs" />
+    <Compile Include="SpaceCenter\PendingLaunch.cs" />
     <Compile Include="SpaceCenter\Projects\PadConstructionProject.cs" />
     <Compile Include="UI\DialogGUIButtonWithTooltip.cs" />
     <Compile Include="UI\KCT\GUI_Tooltip.cs" />
@@ -277,6 +280,9 @@
     <Compile Include="Persistence\GUIPosition.cs" />
     <Compile Include="Persistence\KCTVesselData.cs" />
     <Compile Include="SpaceCenter\SimulationParams.cs" />
+    <Compile Include="SpaceCenter\SimulationSetup.cs" />
+    <Compile Include="SpaceCenter\EditorIntegration.cs" />
+    <Compile Include="SpaceCenter\VesselPlans.cs" />
     <Compile Include="Utilities\ECMHelper.cs" />
     <Compile Include="Utilities\LambertSolver.cs" />
     <Compile Include="SpaceCenter\Projects\ISpaceCenterProject.cs" />
@@ -289,11 +295,20 @@
     <Compile Include="UI\KCT\GUI_Settings.cs" />
     <Compile Include="SpaceCenter\LaunchComplex\LCSpaceCenter.cs" />
     <Compile Include="SpaceCenter\LaunchComplex\LCLaunchPad.cs" />
+    <Compile Include="SpaceCenter\LaunchComplex\LCActions.cs" />
+    <Compile Include="SpaceCenter\LaunchComplex\LCDesign.cs" />
+    <Compile Include="SpaceCenter\Staffing.cs" />
     <Compile Include="Utilities\KCTWarpController.cs" />
     <Compile Include="Utilities\Formula.cs" />
     <Compile Include="SpaceCenter\Projects\ReconRolloutProject.cs" />
+    <Compile Include="SpaceCenter\NextProjectInfo.cs" />
+    <Compile Include="SpaceCenter\ProjectListReports.cs" />
+    <Compile Include="SpaceCenter\ResearchQueue.cs" />
+    <Compile Include="SpaceCenter\VesselOptionsStatus.cs" />
+    <Compile Include="SpaceCenter\WarehouseVesselStatus.cs" />
     <Compile Include="Settings\KCTSettings.cs" />
     <Compile Include="Settings\SCMSaveSettings.cs" />
+    <Compile Include="Settings\KCTSettingsDraft.cs" />
     <Compile Include="SpaceCenter\Projects\ResearchProject.cs" />
     <Compile Include="SpaceCenter\Projects\FacilityUpgradeProject.cs" />
     <Compile Include="Utilities\CraftFileSanitizer.cs" />

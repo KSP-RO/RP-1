@@ -37,7 +37,46 @@ namespace RP0
             Velocity = src.Velocity;
         }
 
+        public enum LaunchResult { Invalid, SimAirlaunchStarted, ReadyForLaunch }
+
         public AirlaunchTechLevel Carrier => AirlaunchTechLevel.GetByName(CarrierName);
+
+        /// <summary>
+        /// Sets distance, altitude and velocity to the maximums of the carrier.
+        /// </summary>
+        public void ResetToMax()
+        {
+            AirlaunchTechLevel lvl = Carrier;
+            if (lvl != null)
+            {
+                KscDistance = lvl.MaxKscDistance;
+                Altitude = lvl.MaxAltitude;
+                Velocity = lvl.MaxVelocity;
+            }
+        }
+
+        /// <summary>
+        /// Validates the parameters for the vessel being launched. In a simulation the airlaunch of the active vessel
+        /// starts right away. Otherwise the parameters become the ones of the next launch, which the caller then starts.
+        /// </summary>
+        public LaunchResult PrepareLaunch(out string errorMsg)
+        {
+            bool isSim = SpaceCenterManagement.Instance.IsSimulatedFlight;
+            KCTVesselId = isSim ? FlightGlobals.ActiveVessel.id : SpaceCenterManagement.Instance.LaunchedVessel.shipID;
+
+            // Mass and size were checked when picking the carrier: at prep time, or in the sim carrier grid
+            if (!Validate(out errorMsg))
+                return LaunchResult.Invalid;
+
+            if (isSim)
+            {
+                SpaceCenterManagement.Instance.StartCoroutine(AirlaunchUtils.DoAirlaunchRoutine(this, KCTVesselId, skipCountdown: true));
+                return LaunchResult.SimAirlaunchStarted;
+            }
+
+            SpaceCenterManagement.Instance.AirlaunchParams = this;
+            return LaunchResult.ReadyForLaunch;
+        }
 
         /// <summary>
         /// Validates the release parameters against the selected carrier's envelope. Mass and size are checked when the carrier is picked.

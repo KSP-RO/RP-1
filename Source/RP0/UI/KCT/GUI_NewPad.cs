@@ -1,6 +1,4 @@
-﻿using System;
-using UnityEngine;
-using ROUtils;
+﻿using UnityEngine;
 
 namespace RP0
 {
@@ -12,9 +10,8 @@ namespace RP0
         public static void DrawNewPadWindow(int windowID)
         {
             LaunchComplex curLC = SpaceCenterManagement.Instance.ActiveSC.ActiveLC;
-
-            // If the LC is being modified, the new pad will end up at the post-modify stats
-            LCData stats = curLC.KSC.LCConstructions.Find(c => c.isModify && c.lcID == curLC.ID)?.lcData ?? curLC.Stats;
+            NewPadQuote quote = LCActions.GetNewPadQuote(curLC);
+            LCData stats = quote.Stats;
 
             GUILayout.BeginVertical();
             GUILayout.BeginHorizontal();
@@ -42,19 +39,13 @@ namespace RP0
             GUILayout.Label(stats.isHumanRated ? "Yes" : "No", GetLabelRightAlignStyle(), GUILayout.ExpandWidth(false));
             GUILayout.EndHorizontal();
 
-            double curPadCost;
-            float fractionalPadLvl = stats.GetPadFracLevel();
-            stats.GetCostStats(out curPadCost, out _, out _);
-            curPadCost *= Database.SettingsSC.AdditionalPadCostMult;
-
-            if (curPadCost > 0)
+            if (quote.Cost > 0)
             {
-                double curPadBuildTime = ConstructionProject.CalculateBuildTime(curPadCost, 0d, SpaceCenterFacility.LaunchPad);
-                string sBuildTime = RP0DTUtils.PrintDateDelta(curPadBuildTime, includeTime: false);
+                string sBuildTime = RP0DTUtils.PrintDateDelta(quote.BuildTime, includeTime: false);
 
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("Cost:", GUILayout.ExpandWidth(false));
-                GUILayout.Label($"√{-CurrencyUtils.Funds(TransactionReasonsRP0.StructureConstructionLC, -curPadCost):N0}", GetLabelRightAlignStyle());
+                GUILayout.Label($"√{quote.ModifiedCost:N0}", GetLabelRightAlignStyle());
                 GUILayout.EndHorizontal();
 
                 GUILayout.BeginHorizontal();
@@ -64,7 +55,7 @@ namespace RP0
             }
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Build") && ValidatePadCreationParameters())
+            if (GUILayout.Button("Build") && ValidatePadCreationParameters(curLC))
             {
 
                 GUIStates.ShowNewPad = false;
@@ -73,39 +64,7 @@ namespace RP0
                 _centralWindowPosition.x = (Screen.width - 150) / 2;
                 GUIStates.ShowBuildList = true;
 
-                Guid id = Guid.NewGuid();
-                if (!KSPUtils.CurrentGameIsCareer())
-                {
-                    RP0Debug.Log("Building new launchpad!");
-                    SpaceCenterManagement.Instance.ActiveSC.ActiveLC.LaunchPads.Add(new LCLaunchPad(id, _newName, fractionalPadLvl)
-                    {
-                        isOperational = true
-                    });
-                }
-                else
-                {
-                    RP0Debug.Log("Building new launchpad!");
-                    var lp = new LCLaunchPad(id, _newName, fractionalPadLvl);
-                    SpaceCenterManagement.Instance.ActiveSC.ActiveLC.LaunchPads.Add(lp);
-
-                    var padConstr = new PadConstructionProject
-                    {
-                        id = id,
-                        cost = curPadCost,
-                        name = _newName
-                    };
-                    padConstr.SetBP(curPadCost, 0d);
-                    SpaceCenterManagement.Instance.ActiveSC.ActiveLC.PadConstructions.Add(padConstr);
-
-                    try
-                    {
-                        SCMEvents.OnPadConstructionQueued?.Fire(padConstr, lp);
-                    }
-                    catch (Exception ex)
-                    {
-                        Debug.LogException(ex);
-                    }
-                }
+                LCActions.BuildPad(curLC, _newName);
             }
 
             if (GUILayout.Button("Cancel"))
@@ -134,8 +93,7 @@ namespace RP0
                 {
                     case RenameType.Vessel:
                     {
-                        VesselProject b = KCTUtilities.FindVPByID(null, _selectedVesselId);
-                        b.shipName = _newName; //Change the name from our point of view
+                        LCActions.RenameVessel(_selectedVesselId, _newName);
                         break;
                     }
                     case RenameType.Pad:
@@ -167,25 +125,19 @@ namespace RP0
             GUILayout.EndVertical();
             CenterWindow(ref _centralWindowPosition);
         }
-        private static bool ValidatePadCreationParameters()
+        private static bool ValidatePadCreationParameters(LaunchComplex lc)
         {
-            if (string.IsNullOrEmpty(_newName))
+            switch (LCActions.ValidateNewPadName(lc, _newName))
             {
-                ScreenMessages.PostScreenMessage("Enter a name for the new launchpad");
-                return false;
-            }
-
-            for (int i = 0; i < SpaceCenterManagement.Instance.ActiveSC.ActiveLC.LaunchPads.Count; i++)
-            {
-                var lp = SpaceCenterManagement.Instance.ActiveSC.ActiveLC.LaunchPads[i];
-                if (string.Equals(lp.name, _newName, StringComparison.OrdinalIgnoreCase))
-                {
+                case LCActions.PadNameResult.Empty:
+                    ScreenMessages.PostScreenMessage("Enter a name for the new launchpad");
+                    return false;
+                case LCActions.PadNameResult.Taken:
                     ScreenMessages.PostScreenMessage("Another launchpad with the same name already exists");
                     return false;
-                }
+                default:
+                    return true;
             }
-
-            return true;
         }
     }
 }

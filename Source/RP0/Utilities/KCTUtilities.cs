@@ -853,6 +853,22 @@ namespace RP0
             return false;
         }
 
+        /// <summary>
+        /// Whether the active vessel can be recovered into storage: VAB to a pad LC, SPH to the hangar of the active site.
+        /// </summary>
+        public static bool CanRecoverActiveVesselToStorage(ProjectType listType)
+        {
+            LCSpaceCenter ksc = SpaceCenterManagement.Instance.ActiveSC;
+            if (listType == ProjectType.VAB)
+            {
+                bool anyVab = ksc.LaunchComplexes.Find(lc => lc.IsOperational && lc.LCType == LaunchComplexType.Pad) != null;
+                return anyVab && IsVabRecoveryAvailable(FlightGlobals.ActiveVessel);
+            }
+
+            bool anyHangar = ksc.Hangar.IsOperational;
+            return anyHangar && IsSphRecoveryAvailable(FlightGlobals.ActiveVessel);
+        }
+
         public static bool RecoverActiveVesselToStorage(ProjectType listType)
         {
             try
@@ -945,7 +961,7 @@ namespace RP0
         /// </summary>
         public static void HandleEditorButton()
         {
-            if (KCT_GUI.IsPrimarilyDisabled) return;
+            if (SCMSaveSettings.IsPrimarilyDisabled) return;
 
             //also set the editor ui to 1 height
             KCT_GUI.EditorWindowPosition.height = 1;
@@ -1394,6 +1410,56 @@ namespace RP0
                 b.RemoveFromBuildList(out _);
             }
             AddFunds(b.GetTotalCost(), TransactionReasonsRP0.VesselPurchase);
+        }
+
+        /// <summary>
+        /// Scraps the vessel with the given ID, if it is still in an integration list or in storage.
+        /// </summary>
+        public static void ScrapVessel(Guid shipID)
+        {
+            VesselProject b = FindVPByID(null, shipID);
+            if (b == null)
+            {
+                RP0Debug.Log("Tried to remove a vessel that doesn't exist!");
+                return;
+            }
+            ScrapVessel(b);
+        }
+
+        /// <summary>
+        /// The refund the player is told about before scrapping a vessel.
+        /// </summary>
+        public static CurrencyModifierQueryRP0 GetScrapRefund(VesselProject b)
+        {
+            return CurrencyModifierQueryRP0.RunQuery(TransactionReasonsRP0.VesselPurchase, b.cost, 0f, 0f);
+        }
+
+        /// <summary>
+        /// Adds a copy of the vessel to its integration list. The copy skips the part checks.
+        /// </summary>
+        public static void DuplicateVessel(VesselProject b)
+        {
+            TryAddVesselToBuildList(b.CreateCopy(), skipPartChecks: true);
+        }
+
+        /// <summary>
+        /// Saves the game and opens the vessel in its editor for editing. Leaving and launching from the editor
+        /// are locked until the edit is saved or cancelled.
+        /// </summary>
+        public static void StartVesselEdit(VesselProject b)
+        {
+            string tempFile = $"{KSPUtil.ApplicationRootPath}saves/{HighLogic.SaveFolder}/Ships/temp.craft";
+            b.UpdateNodeAndSave(tempFile);
+            SpaceCenterManagement.Instance.EditedVessel = b;
+            GamePersistence.SaveGame("persistent", HighLogic.SaveFolder, SaveMode.OVERWRITE);
+            SpaceCenterManagement.EditorShipEditingMode = true;
+            SpaceCenterManagement.Instance.MergingAvailable = b.IsFinished;
+
+            InputLockManager.SetControlLock(ControlTypes.EDITOR_EXIT, "KCTEditExit");
+            InputLockManager.SetControlLock(ControlTypes.EDITOR_NEW, "KCTEditNew");
+            InputLockManager.SetControlLock(ControlTypes.EDITOR_LAUNCH, "KCTEditLaunch");
+
+            EditorDriver.StartAndLoadVessel(tempFile, b.Type == ProjectType.SPH ? EditorFacility.SPH : EditorFacility.VAB);
         }
 
         public static void HireStaff(bool isResearch, int workerAmount, LaunchComplex lc = null)

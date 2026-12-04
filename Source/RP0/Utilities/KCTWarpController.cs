@@ -69,7 +69,7 @@ namespace RP0
 
         public void FixedUpdate()
         {
-            if (KCT_GUI.IsPrimarilyDisabled || Instance is null || !(HighLogic.LoadedSceneIsFlight || HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedScene == GameScenes.TRACKSTATION))
+            if (SCMSaveSettings.IsPrimarilyDisabled || Instance is null || !(HighLogic.LoadedSceneIsFlight || HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedScene == GameScenes.TRACKSTATION))
             {
                 return;
             }
@@ -153,6 +153,15 @@ namespace RP0
             }
             TimeWarp.SetRate(newRate, true);
             return newRate;
+        }
+
+        /// <summary>
+        /// Stops the warp to a project, and any other time warp.
+        /// </summary>
+        public static void StopAnyWarp()
+        {
+            Instance?.StopWarp();
+            TimeWarp.SetRate(0, true);  // If the controller doesn't exist, stop warp anyway.
         }
 
         public void StopWarp()

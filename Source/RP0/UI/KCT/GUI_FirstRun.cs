@@ -12,7 +12,7 @@ namespace RP0
 
         public static void DrawFirstRun(int windowID)
         {
-            if (IsPrimarilyDisabled || SpaceCenterManagement.Instance.DontShowFirstRunAgain)
+            if (SCMSaveSettings.IsPrimarilyDisabled || SpaceCenterManagement.Instance.DontShowFirstRunAgain)
             {
                 GUIStates.ShowFirstRun = false;
                 return;

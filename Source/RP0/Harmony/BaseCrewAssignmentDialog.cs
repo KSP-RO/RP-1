@@ -75,7 +75,7 @@ namespace RP0.Harmony
 
         private static bool ShouldClobberCrewToActive()
         {
-            return HighLogic.LoadedSceneIsEditor && !KCT_GUI.IsPrimarilyDisabled;
+            return HighLogic.LoadedSceneIsEditor && !SCMSaveSettings.IsPrimarilyDisabled;
         }
     }
 }

@@ -10,6 +10,11 @@ namespace RP0
         public static SCMSaveSettings Instance { get; private set; }
         public static bool IsLoaded => Instance != null;
 
+        /// <summary>
+        /// Space Center Management or its build times are turned off for this save.
+        /// </summary>
+        public static bool IsPrimarilyDisabled => IsLoaded && (!Instance.Enabled || !Instance.BuildTimes);
+
         public static string FilePath => $"{KSPUtil.ApplicationRootPath}/saves/{HighLogic.SaveFolder}/KCT_Settings.cfg";
 
         [Persistent]

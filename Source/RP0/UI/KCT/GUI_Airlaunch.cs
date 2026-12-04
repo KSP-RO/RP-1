@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using UniLinq;
 using UnityEngine;
-using FitResult = RP0.AirlaunchTechLevel.FitResult;
 
 namespace RP0
 {
@@ -23,7 +22,6 @@ namespace RP0
         private static Rect _airlaunchCapabilityWindowPosition = new Rect(Screen.width / 2 - 250, Screen.height / 2 - 200, 500, 1);
         private static GUIStyle _boldLabelStyle;
 
-        private static bool _showSuperseded;
         private static bool _showSupersededPending;   // toggle value, applied on the next Layout event so Layout and Repaint draw the same rows
 
         // Launch window
@@ -33,79 +31,34 @@ namespace RP0
         private static string _sAzimuth = "270";
         private static string _sVelocity = "180";
         private static string _errorMsg;
-        private static AirlaunchParams _airlaunchParams;
-        private static string _airlaunchParamsKey;
-        private static readonly CarrierGridState _simGrid = new CarrierGridState();
+        private static readonly AirlaunchLaunchSetup _airlaunchLaunch = new AirlaunchLaunchSetup();
+        private static readonly CarrierGridInput _simGridInput = new CarrierGridInput();
 
         // Prep window
-        private static VesselProject _airlaunchPrepVessel;
-        private static readonly CarrierGridState _prepGrid = new CarrierGridState();
-        private static readonly List<CarrierPurchase> _airlaunchPurchases = new List<CarrierPurchase>();
+        private static readonly AirlaunchPrepSetup _airlaunchPrep = new AirlaunchPrepSetup();
+        private static readonly CarrierGridInput _prepGridInput = new CarrierGridInput();
+
+        // Capability window
+        private static readonly AirlaunchCapabilityReport _airlaunchCapability = new AirlaunchCapabilityReport();
 
         /// <summary>
-        /// Input state of a carrier grid: the vessel to lift, the selected carrier and the entered release speed/altitude.
+        /// Text the player typed in the release speed and altitude fields of a carrier grid.
         /// </summary>
-        private class CarrierGridState
+        private class CarrierGridInput
         {
-            public double VesselMass;
-            public Vector3 VesselSize;
-            public AirlaunchTechLevel Selected;
             public string VelocityText = string.Empty, AltitudeText = string.Empty;
-            public double Velocity, Altitude;
-            public bool ParseOk;
-
-            public FitResult CheckFit(AirlaunchTechLevel c) => c.CheckFit(VesselMass, VesselSize);
-
-            public List<AirlaunchTechLevel> GetFitting(IEnumerable<AirlaunchTechLevel> carriers) => carriers.Where(c => CheckFit(c) == FitResult.Fits).ToList();
-
-            public bool SelectedInRange => Selected != null && ParseOk && Selected.EnvelopeContains(Velocity, Altitude);
+            private int _selectionVersion = -1;
 
             /// <summary>
-            /// Selects the preferred carrier if it can lift the vessel, otherwise the first one that can,
-            /// and fills in that carrier's max speed and altitude.
+            /// Fills the fields with the grid's values after it picked a carrier and set them to its maximums.
             /// </summary>
-            public void Select(IEnumerable<AirlaunchTechLevel> carriers, AirlaunchTechLevel preferred)
+            public void SyncFrom(AirlaunchCarrierGrid grid)
             {
-                List<AirlaunchTechLevel> fitting = GetFitting(carriers);
-                Selected = fitting.Contains(preferred) ? preferred : fitting.FirstOrDefault();
-                Velocity = Selected?.MaxVelocity ?? 0d;
-                Altitude = Selected?.MaxAltitude ?? 0d;
-                VelocityText = Velocity.ToString("0");
-                AltitudeText = Altitude.ToString("0");
-                ParseOk = true;
-            }
-        }
-
-        /// <summary>
-        /// A researched carrier that can lift the prep vessel but hasn't been bought, priced after strategies and unlock credit.
-        /// </summary>
-        private class CarrierPurchase
-        {
-            public readonly AirlaunchTechLevel Carrier;
-            public readonly GUIContent Button;
-            public readonly bool CanAfford;
-
-            public CarrierPurchase(AirlaunchTechLevel carrier)
-            {
-                Carrier = carrier;
-                UnlockCreditHandler.Instance.GetPrePostCostAndAffordability(carrier.PurchaseCost, TransactionReasonsRP0.PartOrUpgradeUnlock,
-                    out double preCreditCost, out double postCreditCost, out double credit, out CanAfford);
-
-                string text;
-                if (postCreditCost > 0d && credit > 0d)
-                    text = $"Buy √{postCreditCost:N0} + unlock credit";
-                else if (postCreditCost > 0d)
-                    text = $"Buy √{postCreditCost:N0}";
-                else if (credit > 0d)
-                    text = $"Buy ({credit:N0} unlock credit)";
-                else
-                    text = "Unlock (free)";
-
-                string tooltip = credit > 0d ? $"Spending {credit:N0} unlock credit\n(Base cost √{preCreditCost:N0})"
-                                             : $"Base cost √{preCreditCost:N0}";
-                if (!CanAfford)
-                    tooltip = "Not enough funds\n" + tooltip;
-                Button = new GUIContent(text, tooltip);
+                if (_selectionVersion == grid.SelectionVersion)
+                    return;
+                _selectionVersion = grid.SelectionVersion;
+                VelocityText = grid.Velocity.ToString("0");
+                AltitudeText = grid.Altitude.ToString("0");
             }
         }
 
@@ -136,16 +89,15 @@ namespace RP0
         }
 
         /// <summary>
-        /// Toggle to also list carriers superseded by a better one (e.g. launch on the cheaper B-50 once the NB-52 is bought).
-        /// Only shown when there is something to reveal.
+        /// Toggle to also list carriers superseded by a better one. Only shown when there is something to reveal.
         /// </summary>
         private static void DrawSupersededToggle(bool forSim)
         {
-            if (AirlaunchTechLevel.GetAvailable(forSim, true).Count == AirlaunchTechLevel.GetAvailable(forSim).Count)
+            if (!AirlaunchCarriers.HasSuperseded(forSim))
                 return;
-            if (Event.current.type == EventType.Layout && _showSupersededPending != _showSuperseded)
+            if (Event.current.type == EventType.Layout && _showSupersededPending != AirlaunchCarriers.IncludeSuperseded)
             {
-                _showSuperseded = _showSupersededPending;
+                AirlaunchCarriers.IncludeSuperseded = _showSupersededPending;
                 ShrinkAirlaunchWindows();
             }
             _showSupersededPending = GUILayout.Toggle(_showSupersededPending, "Show superseded carriers", GUILayout.ExpandWidth(false));
@@ -180,58 +132,52 @@ namespace RP0
         /// Draws release speed/altitude inputs above the table of carriers that can lift the vessel,
         /// then the lists of carriers that can't.
         /// </summary>
-        /// <param name="prepVessel">Vessel to show prep cost and time for, or null to hide those columns (sims)</param>
-        private static void DrawCarrierGrid(CarrierGridState s, IReadOnlyList<AirlaunchTechLevel> carriers, VesselProject prepVessel)
+        /// <param name="prep">Prep setup to show prep cost and time for, or null to hide those columns (sims)</param>
+        private static void DrawCarrierGrid(AirlaunchCarrierGrid grid, CarrierGridInput input, IReadOnlyList<AirlaunchTechLevel> carriers, AirlaunchPrepSetup prep)
         {
-            List<AirlaunchTechLevel> fitting = s.GetFitting(carriers);
-            // Buying a carrier or hiding superseded ones can drop the selected carrier from the list
-            if (!fitting.Contains(s.Selected))
-                s.Select(fitting, null);
+            grid.Refresh(carriers);
+            input.SyncFrom(grid);
 
-            if (fitting.Count == 0)
+            if (grid.Fitting.Count == 0)
             {
                 GUILayout.Label("None of your carrier aircraft can lift this vessel.", GetLabelStyleYellow());
             }
             else
             {
-                bool velocityOk = double.TryParse(s.VelocityText, out s.Velocity);
-                bool altitudeOk = double.TryParse(s.AltitudeText, out s.Altitude);
-                s.ParseOk = velocityOk && altitudeOk;
+                grid.SetRelease(double.TryParse(input.VelocityText, out double velocity) ? velocity : (double?)null,
+                                double.TryParse(input.AltitudeText, out double altitude) ? altitude : (double?)null);
 
-                // Each range only counts carriers that can also reach the other entered value
-                var forSpeed = altitudeOk ? fitting.Where(c => s.Altitude >= c.MinAltitude && s.Altitude <= c.MaxAltitude).ToList() : fitting;
-                var forAltitude = velocityOk ? fitting.Where(c => s.Velocity >= c.MinVelocity && s.Velocity <= c.MaxVelocity).ToList() : fitting;
-                string speedRange = forSpeed.Count > 0 ? $"{forSpeed.Min(c => c.MinVelocity):0} - {forSpeed.Max(c => c.MaxVelocity):0} m/s" : "none at this altitude";
-                string altitudeRange = forAltitude.Count > 0 ? $"{forAltitude.Min(c => c.MinAltitude):0} - {forAltitude.Max(c => c.MaxAltitude):0} m" : "none at this speed";
+                string speedRange = grid.HasSpeedRange ? $"{grid.MinSpeed:0} - {grid.MaxSpeed:0} m/s" : "none at this altitude";
+                string altitudeRange = grid.HasAltitudeRange ? $"{grid.MinAltitude:0} - {grid.MaxAltitude:0} m" : "none at this speed";
 
-                DrawReleaseInputs(s, speedRange, altitudeRange, isFilter: prepVessel != null);
+                DrawReleaseInputs(grid, input, speedRange, altitudeRange, isFilter: prep != null);
                 GUILayout.Space(5f);
 
-                DrawCarrierTableHeader(withPrepColumns: prepVessel != null);
-                foreach (AirlaunchTechLevel c in fitting)
+                DrawCarrierTableHeader(withPrepColumns: prep != null);
+                foreach (AirlaunchTechLevel c in grid.Fitting)
                 {
-                    bool inRange = s.ParseOk && c.EnvelopeContains(s.Velocity, s.Altitude);
+                    bool inRange = grid.IsInRange(c);
                     GUILayout.BeginHorizontal();
                     // Toggle drawn as a button: the selected carrier shows as pressed.
                     // Out of range carriers stay selected while typing; only the action buttons are disabled.
                     GUI.enabled = inRange;
-                    if (GUILayout.Toggle(c == s.Selected, new GUIContent(c.title + c.SimAvailabilityTag, inRange ? null : "Entered speed or altitude is outside this carrier's range"),
+                    if (GUILayout.Toggle(c == grid.Selected, new GUIContent(c.title + c.SimAvailabilityTag, inRange ? null : "Entered speed or altitude is outside this carrier's range"),
                                          GUI.skin.button, GUILayout.Width(CarrierColWidth)))
-                        s.Selected = c;
+                        grid.Pick(c);
                     GUI.enabled = true;
                     DrawCarrierLimits(c);
-                    if (prepVessel != null)
+                    if (prep != null)
                     {
-                        var prep = new ReconRolloutProject(prepVessel, ReconRolloutProject.RolloutReconType.AirlaunchMount, prepVessel.shipID.ToString(), carrier: c);
-                        GUILayout.Label($"√{-CurrencyUtils.Funds(TransactionReasonsRP0.AirLaunchRollout, -prep.cost):N0}", GUILayout.Width(CostColWidth));
-                        GUILayout.Label(RP0DTUtils.GetColonFormattedTime(prep.GetTimeLeft()), GUILayout.Width(TimeColWidth));
+                        prep.GetPrepEstimate(c, out double cost, out double time);
+                        GUILayout.Label($"√{cost:N0}", GUILayout.Width(CostColWidth));
+                        GUILayout.Label(RP0DTUtils.GetColonFormattedTime(time), GUILayout.Width(TimeColWidth));
                     }
                     GUILayout.EndHorizontal();
                 }
             }
 
-            string tooLarge = string.Join(", ", carriers.Where(c => s.CheckFit(c) == FitResult.TooLarge).Select(c => c.title));
-            string tooHeavy = string.Join(", ", carriers.Where(c => s.CheckFit(c) == FitResult.TooHeavy).Select(c => c.title));
+            string tooLarge = string.Join(", ", grid.TooLarge.Select(c => c.title));
+            string tooHeavy = string.Join(", ", grid.TooHeavy.Select(c => c.title));
             if (tooLarge.Length > 0 || tooHeavy.Length > 0)
                 GUILayout.Space(5f);
             if (tooLarge.Length > 0)
@@ -241,7 +187,7 @@ namespace RP0
         }
 
         /// <param name="isFilter">Prep window: the values only filter the carriers, the actual release values are entered at launch</param>
-        private static void DrawReleaseInputs(CarrierGridState s, string speedRange, string altitudeRange, bool isFilter)
+        private static void DrawReleaseInputs(AirlaunchCarrierGrid grid, CarrierGridInput input, string speedRange, string altitudeRange, bool isFilter)
         {
             if (isFilter)
             {
@@ -250,18 +196,18 @@ namespace RP0
                 GUILayout.Label("(the exact release speed and altitude are set at launch)");
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
-                DrawCompactNumericField($"Speed ({speedRange}):", ref s.VelocityText, "m/s");
+                DrawCompactNumericField($"Speed ({speedRange}):", ref input.VelocityText, "m/s");
                 GUILayout.Space(20f);
-                DrawCompactNumericField($"Altitude ({altitudeRange}):", ref s.AltitudeText, "m");
+                DrawCompactNumericField($"Altitude ({altitudeRange}):", ref input.AltitudeText, "m");
                 GUILayout.FlexibleSpace();
                 GUILayout.EndHorizontal();
             }
             else
             {
-                DrawNumericField($"Release speed ({speedRange}):", ref s.VelocityText, "m/s");
-                DrawNumericField($"Release altitude ({altitudeRange}):", ref s.AltitudeText, "m");
+                DrawNumericField($"Release speed ({speedRange}):", ref input.VelocityText, "m/s");
+                DrawNumericField($"Release altitude ({altitudeRange}):", ref input.AltitudeText, "m");
             }
-            if (!s.ParseOk)
+            if (!grid.ReleaseValid)
                 GUILayout.Label("Enter a numeric speed and altitude", GetOrangeTextStyle());
         }
 
@@ -291,37 +237,37 @@ namespace RP0
         /// </summary>
         public static void DrawAirlaunchCapabilityWindow(int windowID)
         {
-            VesselProject vessel = SpaceCenterManagement.Instance.EditorVessel;
-            if (vessel == null || EditorDriver.editorFacility != EditorFacility.SPH)
+            VesselProject vessel = AirlaunchCapabilityReport.GetVessel();
+            if (vessel == null)
             {
                 GUIStates.ShowAirlaunchCapability = false;
                 return;
             }
             GUILayout.BeginVertical();
             DrawSupersededToggle(false);
-            IReadOnlyList<AirlaunchTechLevel> carriers = AirlaunchTechLevel.GetAvailable(false, _showSuperseded);
-            var fitting = carriers.Where(c => c.CheckFit(vessel) == FitResult.Fits).ToList();
-            Vector3 size = vessel.GetShipSize();
-            GUILayout.Label($"Vessel: {vessel.GetTotalMass():0.#} t, {size.x:0.#} x {size.y:0.#} x {size.z:0.#} m");
+            AirlaunchCapabilityReport report = _airlaunchCapability;
+            report.Update(vessel);
+            Vector3 size = report.VesselSize;
+            GUILayout.Label($"Vessel: {report.VesselMass:0.#} t, {size.x:0.#} x {size.y:0.#} x {size.z:0.#} m");
             GUILayout.Space(5f);
 
-            if (carriers.Count == 0)
+            if (report.Carriers.Count == 0)
             {
                 GUILayout.Label("No carrier aircraft unlocked yet.");
             }
             else
             {
                 GUILayout.Label("Can launch on:", GetBoldLabelStyle());
-                if (fitting.Count == 0)
+                if (report.Fitting.Count == 0)
                 {
-                    AirlaunchTechLevel needed = AirlaunchTechLevel.GetFirstFittingConfig(vessel);
+                    AirlaunchTechLevel needed = report.NeededCarrier;
                     GUILayout.Label(needed != null ? $"None. Needs {needed.UnlockHint}" : "None. No carrier aircraft can lift this vessel.",
                                     GetLabelStyleYellow());
                 }
                 else
                 {
                     DrawCarrierTableHeader(withPrepColumns: false);
-                    foreach (AirlaunchTechLevel c in fitting)
+                    foreach (AirlaunchTechLevel c in report.Fitting)
                     {
                         GUILayout.BeginHorizontal();
                         GUILayout.Label(c.title, GUILayout.Width(CarrierColWidth));
@@ -330,17 +276,15 @@ namespace RP0
                     }
                 }
 
-                var notFitting = carriers.Where(c => !fitting.Contains(c)).ToList();
-                if (notFitting.Count > 0)
+                if (report.NotFitting.Count > 0)
                 {
                     GUILayout.Space(5f);
                     GUILayout.Label("Can't launch on:", GetBoldLabelStyle());
-                    foreach (AirlaunchTechLevel c in notFitting)
+                    foreach (KeyValuePair<AirlaunchTechLevel, string> kvp in report.NotFitting)
                     {
-                        c.CanLaunchVessel(vessel, out string reason);
                         GUILayout.BeginHorizontal();
-                        GUILayout.Label(c.title, GUILayout.Width(CarrierColWidth));
-                        GUILayout.Label(reason);
+                        GUILayout.Label(kvp.Key.title, GUILayout.Width(CarrierColWidth));
+                        GUILayout.Label(kvp.Value);
                         GUILayout.EndHorizontal();
                     }
                 }
@@ -360,75 +304,67 @@ namespace RP0
 
         #region Prep window
 
-        /// <summary>
-        /// Cheapest purchased carrier that can lift the vessel, out of the carriers the prep window lists.
-        /// </summary>
-        private static AirlaunchTechLevel GetCheapestFittingCarrier(VesselProject b) =>
-            AirlaunchTechLevel.GetAvailable(false, _showSuperseded).Where(c => c.CheckFit(b) == FitResult.Fits).OrderBy(c => c.CostMultiplier).FirstOrDefault();
-
         public static void OpenAirlaunchPrepWindow(VesselProject b)
         {
-            _airlaunchPrepVessel = b;
-            _prepGrid.VesselMass = b.GetTotalMass();
-            _prepGrid.VesselSize = b.GetShipSize();
-            // Pre-select the carrier the build list priced
-            _prepGrid.Select(AirlaunchTechLevel.GetAvailable(false, _showSuperseded), GetCheapestFittingCarrier(b));
-            RefreshCarrierPurchases();
+            _airlaunchPrep.Open(b);
             ShrinkAirlaunchWindows();
             GUIStates.ShowAirlaunchPrep = true;
-        }
-
-        /// <summary>
-        /// Prices the carriers the player can buy for the prep vessel. Called on open and after buying a carrier.
-        /// </summary>
-        private static void RefreshCarrierPurchases()
-        {
-            _airlaunchPurchases.Clear();
-            foreach (AirlaunchTechLevel c in AirlaunchTechLevel.GetPurchasable())
-            {
-                if (_prepGrid.CheckFit(c) == FitResult.Fits)
-                    _airlaunchPurchases.Add(new CarrierPurchase(c));
-            }
         }
 
         private static void CloseAirlaunchPrepWindow()
         {
             GUIStates.ShowAirlaunchPrep = false;
-            _airlaunchPrepVessel = null;
-            _airlaunchPurchases.Clear();
+            _airlaunchPrep.Close();
         }
 
         private static void DrawCarrierPurchaseSection()
         {
-            if (_airlaunchPurchases.Count == 0)
+            IReadOnlyList<AirlaunchCarrierPurchase> purchases = _airlaunchPrep.Purchases;
+            if (purchases.Count == 0)
                 return;
 
             GUILayout.Space(5f);
             GUILayout.Label("Purchase carrier:", GetBoldLabelStyle());
-            bool bought = false;
-            foreach (CarrierPurchase p in _airlaunchPurchases)
+            AirlaunchCarrierPurchase toBuy = null;
+            foreach (AirlaunchCarrierPurchase p in purchases)
             {
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(p.Carrier.title, GUILayout.Width(CarrierColWidth));
                 DrawCarrierLimits(p.Carrier);
                 GUI.enabled = p.CanAfford;
-                if (GUILayout.Button(p.Button, GUILayout.Width(BuyButtonWidth)) && p.Carrier.Purchase())
-                    bought = true;
+                if (GUILayout.Button(GetPurchaseButtonContent(p), GUILayout.Width(BuyButtonWidth)))
+                    toBuy = p;
                 GUI.enabled = true;
                 GUILayout.EndHorizontal();
             }
 
-            // RefreshCarrierPurchases rebuilds _airlaunchPurchases, so it can't run inside the loop above
-            if (bought)
-            {
-                RefreshCarrierPurchases();
+            // Buying refreshes the purchase list, so it can't happen inside the loop above
+            if (toBuy != null && _airlaunchPrep.Buy(toBuy))
                 ShrinkAirlaunchWindows();
-            }
+        }
+
+        private static GUIContent GetPurchaseButtonContent(AirlaunchCarrierPurchase p)
+        {
+            string text;
+            if (p.PostCreditCost > 0d && p.Credit > 0d)
+                text = $"Buy √{p.PostCreditCost:N0} + unlock credit";
+            else if (p.PostCreditCost > 0d)
+                text = $"Buy √{p.PostCreditCost:N0}";
+            else if (p.Credit > 0d)
+                text = $"Buy ({p.Credit:N0} unlock credit)";
+            else
+                text = "Unlock (free)";
+
+            string tooltip = p.Credit > 0d ? $"Spending {p.Credit:N0} unlock credit\n(Base cost √{p.PreCreditCost:N0})"
+                                           : $"Base cost √{p.PreCreditCost:N0}";
+            if (!p.CanAfford)
+                tooltip = "Not enough funds\n" + tooltip;
+            return new GUIContent(text, tooltip);
         }
 
         public static void DrawAirlaunchPrepWindow(int windowID)
         {
-            VesselProject b = _airlaunchPrepVessel;
+            VesselProject b = _airlaunchPrep.Vessel;
             if (b == null)
             {
                 CloseAirlaunchPrepWindow();
@@ -440,25 +376,16 @@ namespace RP0
             GUILayout.Label($"{b.shipName} ({b.GetTotalMass():0.#} t)");
             DrawSupersededToggle(false);
             GUILayout.EndHorizontal();
-            DrawCarrierGrid(_prepGrid, AirlaunchTechLevel.GetAvailable(false, _showSuperseded), b);
+            DrawCarrierGrid(_airlaunchPrep.Grid, _prepGridInput, AirlaunchPrepSetup.GetCarriers(), _airlaunchPrep);
             DrawCarrierPurchaseSection();
 
             GUILayout.Space(5f);
             GUILayout.BeginHorizontal();
-            AirlaunchTechLevel carrier = _prepGrid.Selected;
-            GUI.enabled = _prepGrid.SelectedInRange;
+            AirlaunchTechLevel carrier = _airlaunchPrep.Grid.Selected;
+            GUI.enabled = _airlaunchPrep.Grid.SelectedInRange;
             if (GUILayout.Button(carrier != null ? $"Prep on {carrier.title}" : "Select a carrier"))
             {
-                string vpID = b.shipID.ToString();
-                // Re-check in case the vessel got prepped, scrapped or moved while the window was open
-                if (b.LC != null && b.LC.Warehouse.Contains(b) && !b.LC.Recon_Rollout.Exists(r => r.associatedID == vpID))
-                {
-                    b.LC.Recon_Rollout.Add(new ReconRolloutProject(b, ReconRolloutProject.RolloutReconType.AirlaunchMount, vpID, carrier: carrier)
-                    {
-                        airlaunchVelocity = _prepGrid.Velocity,
-                        airlaunchAltitude = _prepGrid.Altitude
-                    });
-                }
+                _airlaunchPrep.StartPrep();
                 CloseAirlaunchPrepWindow();
             }
             GUI.enabled = true;
@@ -478,83 +405,36 @@ namespace RP0
 
         #region Launch window
 
-        private static void ResetToMax()
-        {
-            AirlaunchTechLevel lvl = _airlaunchParams.Carrier;
-            if (lvl != null)
-            {
-                _airlaunchParams.KscDistance = lvl.MaxKscDistance;
-                _airlaunchParams.Altitude = lvl.MaxAltitude;
-                _airlaunchParams.Velocity = lvl.MaxVelocity;
-            }
-        }
-
-        /// <param name="mount">Completed mount project of the vessel, or null for sims</param>
-        private static void InitAirlaunchParams(ReconRolloutProject mount)
-        {
-            _airlaunchParams = new AirlaunchParams(SpaceCenterManagement.Instance.AirlaunchParams);
-
-            if (mount == null)
-            {
-                // Sims have no prep step: start on the last used carrier if it can lift this vessel
-                SimulationParams simParams = SpaceCenterManagement.Instance.SimulationParams;
-                _simGrid.VesselMass = simParams.VesselMass;
-                _simGrid.VesselSize = simParams.VesselSize;
-                _simGrid.Select(AirlaunchTechLevel.GetAvailable(true, _showSuperseded), _airlaunchParams.Carrier);
-                _airlaunchParams.CarrierName = _simGrid.Selected?.name ?? string.Empty;
-            }
-            else
-            {
-                // Start from the carrier, speed and altitude chosen at prep time
-                _airlaunchParams.CarrierName = mount.airlaunchCarrier;
-                _airlaunchParams.Velocity = mount.airlaunchVelocity;
-                _airlaunchParams.Altitude = mount.airlaunchAltitude;
-            }
-            // Keep the last used distance
-            if (_airlaunchParams.KscDistance <= 0)
-                _airlaunchParams.KscDistance = _airlaunchParams.Carrier?.MaxKscDistance ?? 0d;
-
-            SetAirlaunchStrings(true);
-        }
-
         private static void SetAirlaunchStrings(bool all)
         {
-            _sKscDistance = (_airlaunchParams.KscDistance / 1000).ToString();
-            _sAltitude = _airlaunchParams.Altitude.ToString();
-            _sVelocity = _airlaunchParams.Velocity.ToString();
+            AirlaunchParams airlaunchParams = _airlaunchLaunch.Params;
+            _sKscDistance = (airlaunchParams.KscDistance / 1000).ToString();
+            _sAltitude = airlaunchParams.Altitude.ToString();
+            _sVelocity = airlaunchParams.Velocity.ToString();
             if (all)
             {
-                _sAzimuth = _airlaunchParams.LaunchAzimuth.ToString();
-                _sKscAzimuth = _airlaunchParams.KscAzimuth.ToString();
+                _sAzimuth = airlaunchParams.LaunchAzimuth.ToString();
+                _sKscAzimuth = airlaunchParams.KscAzimuth.ToString();
             }
         }
 
         public static void DrawAirlaunchWindow(int windowID)
         {
-            bool isSim = SpaceCenterManagement.Instance.IsSimulatedFlight;
-            ReconRolloutProject mount = null;
-            if (!isSim)
+            switch (_airlaunchLaunch.Refresh())
             {
-                VesselProject vessel = SpaceCenterManagement.Instance.LaunchedVessel;
-                string vpID = vessel.shipID.ToString();
-                mount = vessel.LC?.Recon_Rollout.Find(r => r.associatedID == vpID && r.RRType == ReconRolloutProject.RolloutReconType.AirlaunchMount);
-                // The window stays open while the build list is usable, so the vessel can get unmounted or scrapped meanwhile
-                if (mount == null || !mount.IsComplete())
-                {
+                case AirlaunchLaunchSetup.RefreshResult.NotMounted:
+                    // The window stays open while the build list is usable, so the vessel can get unmounted or scrapped meanwhile
                     CloseAirlaunchWindow();
                     return;
-                }
+                case AirlaunchLaunchSetup.RefreshResult.Reset:
+                    SetAirlaunchStrings(true);
+                    _airlaunchWindowPosition.width = _airlaunchLaunch.IsSim ? SimAirlaunchWindowWidth : RealAirlaunchWindowWidth;
+                    _airlaunchWindowPosition.height = 1;
+                    break;
             }
 
-            // Re-initialize when switching between sim and real launches, between vessels or carriers, so a stale carrier isn't reused.
-            string paramsKey = isSim ? "sim" + FlightGlobals.ActiveVessel?.id : mount.associatedID + "|" + mount.airlaunchCarrier;
-            if (_airlaunchParams == null || _airlaunchParamsKey != paramsKey)
-            {
-                _airlaunchParamsKey = paramsKey;
-                InitAirlaunchParams(mount);
-                _airlaunchWindowPosition.width = isSim ? SimAirlaunchWindowWidth : RealAirlaunchWindowWidth;
-                _airlaunchWindowPosition.height = 1;
-            }
+            bool isSim = _airlaunchLaunch.IsSim;
+            AirlaunchParams airlaunchParams = _airlaunchLaunch.Params;
 
             GUILayout.BeginVertical();
 
@@ -562,15 +442,15 @@ namespace RP0
             {
                 // Sims have no prep step: pick the carrier, release speed and altitude here
                 DrawSupersededToggle(true);
-                DrawCarrierGrid(_simGrid, AirlaunchTechLevel.GetAvailable(true, _showSuperseded), null);
+                DrawCarrierGrid(_airlaunchLaunch.SimGrid, _simGridInput, AirlaunchLaunchSetup.GetSimCarriers(), null);
                 GUILayout.Space(5f);
-                _airlaunchParams.CarrierName = _simGrid.Selected?.name ?? string.Empty;
-                _sVelocity = _simGrid.VelocityText;
-                _sAltitude = _simGrid.AltitudeText;
+                _airlaunchLaunch.ApplySimCarrier();
+                _sVelocity = _simGridInput.VelocityText;
+                _sAltitude = _simGridInput.AltitudeText;
             }
             else
             {
-                GUILayout.Label($"Carrier aircraft: {_airlaunchParams.Carrier?.title ?? "none"}");
+                GUILayout.Label($"Carrier aircraft: {airlaunchParams.Carrier?.title ?? "none"}");
             }
 
             DrawNumericField("Distance from Space Center:", ref _sKscDistance, "km");
@@ -578,20 +458,20 @@ namespace RP0
             DrawNumericField("Launch azimuth:", ref _sAzimuth, "°");
             if (!isSim)
             {
-                AirlaunchTechLevel carrier = _airlaunchParams.Carrier;
+                AirlaunchTechLevel carrier = airlaunchParams.Carrier;
                 DrawNumericField(carrier != null ? $"Release speed ({carrier.MinVelocity:0} - {carrier.MaxVelocity:0} m/s):" : "Release speed:", ref _sVelocity, "m/s");
                 DrawNumericField(carrier != null ? $"Release altitude ({carrier.MinAltitude:0} - {carrier.MaxAltitude:0} m):" : "Release altitude:", ref _sAltitude, "m");
             }
 
             try
             {
-                _airlaunchParams.LaunchAzimuth = double.Parse(_sAzimuth);
-                _airlaunchParams.KscDistance = double.Parse(_sKscDistance) * 1000;
-                _airlaunchParams.KscAzimuth = double.Parse(_sKscAzimuth);
-                _airlaunchParams.Altitude = double.Parse(_sAltitude);
-                _airlaunchParams.Velocity = double.Parse(_sVelocity);
+                airlaunchParams.LaunchAzimuth = double.Parse(_sAzimuth);
+                airlaunchParams.KscDistance = double.Parse(_sKscDistance) * 1000;
+                airlaunchParams.KscAzimuth = double.Parse(_sKscAzimuth);
+                airlaunchParams.Altitude = double.Parse(_sAltitude);
+                airlaunchParams.Velocity = double.Parse(_sVelocity);
 
-                _airlaunchParams.Validate(out _errorMsg);
+                airlaunchParams.Validate(out _errorMsg);
             }
             catch
             {
@@ -607,7 +487,7 @@ namespace RP0
             }
             if (!isSim && GUILayout.Button("Max"))
             {
-                ResetToMax();
+                airlaunchParams.ResetToMax();
                 SetAirlaunchStrings(false);
             }
             if (GUILayout.Button("Cancel"))
@@ -630,32 +510,20 @@ namespace RP0
             GUIStates.ShowAirlaunch = false;
             GUIStates.ShowBuildList = true;
             _errorMsg = null;
-            _airlaunchParams = null; // re-init on next open so a stale carrier isn't reused
+            _airlaunchLaunch.Clear(); // re-init on next open so a stale carrier isn't reused
         }
 
         private static void HandleLaunch()
         {
             try
             {
-                bool isSim = SpaceCenterManagement.Instance.IsSimulatedFlight;
-                _airlaunchParams.KCTVesselId = isSim ? FlightGlobals.ActiveVessel.id : SpaceCenterManagement.Instance.LaunchedVessel.shipID;
-
-                // Mass and size were checked when picking the carrier: at prep time, or in the sim carrier grid
-                bool valid = _airlaunchParams.Validate(out _errorMsg);
-                if (valid)
+                AirlaunchParams.LaunchResult result = _airlaunchLaunch.PrepareLaunch(out _errorMsg);
+                if (result == AirlaunchParams.LaunchResult.SimAirlaunchStarted)
                 {
-                    _errorMsg = null;
-                    if (isSim)
-                    {
-                        var kct = SpaceCenterManagement.Instance;
-                        kct.StartCoroutine(AirlaunchUtils.DoAirlaunchRoutine(_airlaunchParams, _airlaunchParams.KCTVesselId, skipCountdown: true));
-                        ToggleVisibility(false);
-                        return;
-                    }
-
-                    SpaceCenterManagement.Instance.AirlaunchParams = _airlaunchParams;
-                    _airlaunchParams = null;
-
+                    ToggleVisibility(false);
+                }
+                else if (result == AirlaunchParams.LaunchResult.ReadyForLaunch)
+                {
                     VesselProject b = SpaceCenterManagement.Instance.LaunchedVessel;
                     if (!b.IsCrewable())
                     {

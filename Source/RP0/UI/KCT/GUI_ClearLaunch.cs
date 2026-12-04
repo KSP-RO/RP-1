@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace RP0
 {
@@ -22,9 +21,7 @@ namespace RP0
             {
                 GUIStates.ShowClearLaunch = false;
 
-                List<ProtoVessel> list = ShipConstruction.FindVesselsLandedAt(HighLogic.CurrentGame.flightState, _launchSiteToClear);
-                foreach (ProtoVessel pv in list)
-                    ShipConstruction.RecoverVesselFromFlight(pv, HighLogic.CurrentGame.flightState);
+                PendingLaunch.ClearLaunchSite(_launchSiteToClear);
 
                 if (GUIStates.ShowAirlaunch)
                 {
@@ -47,7 +44,7 @@ namespace RP0
 
             if (GUILayout.Button("Cancel"))
             {
-                SpaceCenterManagement.Instance.LaunchedVessel = new VesselProject();
+                PendingLaunch.Cancel();
                 GUIStates.ShowClearLaunch = false;
                 GUIStates.ShowAirlaunch = false;
                 GUIStates.ShowBuildList = true;

@@ -183,7 +183,7 @@ namespace RP0
 
         public void FacilityUpgradedEvent(Upgradeables.UpgradeableFacility facility, int lvl)
         {
-            if (KCT_GUI.IsPrimarilyDisabled) return;
+            if (SCMSaveSettings.IsPrimarilyDisabled) return;
 
             RP0Debug.Log($"Facility {facility.id} upgraded to lvl {lvl}");
             SpaceCenterManagement.Instance.RecalculateBuildRates();

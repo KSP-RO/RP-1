@@ -1,5 +1,4 @@
-﻿using System;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace RP0
 {
@@ -7,16 +6,14 @@ namespace RP0
     {
         private const int _settingsWidth = 420, _settingsHeight = 100;
         private static Rect _settingsPosition = new Rect((Screen.width - _settingsWidth) / 2, (Screen.height - _settingsHeight) / 2, _settingsWidth, _settingsHeight);
-        private static SCMSaveSettings _workingSaveSettings;
-
-        private static bool _disableAllMsgs, _showSimWatermark, _debug, _overrideLaunchBtn, _autoAlarms, _cleanUpKSCDebris, _useDates, _inPlaceEdit;
-        private static int _newTimewarp;
+        private static readonly KCTSettingsDraft _settingsDraft = new KCTSettingsDraft();
 
         public static void DrawSettingsWindow(int windowID)
         {
-            if (_workingSaveSettings == null)
-                _workingSaveSettings = new SCMSaveSettings(SCMSaveSettings.Instance);
+            if (_settingsDraft.SaveSettings == null)
+                _settingsDraft.LoadSaveSettings();
 
+            SCMSaveSettings workingSaveSettings = _settingsDraft.SaveSettings;
             GUILayout.BeginVertical();
             GUILayout.BeginHorizontal();
 
@@ -25,10 +22,10 @@ namespace RP0
             GUILayout.Label("Save Settings", _yellowText);
             GUILayout.Label("NOTE: Affects this save only", _yellowText);
             GUILayout.BeginVertical(HighLogic.Skin.textArea);
-            _workingSaveSettings.Enabled = GUILayout.Toggle(_workingSaveSettings.Enabled, "Mod Enabled", HighLogic.Skin.button);
-            _workingSaveSettings.BuildTimes = GUILayout.Toggle(_workingSaveSettings.BuildTimes, "Build Times", HighLogic.Skin.button);
-            _workingSaveSettings.TechUnlockTimes = GUILayout.Toggle(_workingSaveSettings.TechUnlockTimes, "Tech Unlock Times", HighLogic.Skin.button);
-            _workingSaveSettings.KSCUpgradeTimes = GUILayout.Toggle(_workingSaveSettings.KSCUpgradeTimes, "KSC Upgrade Times", HighLogic.Skin.button);
+            workingSaveSettings.Enabled = GUILayout.Toggle(workingSaveSettings.Enabled, "Mod Enabled", HighLogic.Skin.button);
+            workingSaveSettings.BuildTimes = GUILayout.Toggle(workingSaveSettings.BuildTimes, "Build Times", HighLogic.Skin.button);
+            workingSaveSettings.TechUnlockTimes = GUILayout.Toggle(workingSaveSettings.TechUnlockTimes, "Tech Unlock Times", HighLogic.Skin.button);
+            workingSaveSettings.KSCUpgradeTimes = GUILayout.Toggle(workingSaveSettings.KSCUpgradeTimes, "KSC Upgrade Times", HighLogic.Skin.button);
             GUILayout.EndVertical();
             GUILayout.EndVertical();
 
@@ -41,24 +38,24 @@ namespace RP0
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("-", GUILayout.ExpandWidth(false)))
             {
-                _newTimewarp = Math.Max(_newTimewarp - 1, 0);
+                _settingsDraft.DecreaseMaxTimeWarp();
             }
             //current warp setting
-            GUILayout.Label(TimeWarp.fetch.warpRates[_newTimewarp] + "x");
+            GUILayout.Label(_settingsDraft.MaxTimeWarpRate + "x");
             if (GUILayout.Button("+", GUILayout.ExpandWidth(false)))
             {
-                _newTimewarp = Math.Min(_newTimewarp + 1, TimeWarp.fetch.warpRates.Length - 1);
+                _settingsDraft.IncreaseMaxTimeWarp();
             }
             GUILayout.EndHorizontal();
 
-            _autoAlarms = GUILayout.Toggle(_autoAlarms, "Auto Alarms", HighLogic.Skin.button);
-            _overrideLaunchBtn = GUILayout.Toggle(_overrideLaunchBtn, "Override Launch Button", HighLogic.Skin.button);
-            _disableAllMsgs = !GUILayout.Toggle(!_disableAllMsgs, "Use Message System", HighLogic.Skin.button);
-            _showSimWatermark = GUILayout.Toggle(_showSimWatermark, "Show sim watermark", HighLogic.Skin.button);
-            _debug = GUILayout.Toggle(_debug, "Debug Logging", HighLogic.Skin.button);
-            _cleanUpKSCDebris = GUILayout.Toggle(_cleanUpKSCDebris, "Autoclean KSC Debris", HighLogic.Skin.button);
-            _useDates = GUILayout.Toggle(_useDates, "Use Dates Not +Days", HighLogic.Skin.button);
-            _inPlaceEdit = GUILayout.Toggle(_inPlaceEdit, "Edit Keeps Buildorder", HighLogic.Skin.button);
+            _settingsDraft.AutoAlarms = GUILayout.Toggle(_settingsDraft.AutoAlarms, "Auto Alarms", HighLogic.Skin.button);
+            _settingsDraft.OverrideLaunchButton = GUILayout.Toggle(_settingsDraft.OverrideLaunchButton, "Override Launch Button", HighLogic.Skin.button);
+            _settingsDraft.DisableAllMessages = !GUILayout.Toggle(!_settingsDraft.DisableAllMessages, "Use Message System", HighLogic.Skin.button);
+            _settingsDraft.ShowSimWatermark = GUILayout.Toggle(_settingsDraft.ShowSimWatermark, "Show sim watermark", HighLogic.Skin.button);
+            _settingsDraft.DebugLogging = GUILayout.Toggle(_settingsDraft.DebugLogging, "Debug Logging", HighLogic.Skin.button);
+            _settingsDraft.CleanUpKSCDebris = GUILayout.Toggle(_settingsDraft.CleanUpKSCDebris, "Autoclean KSC Debris", HighLogic.Skin.button);
+            _settingsDraft.UseDates = GUILayout.Toggle(_settingsDraft.UseDates, "Use Dates Not +Days", HighLogic.Skin.button);
+            _settingsDraft.InPlaceEdit = GUILayout.Toggle(_settingsDraft.InPlaceEdit, "Edit Keeps Buildorder", HighLogic.Skin.button);
             GUILayout.EndVertical();
             GUILayout.EndVertical();
 
@@ -68,25 +65,10 @@ namespace RP0
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("Save", GUILayout.ExpandWidth(false)))
             {
-                SCMSaveSettings.SetActive(_workingSaveSettings);
-                SCMSaveSettings.Instance.Save();
-                _workingSaveSettings = null;
+                _settingsDraft.Apply();
 
-                if (!SCMSaveSettings.Instance.Enabled)
-                    KCTUtilities.DisableModFunctionality();
-                KCTSettings.Instance.MaxTimeWarp = _newTimewarp;
-                KCTSettings.Instance.DisableAllMessages = _disableAllMsgs;
-                KCTSettings.Instance.ShowSimWatermark = _showSimWatermark;
-                KCTSettings.Instance.OverrideLaunchButton = _overrideLaunchBtn;
-                KCTSettings.Instance.AutoAlarms = _autoAlarms;
-                KCTSettings.Instance.CleanUpKSCDebris = _cleanUpKSCDebris;
-                KCTSettings.Instance.UseDates = _useDates;
-                KCTSettings.Instance.InPlaceEdit = _inPlaceEdit;
-                KCTSettings.Instance.DebugLogging = _debug;
-
-                KCTSettings.Instance.Save();
                 GUIStates.ShowSettings = false;
-                if (!IsPrimarilyDisabled && !GUIStates.ShowFirstRun)
+                if (!SCMSaveSettings.IsPrimarilyDisabled && !GUIStates.ShowFirstRun)
                 {
                     ResetBLWindow();
                     GUIStates.ShowBuildList = true;
@@ -97,13 +79,12 @@ namespace RP0
                 SpaceCenterManagement.Instance.RecalculateBuildRates();
 
                 ResetFormulaRateHolders();
-                Harmony.PatchKSCFacilityContextMenu.AreTextsUpdated = false;
             }
             if (GUILayout.Button("Cancel", GUILayout.ExpandWidth(false)))
             {
-                _workingSaveSettings = null;
+                _settingsDraft.Discard();
                 GUIStates.ShowSettings = false;
-                if (!IsPrimarilyDisabled && !GUIStates.ShowFirstRun)
+                if (!SCMSaveSettings.IsPrimarilyDisabled && !GUIStates.ShowFirstRun)
                 {
                     ResetBLWindow();
                     GUIStates.ShowBuildList = true;
@@ -123,16 +104,8 @@ namespace RP0
 
         private static void ShowSettings()
         {
-            _workingSaveSettings = new SCMSaveSettings(SCMSaveSettings.Instance);
-            _newTimewarp = KCTSettings.Instance.MaxTimeWarp;
-            _disableAllMsgs = KCTSettings.Instance.DisableAllMessages;
-            _showSimWatermark = KCTSettings.Instance.ShowSimWatermark;
-            _overrideLaunchBtn = KCTSettings.Instance.OverrideLaunchButton;
-            _autoAlarms = KCTSettings.Instance.AutoAlarms;
-            _cleanUpKSCDebris = KCTSettings.Instance.CleanUpKSCDebris;
-            _useDates = KCTSettings.Instance.UseDates;
-            _inPlaceEdit = KCTSettings.Instance.InPlaceEdit;
-            _debug = KCTSettings.Instance.DebugLogging;
+            _settingsDraft.LoadSaveSettings();
+            _settingsDraft.LoadGeneralSettings();
 
             GUIStates.ShowSettings = !GUIStates.ShowSettings;
         }

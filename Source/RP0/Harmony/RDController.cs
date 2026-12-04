@@ -105,7 +105,7 @@ namespace RP0.Harmony
         {
             if (SpaceCenterManagement.Instance.TechListHas(__instance.node_selected.tech.techID))
             {
-                KCT_GUI.CancelTechNode(SpaceCenterManagement.Instance.TechList.FindIndex(t => t.techID == __instance.node_selected.tech.techID));
+                ResearchQueue.Cancel(SpaceCenterManagement.Instance.TechList.FindIndex(t => t.techID == __instance.node_selected.tech.techID));
                 return false;
             }
 

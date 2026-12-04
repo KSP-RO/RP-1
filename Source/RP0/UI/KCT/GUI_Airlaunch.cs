@@ -184,7 +184,7 @@ namespace RP0
         private static void DrawCarrierGrid(CarrierGridState s, IReadOnlyList<AirlaunchTechLevel> carriers, VesselProject prepVessel)
         {
             List<AirlaunchTechLevel> fitting = s.GetFitting(carriers);
-            // The list changes when a carrier is bought or superseded ones are hidden
+            // Buying a carrier or hiding superseded ones can drop the selected carrier from the list
             if (!fitting.Contains(s.Selected))
                 s.Select(fitting, null);
 
@@ -418,7 +418,7 @@ namespace RP0
                 GUILayout.EndHorizontal();
             }
 
-            // Not inside the loop, which iterates the list being refreshed
+            // RefreshCarrierPurchases rebuilds _airlaunchPurchases, so it can't run inside the loop above
             if (bought)
             {
                 RefreshCarrierPurchases();

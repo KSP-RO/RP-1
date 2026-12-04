@@ -40,7 +40,7 @@ namespace RP0
         public AirlaunchTechLevel Carrier => AirlaunchTechLevel.GetByName(CarrierName);
 
         /// <summary>
-        /// Validates the release parameters against the selected carrier's envelope - mass & size are checked earlier
+        /// Validates the release parameters against the selected carrier's envelope. Mass and size are checked when the carrier is picked.
         /// </summary>
         public bool Validate(out string errorMsg)
         {

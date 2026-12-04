@@ -128,8 +128,7 @@ namespace RP0
         public bool IsUnderResearch => SpaceCenterManagement.Instance.TechListHas(TechRequired);
 
         /// <summary>
-        /// For sims: if researched/being researched
-        /// Real: if unlocked
+        /// Sims: tech researched or being researched. Real launches: tech researched and upgrade purchased.
         /// </summary>
         public bool IsAvailable(bool forSim) => forSim ? IsTechResearched || IsUnderResearch : IsUnlocked;
 
@@ -155,7 +154,7 @@ namespace RP0
             : PartUpgradeManager.Handler.GetUpgrade(UpgradeName)?.entryCost ?? 0d;
 
         /// <summary>
-        /// Buys the carrier's upgrade (and its ECM prerequisites), spending unlock credit first. Same flow as other upgrade purchases outside R&D.
+        /// Buys the carrier's upgrade (and its ECM prerequisites), spending unlock credit first.
         /// </summary>
         public bool Purchase()
         {

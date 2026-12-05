@@ -6,7 +6,8 @@ using static GameParameters;
 
 namespace RP0
 {
-    [KSPScenario((ScenarioCreationOptions)480, new GameScenes[] { GameScenes.SPACECENTER })]
+    // Career and Science games only
+    [KSPScenario(ScenarioCreationOptions.AddToNewCareerGames | ScenarioCreationOptions.AddToExistingCareerGames | ScenarioCreationOptions.AddToNewScienceSandboxGames | ScenarioCreationOptions.AddToExistingScienceSandboxGames | ScenarioCreationOptions.RemoveFromSandboxGames, new GameScenes[] { GameScenes.SPACECENTER })]
     public class FirstStart : ScenarioModule
     {
         private const string StartTechID = "unlockParts";

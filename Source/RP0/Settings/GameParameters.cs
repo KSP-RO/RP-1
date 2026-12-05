@@ -29,10 +29,10 @@ namespace RP0
         [GameParameters.CustomParameterUI("Include craft files", toolTip = "", newGameOnly = true)]
         public bool IncludeCraftFiles = true;
 
-        [GameParameters.CustomParameterUI("Crews require proficiency training", toolTip = "Astronauts must complete lengthy proficiency training prior to their first launch in each cockpit or capsule.")]
+        [GameParameters.CustomParameterUI("Crews require proficiency training", toolTip = "Astronauts must complete lengthy proficiency training prior to their first launch in each cockpit or capsule.", gameMode = GameParameters.GameMode.SANDBOX | GameParameters.GameMode.CAREER)]
         public bool IsTrainingEnabled = true;
 
-        [GameParameters.CustomParameterUI("Crews require mission training", toolTip = "Crews also require shorter mission-specific training prior to each launch.")]
+        [GameParameters.CustomParameterUI("Crews require mission training", toolTip = "Crews also require shorter mission-specific training prior to each launch.", gameMode = GameParameters.GameMode.SANDBOX | GameParameters.GameMode.CAREER)]
         public bool IsMissionTrainingEnabled = true;
 
         [GameParameters.CustomParameterUI("Enable crew retirement", toolTip = "Re-enabling this option can cause some of the older crewmembers to instantly retire.")]

@@ -10059,8 +10059,8 @@
         "module_tags": []
     },
     {
-        "name": "P120E",
-        "title": "P120E",
+        "name": "P160C",
+        "title": "P160C",
         "description": "",
         "mod": "Engine_Config",
         "cost": 0,
@@ -10074,7 +10074,7 @@
         "orphan": false,
         "rp0_conf": false,
         "spacecraft": "",
-        "engine_config": "P120E",
+        "engine_config": "P160C",
         "upgrade": false,
         "entry_cost_mods": "5000, P120C",
         "identical_part_name": "",

@@ -14827,7 +14827,7 @@
         "spacecraft": "",
         "engine_config": "RL10",
         "upgrade": true,
-        "entry_cost_mods": "25000,RL10A-3-9,throttlingTP",
+        "entry_cost_mods": "25000,RL10A-3-3,throttlingTP",
         "identical_part_name": "",
         "module_tags": []
     },

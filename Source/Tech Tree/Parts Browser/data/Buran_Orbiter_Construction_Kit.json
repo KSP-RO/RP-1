@@ -17,7 +17,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "STS",
-        "identical_part_name": "",
+        "identical_part_name": "Buran_BASE_DOCKINGPORT",
         "module_tags": []
     },
     {
@@ -38,7 +38,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "STS",
-        "identical_part_name": "",
+        "identical_part_name": "BURAN_FUSELASE",
         "module_tags": [
             "NoResourceCostMult",
             "Reentry"
@@ -85,7 +85,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "STS",
-        "identical_part_name": "",
+        "identical_part_name": "BURAN_BODY_FLAP",
         "module_tags": [
             "Reentry"
         ]
@@ -108,7 +108,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "STS",
-        "identical_part_name": "",
+        "identical_part_name": "BURAN_WING_R",
         "module_tags": [
             "Reentry"
         ]
@@ -131,7 +131,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "STS",
-        "identical_part_name": "",
+        "identical_part_name": "BURAN_WING_L",
         "module_tags": [
             "Reentry"
         ]
@@ -223,7 +223,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "STS",
-        "identical_part_name": "",
+        "identical_part_name": "Buran_Tail",
         "module_tags": [
             "Reentry"
         ]
@@ -246,7 +246,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "STS,Syntin+O2",
-        "identical_part_name": "",
+        "identical_part_name": "BURAN_CABINE",
         "module_tags": [
             "Cockpit",
             "HumanRated",
@@ -272,7 +272,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "STS,Syntin+O2",
-        "identical_part_name": "",
+        "identical_part_name": "BURAN_ENGINE_MOUT",
         "module_tags": [
             "NoResourceCostMult",
             "Reentry"
@@ -296,7 +296,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "STS",
-        "identical_part_name": "",
+        "identical_part_name": "Buran_BASE_DOCKINGPORT",
         "module_tags": [
             "HumanRated"
         ]

@@ -35,6 +35,16 @@ namespace RP0
         public bool InPlaceEdit;
         [Persistent]
         public bool DebugLogging;
+        [Persistent]
+        public bool LegacyUI;
+        [Persistent]
+        public bool NewUI;
+
+        /// <summary>The windows drawn with IMGUI are shown. On while the settings aren't loaded.</summary>
+        public static bool UseLegacyUI => Instance == null || Instance.LegacyUI;
+
+        /// <summary>The windows drawn with KodeKit are shown, for each window that has one.</summary>
+        public static bool UseNewUI => Instance != null && Instance.NewUI;
 
         public KCTSettings(SingletonHost host) : base(host)
         {
@@ -47,6 +57,8 @@ namespace RP0
             UseDates = true;
             InPlaceEdit = false;
             DebugLogging = false;
+            LegacyUI = true;
+            NewUI = false;
         }
 
         public override void Awake()
@@ -68,6 +80,9 @@ namespace RP0
 
                 KCT_GUI.AssignRandomCrew = RandomizeCrew;
             }
+
+            if (!LegacyUI && !NewUI)
+                LegacyUI = true;
         }
 
         public void Save()

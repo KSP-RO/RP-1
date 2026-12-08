@@ -17,6 +17,11 @@ namespace RP0
         public static KCTWarpController Instance { get; private set; } = null;
         private static GameObject go = null;
 
+        /// <summary>
+        /// Time can be warped to the project's end: outside the editor, while it makes progress.
+        /// </summary>
+        public static bool CanWarpTo(ISpaceCenterProject p) => !HighLogic.LoadedSceneIsEditor && p.GetBuildRate() > 0;
+
         public static void Create(ISpaceCenterProject warpTarget)
         {
             if (go is GameObject)

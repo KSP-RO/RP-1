@@ -228,6 +228,20 @@ namespace RP0
 
         public bool CanMoveLaunchComplexDown(int index) => index != HangarIndex && index < LaunchComplexes.Count - 1;
 
+        public bool CanMoveLaunchComplexUp(LaunchComplex lc) => CanMoveLaunchComplexUp(LaunchComplexes.IndexOf(lc));
+
+        public bool CanMoveLaunchComplexDown(LaunchComplex lc) => CanMoveLaunchComplexDown(LaunchComplexes.IndexOf(lc));
+
+        /// <summary>
+        /// Moves the LC one place up (-1) or down (+1) in the list, when it can move there.
+        /// </summary>
+        public void MoveLaunchComplex(LaunchComplex lc, int by)
+        {
+            int index = LaunchComplexes.IndexOf(lc);
+            if (by < 0 ? CanMoveLaunchComplexUp(index) : CanMoveLaunchComplexDown(index))
+                SwapLaunchComplexes(index, index + (by < 0 ? -1 : 1));
+        }
+
         /// <summary>
         /// Some engineers are unassigned, or assigned to an operational LC that has nothing to do.
         /// </summary>

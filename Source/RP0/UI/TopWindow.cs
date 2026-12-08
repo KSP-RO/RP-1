@@ -69,6 +69,9 @@ namespace RP0
             _shouldResetUISize = true;
         }
 
+        /// <summary>The tab shown, a page without a tab button included.</summary>
+        public static UITab CurrentTab => _currentTab;
+
         private void UpdateSelectedTab()
         {
             GUILayout.BeginVertical();

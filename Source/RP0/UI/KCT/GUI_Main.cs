@@ -33,7 +33,7 @@ namespace RP0
         /// <summary>
         /// Max amount of characters that can be entered for the name of a launch complex, pad or vessel.
         /// </summary>
-        private const int _MaxNameChars = 40;
+        private const int _MaxNameChars = LCActions.MaxNameChars;
 
         public static void SetGUIPositions()
         {
@@ -44,7 +44,7 @@ namespace RP0
 
             if (_validScenes.Contains(HighLogic.LoadedScene) && SpaceCenterManagement.Instance != null)
             {
-                if (GUIStates.ShowSettings)
+                if (GUIStates.ShowSettings && KCTSettings.UseLegacyUI)
                     _settingsPosition = DrawWindowWithTooltipSupport(_settingsPosition, "DrawSettingsWindow", "Settings", DrawSettingsWindow);
                 if (!SCMSaveSettings.Instance.Enabled)
                     return;
@@ -79,7 +79,7 @@ namespace RP0
                     _personnelPosition = DrawWindowWithTooltipSupport(_personnelPosition, "DrawPersonnelWindow", "Staffing", DrawPersonnelWindow);
                 if (GUIStates.ShowBLPlus)
                     _blPlusPosition = DrawWindowWithTooltipSupport(_blPlusPosition, "DrawBLPlusWindow", "Options", DrawBLPlusWindow);
-                if (GUIStates.ShowLCManagement)
+                if (GUIStates.ShowLCManagement && KCTSettings.UseLegacyUI)
                     _manageLCWindowPosition = DrawWindowWithTooltipSupport(_manageLCWindowPosition, "DrawLCManagentWindow", "Launch Complexes", DrawLCManagentWindow);
                 if (GUIStates.ShowDismantlePad)
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawDismantlePadWindow", "Dismantle Pad", DrawDismantlePadOrLCWindow);

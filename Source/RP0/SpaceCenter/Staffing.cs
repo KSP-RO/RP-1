@@ -85,6 +85,19 @@ namespace RP0
         }
 
         /// <summary>
+        /// Assigns or takes off engineers so the LC gets as close to <paramref name="target"/> as the free room and
+        /// the unassigned engineers allow.
+        /// </summary>
+        public static void SetAssigned(LaunchComplex lc, int target)
+        {
+            int delta = target - lc.Engineers;
+            if (delta > 0)
+                Assign(lc, GetAssignAmount(lc, delta));
+            else if (delta < 0)
+                Unassign(lc, GetUnassignAmount(lc, -delta));
+        }
+
+        /// <summary>
         /// LCs can be removed, reordered or taken offline for modification, so this falls back to the active LC
         /// when the index is no longer usable.
         /// </summary>

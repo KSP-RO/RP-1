@@ -155,6 +155,12 @@ namespace RP0
         }
 
         /// <summary>
+        /// The LC can be modified for the vessel in the editor: it is the active LC and of the editor's type.
+        /// </summary>
+        public static bool CanModifyLC(LaunchComplex lc) =>
+            HighLogic.LoadedSceneIsEditor && lc == SpaceCenterManagement.Instance.ActiveSC.ActiveLC && GetLCState() == EditorLCState.RightType;
+
+        /// <summary>
         /// Whether the player can step through the rocket LCs in the editor.
         /// </summary>
         public static bool CanCycleLCs()

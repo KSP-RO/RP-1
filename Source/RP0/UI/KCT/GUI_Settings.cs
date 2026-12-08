@@ -8,10 +8,14 @@ namespace RP0
         private static Rect _settingsPosition = new Rect((Screen.width - _settingsWidth) / 2, (Screen.height - _settingsHeight) / 2, _settingsWidth, _settingsHeight);
         private static readonly KCTSettingsDraft _settingsDraft = new KCTSettingsDraft();
 
+        /// <summary>
+        /// The settings being edited. The settings windows of both UIs edit this one draft.
+        /// </summary>
+        public static KCTSettingsDraft SettingsDraft => _settingsDraft;
+
         public static void DrawSettingsWindow(int windowID)
         {
-            if (_settingsDraft.SaveSettings == null)
-                _settingsDraft.LoadSaveSettings();
+            _settingsDraft.EnsureSaveSettings();
 
             SCMSaveSettings workingSaveSettings = _settingsDraft.SaveSettings;
             GUILayout.BeginVertical();
@@ -56,6 +60,8 @@ namespace RP0
             _settingsDraft.CleanUpKSCDebris = GUILayout.Toggle(_settingsDraft.CleanUpKSCDebris, "Autoclean KSC Debris", HighLogic.Skin.button);
             _settingsDraft.UseDates = GUILayout.Toggle(_settingsDraft.UseDates, "Use Dates Not +Days", HighLogic.Skin.button);
             _settingsDraft.InPlaceEdit = GUILayout.Toggle(_settingsDraft.InPlaceEdit, "Edit Keeps Buildorder", HighLogic.Skin.button);
+            _settingsDraft.LegacyUI = GUILayout.Toggle(_settingsDraft.LegacyUI, new GUIContent("Legacy UI", "Show the windows of the old UI"), HighLogic.Skin.button);
+            _settingsDraft.NewUI = GUILayout.Toggle(_settingsDraft.NewUI, new GUIContent("New UI (preview)", "Show the windows of the new UI, for those that have one. With both UIs on, both windows show side by side."), HighLogic.Skin.button);
             GUILayout.EndVertical();
             GUILayout.EndVertical();
 
@@ -64,35 +70,9 @@ namespace RP0
             GUILayout.BeginHorizontal();
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("Save", GUILayout.ExpandWidth(false)))
-            {
-                _settingsDraft.Apply();
-
-                GUIStates.ShowSettings = false;
-                if (!SCMSaveSettings.IsPrimarilyDisabled && !GUIStates.ShowFirstRun)
-                {
-                    ResetBLWindow();
-                    GUIStates.ShowBuildList = true;
-                    RefreshToolbarState();
-                }
-                if (!SCMSaveSettings.Instance.Enabled) InputLockManager.RemoveControlLock(SpaceCenterManagement.SCMKSCLock);
-
-                SpaceCenterManagement.Instance.RecalculateBuildRates();
-
-                ResetFormulaRateHolders();
-            }
+                SaveSettings();
             if (GUILayout.Button("Cancel", GUILayout.ExpandWidth(false)))
-            {
-                _settingsDraft.Discard();
-                GUIStates.ShowSettings = false;
-                if (!SCMSaveSettings.IsPrimarilyDisabled && !GUIStates.ShowFirstRun)
-                {
-                    ResetBLWindow();
-                    GUIStates.ShowBuildList = true;
-                    RefreshToolbarState();
-                }
-
-                SpaceCenterManagement.Instance.RecalculateBuildRates();
-            }
+                CancelSettings();
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
 
@@ -100,6 +80,44 @@ namespace RP0
 
             if (!Input.GetMouseButtonDown(1) && !Input.GetMouseButtonDown(2))
                 GUI.DragWindow();
+        }
+
+        /// <summary>
+        /// Applies the draft, closes the settings and shows the build list again.
+        /// </summary>
+        public static void SaveSettings()
+        {
+            _settingsDraft.Apply();
+
+            GUIStates.ShowSettings = false;
+            if (!SCMSaveSettings.IsPrimarilyDisabled && !GUIStates.ShowFirstRun)
+            {
+                ResetBLWindow();
+                GUIStates.ShowBuildList = true;
+                RefreshToolbarState();
+            }
+            if (!SCMSaveSettings.Instance.Enabled) InputLockManager.RemoveControlLock(SpaceCenterManagement.SCMKSCLock);
+
+            SpaceCenterManagement.Instance.RecalculateBuildRates();
+
+            ResetFormulaRateHolders();
+        }
+
+        /// <summary>
+        /// Discards the draft, closes the settings and shows the build list again.
+        /// </summary>
+        public static void CancelSettings()
+        {
+            _settingsDraft.Discard();
+            GUIStates.ShowSettings = false;
+            if (!SCMSaveSettings.IsPrimarilyDisabled && !GUIStates.ShowFirstRun)
+            {
+                ResetBLWindow();
+                GUIStates.ShowBuildList = true;
+                RefreshToolbarState();
+            }
+
+            SpaceCenterManagement.Instance.RecalculateBuildRates();
         }
 
         private static void ShowSettings()

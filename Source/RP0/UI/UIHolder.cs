@@ -14,6 +14,9 @@ namespace RP0
 
         public static UIHolder Instance { get; protected set; }
 
+        /// <summary>The RP-1 window is shown.</summary>
+        public bool IsShowing => _isGuiEnabled;
+
         protected void Awake()
         {
             if (Instance != null)
@@ -50,8 +53,17 @@ namespace RP0
 
         protected void OnGUI()
         {
-            if (_isGuiEnabled && !Milestones.NewspaperUI.IsOpen)
+            if (_isGuiEnabled && !Milestones.NewspaperUI.IsOpen && KCTSettings.UseLegacyUI)
                 _tw.OnGUI();
+        }
+
+        /// <summary>Hides the window as the toolbar button does, and turns the button off.</summary>
+        public void Close()
+        {
+            if (_button != null)
+                _button.SetFalse();
+            else
+                HideWindow();
         }
 
         public void HideIfShowing()

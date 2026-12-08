@@ -17,25 +17,44 @@
         /// </summary>
         public ReconRolloutProject Rollout { get; }
 
+        /// <summary>
+        /// The options are available. They aren't for a stored vessel that is only being recovered, or whose launch
+        /// complex is being built or modified.
+        /// </summary>
+        public bool HasOptions { get; }
+
         private readonly bool _isRollingOut;
         private readonly bool _isRollingBack;
 
+        private static bool InEditor => HighLogic.LoadedSceneIsEditor;
+
         /// <summary>
         /// Only planes choose their launch site. Rockets use whatever location is set for their pad.
+        /// Not in the editor: listing the launch sites switches the editor's facility.
         /// </summary>
-        public bool CanSelectLaunchSite => Vessel.Type == ProjectType.SPH && !HasLCOperation;
+        public bool CanSelectLaunchSite => HasOptions && Vessel.Type == ProjectType.SPH && !HasLCOperation && !InEditor;
 
-        public bool CanScrap => !HasLCOperation;
+        public bool CanScrap => HasOptions && !HasLCOperation;
 
-        public bool CanEdit => !HasLCOperation;
+        /// <summary>
+        /// Not in the editor: editing a vessel loads it into an editor.
+        /// </summary>
+        public bool CanEdit => HasOptions && !HasLCOperation && !InEditor;
 
-        public bool CanWarpTo => !Vessel.IsFinished && Vessel.BuildRate > 0;
+        public bool CanRename => HasOptions;
 
-        public bool CanMoveToTop => !_isRollingOut && !_isRollingBack && !Vessel.IsFinished;
+        public bool CanDuplicate => HasOptions;
+
+        public bool CanAddToPlans => HasOptions;
+
+        public bool CanWarpTo => HasOptions && !Vessel.IsFinished && Vessel.BuildRate > 0 && !InEditor;
+
+        public bool CanMoveToTop => HasOptions && !_isRollingOut && !_isRollingBack && !Vessel.IsFinished;
 
         public VesselOptionsStatus(VesselProject b)
         {
             Vessel = b;
+            HasOptions = !b.IsFinished || new WarehouseVesselStatus(b).HasOptions;
             string launchSite = b.launchSite;
 
             if (launchSite == "LaunchPad")

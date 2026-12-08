@@ -302,25 +302,33 @@ namespace RP0
                     $"Modify the {(activeLC.LCType == LaunchComplexType.Pad ? "launch complex" : "hangar")} to support the current vessel, keeping existing support where possible.{(canModify ? string.Empty : modifyFailTooltip)}"),
                     canModify ? GUI.skin.button : _yellowButton))
                 {
-                    if (!EditorIntegration.UpdateVesselForLC())
-                    {
-                        ShowBuildVesselFirstDialog();
-                    }
-                    else
-                    {
-                        SetFieldsFromVesselKeepOld(SpaceCenterManagement.Instance.EditorVessel, activeLC);
-
-                        _wasShowBuildList = GUIStates.ShowBuildList;
-                        GUIStates.ShowModifyLC = true;
-                        GUIStates.ShowBuildList = false;
-                        GUIStates.ShowBLPlus = false;
-                        GUIStates.ShowNewLC = false;
-                        GUIStates.ShowLCResources = false;
-                        _centralWindowPosition.width = 300;
-                    }
+                    OpenModifyLC();
                 }
             }
             GUILayout.EndHorizontal();
+        }
+
+        /// <summary>
+        /// Opens the Modify Launch Complex window for the active LC, sized for the vessel in the editor.
+        /// Asks for a vessel first when the editor has none.
+        /// </summary>
+        public static void OpenModifyLC()
+        {
+            if (!EditorIntegration.UpdateVesselForLC())
+            {
+                ShowBuildVesselFirstDialog();
+                return;
+            }
+
+            SetFieldsFromVesselKeepOld(SpaceCenterManagement.Instance.EditorVessel, SpaceCenterManagement.Instance.ActiveSC.ActiveLC);
+
+            _wasShowBuildList = GUIStates.ShowBuildList;
+            GUIStates.ShowModifyLC = true;
+            GUIStates.ShowBuildList = false;
+            GUIStates.ShowBLPlus = false;
+            GUIStates.ShowNewLC = false;
+            GUIStates.ShowLCResources = false;
+            _centralWindowPosition.width = 300;
         }
 
         private static void RenderEditMode()

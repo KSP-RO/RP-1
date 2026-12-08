@@ -15,8 +15,7 @@ namespace RP0
         private readonly ProgramFundingReport _programs = new ProgramFundingReport();
         private readonly AstronautUpkeepReport _astronauts = new AstronautUpkeepReport();
 
-        private string warpToFundsString;
-        private bool includeCredit;
+        private readonly WarpToFundsDialog _warpToFunds = new WarpToFundsDialog();
 
         private static MaintenancePeriod SelectedPeriod => MaintenanceHandler.Instance.guiSelectedPeriod;
 
@@ -117,110 +116,7 @@ namespace RP0
             if (HighLogic.LoadedScene == GameScenes.SPACECENTER &&
                 GUILayout.Button(new GUIContent("Warp to Fund Target", "Warps to the fund target you specify in the resulting dialog"), HighLogic.Skin.button))
             {
-                ShowWarpToFundsDlg();
-            }
-        }
-
-        private void ShowWarpToFundsDlg()
-        {
-            InputLockManager.SetControlLock(ControlTypes.KSC_ALL, "warptofunds");
-            UIHolder.Instance.HideWindow();
-            if (!SpaceCenterManagement.Instance.CanSetFundTarget)
-            {
-                string msg = "This functionality cannot be used while there's automatic staff hiring in progress.";
-                PopupDialog dlg = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new MultiOptionDialog("warpToFunds", msg, "Warp To Funds", HighLogic.UISkin,
-                        new DialogGUIButton("Understood", CloseWarpToFundsDlg)
-                    ), false, HighLogic.UISkin);
-                dlg.OnDismiss = CloseWarpToFundsDlg;
-            }
-            else
-            {
-                PopupDialog dlg = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new MultiOptionDialog("warpToFunds", $"Current Funds: {Funding.Instance?.Funds ?? 0d:N0}\nCurrent Funds + Unlock Credit: {FundTargetProject.GetCurrentFunds(true):N0}\nEnter Target:", "Warp To Funds", HighLogic.UISkin,
-                        new DialogGUITextInput(warpToFundsString, false, 64, (string n) =>
-                        {
-                            warpToFundsString = n;
-                            return warpToFundsString;
-                        }, 24f),
-                        new DialogGUIToggle(includeCredit, "Include Unlock Credit", (bool val) => { includeCredit = val; }),
-                        new DialogGUIButton("Estimate Time", ShowConfirmWarpDialog),
-                        new DialogGUIButton("Cancel", CloseWarpToFundsDlg)
-                    ), false, HighLogic.UISkin);
-                dlg.OnDismiss = CloseWarpToFundsDlg;
-            }
-        }
-
-        private void CloseWarpToFundsDlg()
-        {
-            UIHolder.Instance.ShowWindow();
-            InputLockManager.RemoveControlLock("warptofunds");
-        }
-
-        private void CancelWarpToFunds()
-        {
-            SpaceCenterManagement.Instance.fundTarget.Clear();
-            CloseWarpToFundsDlg();
-        }
-
-        private void ShowConfirmWarpDialog()
-        {
-            if (!double.TryParse(warpToFundsString, out double fundTarget))
-            {
-                PopupDialog dlg = PopupDialog.SpawnPopupDialog(new MultiOptionDialog("warpToFundsConfirmFail",
-                    "Failed to parse funds!",
-                    "Error",
-                    HighLogic.UISkin,
-                    300,
-                    new DialogGUIButton("Understood", CloseWarpToFundsDlg)), false, HighLogic.UISkin);
-                dlg.OnDismiss = CloseWarpToFundsDlg;
-                return;
-            }
-
-            switch (FundTargetProject.Plan(fundTarget, includeCredit, out FundTargetProject target, out double time))
-            {
-                case FundTargetProject.PlanResult.AlreadyReached:
-                    {
-                        PopupDialog dlg = PopupDialog.SpawnPopupDialog(new MultiOptionDialog("warpToFundsConfirmAtFunds",
-                            "Already at this funding!",
-                            "No Warp Needed",
-                            HighLogic.UISkin,
-                            300,
-                            new DialogGUIButton("Understood", CancelWarpToFunds)), false, HighLogic.UISkin);
-                        dlg.OnDismiss = CancelWarpToFunds;
-                        break;
-                    }
-                case FundTargetProject.PlanResult.NoTimeFound:
-                    {
-                        PopupDialog dlg = PopupDialog.SpawnPopupDialog(new MultiOptionDialog("warpToFundsConfirmFail",
-                            $"Failed to find a time to warp to, with a limit of {RP0DTUtils.PrintDateDeltaCompact(FundTargetProject.MaxTime, false, false)}",
-                            "Error",
-                            HighLogic.UISkin,
-                            300,
-                            new DialogGUIButton("Understood", CancelWarpToFunds)), false, HighLogic.UISkin);
-                        dlg.OnDismiss = CancelWarpToFunds;
-                        break;
-                    }
-                default:
-                    {
-                        var options = new DialogGUIBase[] {
-                            new DialogGUIButton("Yes, Warp", () =>
-                            {
-                                SpaceCenterManagement.Instance.WarpToFundTarget(target);
-                                CloseWarpToFundsDlg();
-                            }),
-                            new DialogGUIButton("Add Warp Target", () =>
-                            {
-                                SpaceCenterManagement.Instance.SetFundTarget(target);
-                                CloseWarpToFundsDlg();
-                            }),
-                            new DialogGUIButton("Cancel", CancelWarpToFunds)
-                        };
-                        var dialog = new MultiOptionDialog("warpToFundsConfirm", $"Warp? Estimated to take {RP0DTUtils.PrintDateDelta(time, false, false)} and finish on {RP0DTUtils.PrintDate(Planetarium.GetUniversalTime() + time, false)}", "Confirm Warp", HighLogic.UISkin, 300, options);
-                        PopupDialog dlg = PopupDialog.SpawnPopupDialog(dialog, false, HighLogic.UISkin);
-                        dlg.OnDismiss = CancelWarpToFunds;
-                        break;
-                    }
+                _warpToFunds.Show(UIHolder.Instance.HideWindow, UIHolder.Instance.ShowWindow);
             }
         }
 

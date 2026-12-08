@@ -104,11 +104,10 @@ namespace RP0
                 site.KSC = ksc;
                 foreach (LaunchComplex lc in ksc.LaunchComplexes)
                 {
-                    double cost = mh.LCUpkeep(lc) * days;
-                    if (!lc.IsOperational && cost == 0d)
+                    if (!lc.IsOperational && mh.LCUpkeep(lc) == 0d)
                         continue;
 
-                    cost = CurrencyUtils.Funds(TransactionReasonsRP0.StructureRepairLC, -cost);
+                    double cost = mh.LCUpkeepFunds(lc, days);
                     site.LaunchComplexes.Add(new LCUpkeepRow { LC = lc, Status = GetStatus(ksc, lc), Cost = cost });
                     site.Total += cost;
                 }

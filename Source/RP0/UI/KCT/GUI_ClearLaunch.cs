@@ -7,7 +7,7 @@ namespace RP0
         // Launch site that was found occupied when the clear launch window was opened.
         private static string _launchSiteToClear;
 
-        private static void ShowClearLaunchWindow(string occupiedSite)
+        public static void ShowClearLaunchWindow(string occupiedSite)
         {
             _launchSiteToClear = occupiedSite;
             GUIStates.ShowBuildList = false;

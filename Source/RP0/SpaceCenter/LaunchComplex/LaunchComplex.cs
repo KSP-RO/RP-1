@@ -120,6 +120,17 @@ namespace RP0
         public static string SupportedSizeAsPrettyTextCalc(Vector3 size) => size.y == float.MaxValue ? "unlimited" : $"{size.z:N0}x{size.x:N0}x{size.y:N0}m";
         public string SupportedSizeAsPrettyText => SupportedSizeAsPrettyTextCalc(SizeMax);
 
+        /// <summary>
+        /// The size limits a diagram of the LC draws, across (x) and up (y): the width and height for a pad, the span and length (seen
+        /// from above) for the hangar. A limit of float.MaxValue is none.
+        /// </summary>
+        public Vector2 DiagramLimits => DiagramAxes(SizeMax);
+
+        /// <summary>A vessel's size on the axes of <see cref="DiagramLimits"/>.</summary>
+        public Vector2 DiagramSize(VesselProject vp) => DiagramAxes(vp.GetShipSize());
+
+        private Vector2 DiagramAxes(Vector3 size) => LCType == LaunchComplexType.Hangar ? new Vector2(size.x, size.z) : new Vector2(size.x, size.y);
+
         private LCSpaceCenter _ksc = null;
 
         public LCSpaceCenter KSC => _ksc;

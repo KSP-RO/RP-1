@@ -694,20 +694,26 @@ namespace RP0
             GUILayout.EndHorizontal();
         }
 
+        /// <summary>
+        /// Opens the New Launch Complex window, and closes the Launch Complexes window.
+        /// </summary>
+        public static void OpenNewLC()
+        {
+            if (HighLogic.LoadedSceneIsEditor)
+                SpaceCenterManagement.Instance.EditorRecalculation();
+            GUIStates.ShowNewLC = true;
+            GUIStates.ShowModifyLC = false;
+            GUIStates.ShowLCManagement = false;
+            _centralWindowPosition.width = 300;
+            _centralWindowPosition.height = 1;
+            _newLCData.Name = $"Launch Complex {SpaceCenterManagement.Instance.ActiveSC.LaunchComplexes.Count}";
+        }
+
         private static void RenderLCManagementRow()
         {
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(new GUIContent("New LC", "Design and build a new Launch Complex"), GUILayout.ExpandWidth(false)))
-            {
-                if (HighLogic.LoadedSceneIsEditor)
-                    SpaceCenterManagement.Instance.EditorRecalculation();
-                GUIStates.ShowNewLC = true;
-                GUIStates.ShowModifyLC = false;
-                GUIStates.ShowLCManagement = false;
-                _centralWindowPosition.width = 300;
-                _centralWindowPosition.height = 1;
-                _newLCData.Name = $"Launch Complex {SpaceCenterManagement.Instance.ActiveSC.LaunchComplexes.Count}";
-            }
+                OpenNewLC();
             LCSpaceCenter ksc = SpaceCenterManagement.Instance.ActiveSC;
             if (ksc.LaunchComplexes.Count > 1 &&
                 GUILayout.Button(new GUIContent("Manage LCs", "View, reorder, and manage all Launch Complexes"), GUILayout.ExpandWidth(false)))
@@ -1068,7 +1074,10 @@ namespace RP0
             }
         }
 
-        private static void ShowCrewAssignment()
+        /// <summary>
+        /// Opens the crew assignment of the vessel being launched, and closes the Space Center Management window.
+        /// </summary>
+        public static void ShowCrewAssignment()
         {
             GUIStates.ShowBuildList = false;
             SpaceCenterManagement.ToolbarControl?.SetFalse();
@@ -1109,6 +1118,15 @@ namespace RP0
             });
         }
 
+        /// <summary>
+        /// Opens the Airlaunch window for the vessel being launched, and closes the Space Center Management window.
+        /// </summary>
+        public static void ShowAirlaunchWindow()
+        {
+            GUIStates.ShowBuildList = false;
+            GUIStates.ShowAirlaunch = true;
+        }
+
         private static void ProcessPlaneLaunch(WarehouseVesselStatus status)
         {
             switch (status.CheckRunwayLaunch(out List<string> facilityChecks))
@@ -1128,8 +1146,7 @@ namespace RP0
                 switch (status.LaunchFromRunway())
                 {
                     case LaunchResult.Airlaunch:
-                        GUIStates.ShowBuildList = false;
-                        GUIStates.ShowAirlaunch = true;
+                        ShowAirlaunchWindow();
                         break;
                     case LaunchResult.NeedsCrew:
                         ShowCrewAssignment();

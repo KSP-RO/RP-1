@@ -33,6 +33,38 @@ namespace RP0
             LastPad,
         }
 
+        /// <summary>
+        /// Max amount of characters in the name of a launch complex, pad or vessel.
+        /// </summary>
+        public const int MaxNameChars = 40;
+
+        /// <summary>
+        /// A name for a launch complex or vessel: not blank, at most <see cref="MaxNameChars"/> long.
+        /// </summary>
+        public static bool IsValidName(string name) => !string.IsNullOrWhiteSpace(name) && name.Length <= MaxNameChars;
+
+        /// <summary>
+        /// A pad's new name: a valid name, and either its current one or one no other pad of the LC has.
+        /// </summary>
+        public static bool IsValidPadRename(LaunchComplex lc, LCLaunchPad pad, string name) =>
+            IsValidName(name) && (name == pad.name || ValidateNewPadName(lc, name) == PadNameResult.Valid);
+
+        /// <summary>
+        /// A new pad's name: a valid name that no pad of the LC has.
+        /// </summary>
+        public static bool IsValidNewPadName(LaunchComplex lc, string name) =>
+            IsValidName(name) && ValidateNewPadName(lc, name) == PadNameResult.Valid;
+
+        /// <summary>
+        /// Pads are built and the LC dismantled at a pad LC, outside the editor.
+        /// </summary>
+        public static bool CanManagePads(LaunchComplex lc) => lc.LCType == LaunchComplexType.Pad && !HighLogic.LoadedSceneIsEditor;
+
+        /// <summary>
+        /// A pad's launch site is chosen outside the editor: listing the launch sites switches the editor's facility.
+        /// </summary>
+        public static bool CanPickPadSite => !HighLogic.LoadedSceneIsEditor;
+
         public static NewPadQuote GetNewPadQuote(LaunchComplex lc)
         {
             var quote = new NewPadQuote();
@@ -180,13 +212,18 @@ namespace RP0
         /// Dismantles the LC's active pad.
         /// </summary>
         /// <param name="failReason">With PadNotDismantled, why the pad failed</param>
-        public static DismantleResult DismantlePad(LaunchComplex lc, out string failReason)
+        public static DismantleResult DismantlePad(LaunchComplex lc, out string failReason) => DismantlePad(lc, lc.ActiveLPInstance, out failReason);
+
+        /// <summary>
+        /// Dismantles one of the LC's pads.
+        /// </summary>
+        /// <param name="failReason">With PadNotDismantled, why the pad failed</param>
+        public static DismantleResult DismantlePad(LaunchComplex lc, LCLaunchPad lpToDel, out string failReason)
         {
             failReason = null;
             if (lc.LaunchPadCount < 2)
                 return DismantleResult.LastPad;
 
-            LCLaunchPad lpToDel = lc.ActiveLPInstance;
             if (!lpToDel.Delete(out failReason))
                 return DismantleResult.PadNotDismantled;
 

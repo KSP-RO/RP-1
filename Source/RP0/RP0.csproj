@@ -63,6 +63,30 @@
     <Compile Include="SpaceCenter\Projects\CrewRnRProject.cs" />
     <Compile Include="SpaceCenter\Projects\HireStaffProject.cs" />
     <Compile Include="SpaceCenter\Projects\VesselRepairProject.cs" />
+    <!-- Copies of MechJeb2.UI/KodeKit and MechJeb2.UI/KodeUI from MechJeb2 dev at f1375478, plus the dashboard widgets of MechJeb2 branch ui/kodekit-lcm-widgets. Don't edit them here; see KodeKit/USING.md. -->
+    <Compile Include="KodeKit\**\*.cs" />
+    <Compile Include="KodeUI\**\*.cs" />
+    <Compile Include="UI\KodeKitHost.cs" />
+    <Compile Include="UI\Kode\AstronautsPanel.cs" />
+    <Compile Include="UI\Kode\AvionicsPanel.cs" />
+    <Compile Include="UI\Kode\BudgetPanel.cs" />
+    <Compile Include="UI\Kode\CareerLogPanel.cs" />
+    <Compile Include="UI\Kode\CostBreakdownPanel.cs" />
+    <Compile Include="UI\Kode\CrewList.cs" />
+    <Compile Include="UI\Kode\EditorHelpers.cs" />
+    <Compile Include="UI\Kode\GameSettingsPanel.cs" />
+    <Compile Include="UI\Kode\RP1Panel.cs" />
+    <Compile Include="UI\Kode\RP1WindowView.cs" />
+    <Compile Include="UI\Kode\ToolingPanel.cs" />
+    <Compile Include="UI\Kode\TrainingPanel.cs" />
+    <Compile Include="Crew\CrewRosterReport.cs" />
+    <Compile Include="Avionics\EditorAvionicsReport.cs" />
+    <Compile Include="UI\Kode\KodeUIHost.cs" />
+    <Compile Include="UI\Kode\LaunchComplexView.cs" />
+    <Compile Include="SpaceCenter\LaunchComplexReport.cs" />
+    <Compile Include="UI\Kode\RP1View.cs" />
+    <Compile Include="UI\Kode\SettingsView.cs" />
+    <Compile Include="UI\WarpToFundsDialog.cs" />
     <Compile Include="UI\CostBreakdownGUI.cs" />
     <Compile Include="UI\ProceduralAvionicsWindow.cs" />
     <Compile Include="CareerLog\CareerEvent.cs" />
@@ -414,6 +438,10 @@
       <HintPath>$(ReferencePath)/UnityEngine.InputLegacyModule.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="$(KSPRoot)/KSP_x64_Data/Managed/UnityEngine.Physics2DModule.dll">
+      <HintPath>$(ReferencePath)/UnityEngine.Physics2DModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="$(KSPRoot)/KSP_x64_Data/Managed/UnityEngine.PhysicsModule.dll">
       <HintPath>$(ReferencePath)/UnityEngine.PhysicsModule.dll</HintPath>
       <Private>False</Private>
@@ -455,6 +483,8 @@
   <ItemGroup>
     <Publicize Include="Assembly-CSharp" />
     <DoNotPublicize Include="Assembly-CSharp:BaseField`1.OnValueModified" />
+    <!-- KodeUI overrides these protected members -->
+    <DoNotPublicize Include="Assembly-CSharp:TMPro.TMP_Dropdown.CreateDropdownList" />
   </ItemGroup>
   <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

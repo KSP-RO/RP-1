@@ -27,6 +27,14 @@ namespace RP0
     /// </summary>
     public enum PadLaunchState { Ready, NoPad, RepairsRequired, Reconditioning }
 
+    public static class PadLaunchStateExtensions
+    {
+        /// <summary>
+        /// The launch can be tried: the pad is ready, or reconditioning, which the launch check reports with its time left.
+        /// </summary>
+        public static bool CanTryLaunch(this PadLaunchState s) => s == PadLaunchState.Ready || s == PadLaunchState.Reconditioning;
+    }
+
     public enum RolloutResult
     {
         Started,
@@ -145,6 +153,64 @@ namespace RP0
         public bool CanLaunchFromRunway => AirlaunchPrep == null || AirlaunchPrep.IsComplete();
 
         public bool CanPrepareAirlaunch => AirlaunchPrep == null && AirlaunchTechLevel.AnyTechResearched();
+
+        private static bool InEditor => HighLogic.LoadedSceneIsEditor;
+        private static bool InTrackingStation => HighLogic.LoadedScene == GameScenes.TRACKSTATION;
+
+        /// <summary>
+        /// The vessel's LC is operational and the vessel isn't being recovered: its row can offer an action.
+        /// </summary>
+        private bool CanAct => LC.IsOperational && Recovery == null;
+
+        /// <summary>
+        /// The row offers a rollout: a pad LC, the vessel in storage with a pad better than non-operational, outside the editor.
+        /// </summary>
+        public bool OffersRollout => CanAct && IsPad && ShowsRollout && !InEditor;
+
+        /// <summary>
+        /// A rollout would start: a pad is free and the vessel fits the LC. Otherwise <see cref="StartRollout"/> tells why not.
+        /// </summary>
+        public bool RolloutReady => PadState == LaunchPadState.Free && MeetsFacilityRequirements;
+
+        /// <summary>
+        /// The rollout runs and can be turned into a rollback.
+        /// </summary>
+        public bool OffersRolloutReversal => CanAct && IsPad && !InEditor && Rollback == null && Rollout != null && !Rollout.IsComplete();
+
+        /// <summary>
+        /// The rollback runs and can be turned back into a rollout.
+        /// </summary>
+        public bool OffersRollbackReversal => CanAct && IsPad && !InEditor && Rollback != null && !Rollback.IsComplete() && CanReverseRollback;
+
+        /// <summary>
+        /// The vessel is at its pad and the scene can launch it.
+        /// </summary>
+        public bool OffersPadLaunch => CanAct && IsPad && State == WarehouseVesselState.AtPad && !InEditor && !InTrackingStation;
+
+        /// <summary>
+        /// The vessel is at its pad and can be rolled back.
+        /// </summary>
+        public bool OffersRollbackFromPad => CanAct && IsPad && State == WarehouseVesselState.AtPad && !InEditor;
+
+        /// <summary>
+        /// The row offers the airlaunch prep: a hangar vessel without an LC operation, once a carrier tech is researched.
+        /// </summary>
+        public bool OffersAirlaunchPrep => CanAct && !IsPad && CanPrepareAirlaunch;
+
+        /// <summary>
+        /// The airlaunch prep window has a carrier for the vessel: a purchased one that can lift it, or one for sale.
+        /// </summary>
+        public bool CanOpenAirlaunchPrep => CheapestCarrier != null || CanBuyFittingCarrier;
+
+        /// <summary>
+        /// The vessel is being mounted, unmounted or is mounted: the prep can be turned around.
+        /// </summary>
+        public bool OffersAirlaunchPrepReversal => CanAct && !IsPad && AirlaunchPrep != null;
+
+        /// <summary>
+        /// The hangar vessel can launch from the runway in this scene.
+        /// </summary>
+        public bool OffersRunwayLaunch => CanAct && !IsPad && CanLaunchFromRunway && !InEditor && !InTrackingStation;
 
         private List<string> _failedFacilityChecks;
         private bool _meetsFacilityRequirements;

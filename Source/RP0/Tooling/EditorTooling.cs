@@ -17,6 +17,19 @@ namespace RP0
         }
 
         /// <summary>
+        /// What tooling every untooled part of the vessel costs: the cost line ("nothing" when free), the unlock credit it
+        /// spends, and whether the player can afford it.
+        /// </summary>
+        public static void QuoteToolAll(out string costLine, out double credit, out bool canAfford)
+        {
+            GetUntooledPartsAndCost(out _, out float toolingCost);
+            var cmq = UnlockCreditHandler.Instance.GetPrePostCostAndAffordability(toolingCost, TransactionReasonsRP0.ToolingPurchase, out _, out _, out credit, out canAfford);
+            costLine = cmq.GetCostLineOverride(true, false, true, true);
+            if (string.IsNullOrEmpty(costLine))
+                costLine = "nothing";
+        }
+
+        /// <summary>
         /// Buys the toolings of every untooled part of the vessel. Does nothing if the player can't afford them all.
         /// </summary>
         /// <returns>Whether the toolings were bought</returns>

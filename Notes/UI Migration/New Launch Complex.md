@@ -34,14 +34,14 @@ calls `Update(existingLC, limitsParsed)`, which:
 
 Modify:
 
-- [ ] LC name.
-- [ ] Current tonnage limits ("min-maxt" or "unlimited"), size limits ("LxWxHm"), Human Rated Yes/No.
-- [ ] Max Engineers of the LC.
-- [ ] Yearly Upkeep, tooltip "Daily: √N" (`LCDesign.GetDailyUpkeep`). Pads still being built don't count.
+- [x] LC name.
+- [x] Current tonnage limits ("min-maxt" or "unlimited"), size limits ("LxWxHm"), Human Rated Yes/No.
+- [x] Max Engineers of the LC.
+- [x] Yearly Upkeep, tooltip "Daily: √N" (`LCDesign.GetDailyUpkeep`). Pads still being built don't count.
 
 New:
 
-- [ ] Name text field, max 40 characters (`_MaxNameChars`).
+- [x] Name text field, max 40 characters (`_MaxNameChars`).
 
 Then the label "New Limits" (modify) or "Launch Complex Limits:" (new).
 
@@ -50,28 +50,28 @@ Then the label "New Limits" (modify) or "Launch Complex Limits:" (new).
 Text fields strip `,`, `.` and `-` as typed. Character limits: tonnage 6, sizes 4 (`LCDesign.MaxTonnageChars`,
 `MaxSizeChars`). They keep costs, and with them construction times, small enough for the date formatting.
 
-- [ ] Maximum tonnage field. Not for the hangar.
-- [ ] Minimum tonnage (`MinTonnage`), yellow in the editor when the vessel is lighter
+- [x] Maximum tonnage field. Not for the hangar.
+- [x] Minimum tonnage (`MinTonnage`), yellow in the editor when the vessel is lighter
       (`IsEditorVesselBelowMinTonnage`). Not for the hangar.
-- [ ] "Upgrade Limit for max tng" (`LCData.MaxPossibleMass`) and "Downgrade Limit for max tng" (`MinPossibleMass`).
+- [x] "Upgrade Limit for max tng" (`LCData.MaxPossibleMass`) and "Downgrade Limit for max tng" (`MinPossibleMass`).
       On a modify each turns yellow when the tonnage is past it (`IsAboveUpgradeLimit`, `IsBelowDowngradeLimit`).
       Not for the hangar.
-- [ ] Length, Width, Height fields with "m".
-- [ ] Parsing: the tonnage is parsed as it is typed; the sizes are parsed from the previous frame's text. A failed
+- [x] Length, Width, Height fields with "m".
+- [x] Parsing: the tonnage is parsed as it is typed; the sizes are parsed from the previous frame's text. A failed
       parse sets that stat to 0 and skips the ones after it. Costs are 0 until all four parse.
-- [ ] "Show/Hide Resources" toggles the Resources window.
-- [ ] "Human-Rated" toggle, for a new LC or a pad LC. The hangar is always human-rated.
+- [x] "Show/Hide Resources" toggles the Resources window.
+- [x] "Human-Rated" toggle, for a new LC or a pad LC. The hangar is always human-rated.
 
 ## Costs
 
 Shown only when `TotalCost` is above 0.
 
-- [ ] Max Engineers of the design (`MaxEngineers`).
-- [ ] "Build Cost:" or "Modify Cost:" with tooltip "Daily: √N" (`BuildCost`, `BuildCostPerDay`).
-- [ ] "Extra Pad Cost:", tooltip "Cost to build additional pads past the first once LC is constructed"
+- [x] Max Engineers of the design (`MaxEngineers`).
+- [x] "Build Cost:" or "Modify Cost:" with tooltip "Daily: √N" (`BuildCost`, `BuildCostPerDay`).
+- [x] "Extra Pad Cost:", tooltip "Cost to build additional pads past the first once LC is constructed"
       (`AdditionalPadBuildCost`). For a new LC or a pad LC.
-- [ ] "Est. construction time:", tooltip "At 100% work rate" (`BuildTime`).
-- [ ] "Est. Yearly Upkeep:", tooltip "Daily: √N", when there is any upkeep (`HasUpkeep`, `DailyUpkeep`).
+- [x] "Est. construction time:", tooltip "At 100% work rate" (`BuildTime`).
+- [x] "Est. Yearly Upkeep:", tooltip "Daily: √N", when there is any upkeep (`HasUpkeep`, `DailyUpkeep`).
 
 Rules in `Update`, for reference: a pad size change costs at least 1000; shrinking costs half; additional pads raise
 the pad part of a modify by `AdditionalPadCostMult` each; renovating the building scales with the size change and is
@@ -81,17 +81,17 @@ capped at the new building cost; resources cost by `LCData.ResModifyCost`.
 
 Not for the hangar. `GetEfficiencyPreview()`:
 
-- [ ] "Closest Existing LC:" name of the first LC sharing the closest efficiency, or "None".
-- [ ] "Commonality:" closeness in percent.
-- [ ] At 100% commonality: "Uses shared efficiency:" with that efficiency, tooltip "Increases in efficiency will be
+- [x] "Closest Existing LC:" name of the first LC sharing the closest efficiency, or "None".
+- [x] "Commonality:" closeness in percent.
+- [x] At 100% commonality: "Uses shared efficiency:" with that efficiency, tooltip "Increases in efficiency will be
       fully shared between these two LCs." Otherwise "Starting Efficiency:", tooltip "Based on current efficiency of
       the closest LC, if any, and the current tech level. Will be recalculated when this LC becomes operational."
 
 ## Buttons
 
-- [ ] Toggle "Assign free engineers on complete" / "Reassign free engineers on complete" with its tooltip, default on
+- [x] Toggle "Assign free engineers on complete" / "Reassign free engineers on complete" with its tooltip, default on
       (`AssignEngineersOnComplete`).
-- [ ] "Build" / "Modify". Checks first (`Validate`), each failure a screen message:
+- [x] "Build" / "Modify". Checks first (`Validate`), each failure a screen message:
       - NoSize: "Please enter a valid size";
       - InvalidTonnage: "Please enter a valid tonnage limit";
       - AboveUpgradeLimit / BelowDowngradeLimit (modify): "Cannot upgrade tonnage above the limit of Nt" /
@@ -100,9 +100,9 @@ Not for the hangar. `GetEfficiencyPreview()`:
       - NoName (new): "Enter a name for the new launch complex";
       - NameTaken (new): "Another launch complex with the same name already exists" (same site, case ignored).
       The hangar only needs a size.
-- [ ] In the editor, if the vessel wouldn't fit (`IsIncompatibleWithEditorVessel`): confirm dialog "Are You Sure?"
+- [x] In the editor, if the vessel wouldn't fit (`IsIncompatibleWithEditorVessel`): confirm dialog "Are You Sure?"
       with Yes / No.
-- [ ] Then `Commit(existingLC, out unsupportedVessels)`:
+- [x] Then `Commit(existingLC, out unsupportedVessels)`:
       - VesselsUnsupported (modify): dialog "Can't Modify" listing the vessels in the build list and storage that
         the new stats don't support. The window stays open.
       - Built / Modified (not career): done at once. Window closes.
@@ -110,21 +110,21 @@ Not for the hangar. `GetEfficiencyPreview()`:
       - RenovationStarted (career, modify): engineers unassigned, an auto hire for the LC is cleared, the active LC
         switches to the previous one, the LC goes offline, its pads under construction get the new pad cost. Window
         closes and dialog "Renovation Begun" says the engineers were unassigned and whether they come back.
-- [ ] "Clean" (modify, not the hangar): sets the stats to fit only the editor vessel (`SetFromVessel` with the LC).
-- [ ] "Existing" (modify): resets the stats to the LC's (`SetFrom`).
-- [ ] "Cancel": closes.
+- [x] "Clean" (modify, not the hangar): sets the stats to fit only the editor vessel (`SetFromVessel` with the LC).
+- [x] "Existing" (modify): resets the stats to the LC's (`SetFrom`).
+- [x] "Cancel": closes.
 
 ## Resources window
 
 Shown next to the left of the LC window, same top and height, 250 wide, while `GUIStates.ShowLCResources`.
 
-- [ ] Scrolling list (215 wide) with columns Resource and Amount.
-- [ ] One row per resource the LC type can support (`LCDesign.ResourceNames`, rebuilt by `RefreshResourceNames` when
+- [x] Scrolling list (215 wide) with columns Resource and Amount.
+- [x] One row per resource the LC type can support (`LCDesign.ResourceNames`, rebuilt by `RefreshResourceNames` when
       the type changes; only on Layout in IMGUI).
-- [ ] Amount field, 90 wide, max 7 characters (`MaxResourceChars`), strips `,`, `.` and `-`. An empty or non-numeric
+- [x] Amount field, 90 wide, max 7 characters (`MaxResourceChars`), strips `,`, `.` and `-`. An empty or non-numeric
       field, or 0, removes the resource; otherwise it is rounded up (`SetResourceAmount`).
-- [ ] "Clear Resources" sets every field to 0. Not in the editor.
-- [ ] When the design is filled from an LC or vessel, the fields show its amounts rounded up, others "0". A vessel
+- [x] "Clear Resources" sets every field to 0. Not in the editor.
+- [x] When the design is filled from an LC or vessel, the fields show its amounts rounded up, others "0". A vessel
       adds resources above a share of its mass, with 10% margin and at least 250.
 
 ## Not in the IMGUI version, to consider in the port

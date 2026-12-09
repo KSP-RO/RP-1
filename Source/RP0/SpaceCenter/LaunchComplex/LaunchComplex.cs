@@ -287,6 +287,16 @@ namespace RP0
         }
 
         /// <summary>
+        /// Moves a vessel up the integration list by one place, or to the top. Nothing happens when it isn't in the list any more.
+        /// </summary>
+        public void MoveUpInBuildList(VesselProject vessel, bool toTop) => MoveUpInBuildList(BuildList.IndexOf(vessel), toTop);
+
+        /// <summary>
+        /// Moves a vessel down the integration list by one place, or to the bottom. Nothing happens when it isn't in the list any more.
+        /// </summary>
+        public void MoveDownInBuildList(VesselProject vessel, bool toBottom) => MoveDownInBuildList(BuildList.IndexOf(vessel), toBottom);
+
+        /// <summary>
         /// Moves a vessel up the integration list by one place, or to the top.
         /// </summary>
         public void MoveUpInBuildList(int index, bool toTop)
@@ -579,7 +589,7 @@ namespace RP0
             _strategyRateMultiplier = CurrencyUtils.Rate(LCType == LaunchComplexType.Pad ? TransactionReasonsRP0.RateIntegrationVAB : TransactionReasonsRP0.RateIntegrationSPH);
             _rate = KCTUtilities.GetBuildRate(0, this, IsHumanRated, true);
             _rateHRCapped = KCTUtilities.GetBuildRate(0, this, false, true);
-            KCT_GUI.BuildRateForDisplay = null;
+            EditorIntegration.ResetRate();
         }
     }
 }

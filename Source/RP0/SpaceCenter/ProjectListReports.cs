@@ -174,6 +174,29 @@ namespace RP0
 
         public IReadOnlyList<CombinedProjectRow> Rows => _rows;
 
+        /// <summary>
+        /// A project's name in the list, with its launch complex, pad or vessel where the project's own name doesn't say.
+        /// </summary>
+        public static string NameOf(ISpaceCenterProject t)
+        {
+            if (t is ReconRolloutProject r)
+            {
+                if (r.RRType == ReconRolloutProject.RolloutReconType.Reconditioning)
+                    return $"{r.LC.Name}: {r.GetItemName()} {r.launchPadID}";
+                VesselProject vp = r.AssociatedVP;
+                if (vp == null)
+                    return r.GetItemName();
+                if (r.RRType == ReconRolloutProject.RolloutReconType.Rollout)
+                    return $"{vp.LC.Name}: Rollout {vp.shipName} to {r.launchPadID}";
+                if (r.RRType == ReconRolloutProject.RolloutReconType.AirlaunchMount || r.RRType == ReconRolloutProject.RolloutReconType.AirlaunchUnmount)
+                    return $"{r.GetItemName()}: {vp.shipName}";
+                return $"{vp.LC.Name}: {r.GetItemName()} {vp.shipName}";
+            }
+            if (t is VesselProject b)
+                return $"{b.LC.Name}: {b.GetItemName()}";
+            return t.GetItemName();
+        }
+
         private int CompareBuildItems(ISpaceCenterProject a, ISpaceCenterProject b)
         {
             return (_timeBeforeItem.ValueOrDefault(a) + _estTimeForItem[a]).CompareTo(_timeBeforeItem.ValueOrDefault(b) + _estTimeForItem[b]);

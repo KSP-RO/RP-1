@@ -61,11 +61,26 @@ namespace RP0.Views
             Window.OnClose = () => IsOpen = false;
             BuildContents(Window);
             Canvas.ForceUpdateCanvases();
-            Window.Behaviour.ScreenTopLeft = _positions.TryGetValue(GetType(), out Vector2 p) ? p : DefaultPosition;
+            Window.Behaviour.ScreenTopLeft = _positions.TryGetValue(GetType(), out Vector2 p) ? p : OnScreen(DefaultPosition);
             Window.Behaviour.Moved = b => _positions[GetType()] = b.ScreenTopLeft;
             Window.Behaviour.BringToFront();
             Window.RecoverFocus(this);
         }
+
+        /// <summary>The built window's width in screen pixels, which grows with the UI scale.</summary>
+        protected float ScreenWidth
+        {
+            get
+            {
+                RectTransform rt = Window.Root.rectTransform;
+                Canvas c = rt.GetComponentInParent<Canvas>();
+                return rt.rect.width * (c != null ? c.scaleFactor : 1f);
+            }
+        }
+
+        // moves a top-left corner left as far as needed for the whole window to fit the screen's width
+        private Vector2 OnScreen(Vector2 topLeft) =>
+            new Vector2(Mathf.Clamp(topLeft.x, 0, Mathf.Max(0, Screen.width - ScreenWidth)), topLeft.y);
 
         public void SetVisible(bool visible)
         {
@@ -150,6 +165,30 @@ namespace RP0.Views
             return l;
         }
 
+        /// <summary>
+        /// A fixed-width cell, so cells of several rows line up. With <paramref name="fill"/> its contents stretch to its width.
+        /// </summary>
+        public static Layout Cell(UIObject parent, float width, bool fill = false)
+        {
+            Layout l = parent.Add<Layout>("Cell");
+            l.Horizontal().ControlChildSize(true, true).ChildForceExpand(fill, false).ChildAlignment(TextAnchor.MiddleCenter);
+            l.PreferredWidth(width);
+            l.FlexibleLayout(0, -1);
+            l.Finish();
+            return l;
+        }
+
+        /// <summary>A progress pill: its fraction as a percent, with moving stripes while <paramref name="running"/>.</summary>
+        protected static void Pill(KodeWindow w, UIObject parent, Func<double> fraction, Func<bool> running)
+        {
+            var model = new KodeKit.Headless.GaugeModel(fraction, null, null, null, null, null, (b, v) => b.Append(v * 100, 1).Append(" %")) { Label = "Progress" };
+            w.PillProgress(parent, model, "100.0 %", running);
+        }
+
+        /// <summary>The tooltip of a button that warps to the end of <paramref name="p"/>.</summary>
+        protected static string WarpTip(ISpaceCenterProject p) =>
+            $"Warp to the end. Funds gain/loss until then: {Funds}{KCTWarpController.BudgetDeltaUntilDone(p):N0}";
+
         /// <summary>Turns a button on or off as <paramref name="enabled"/> says, checked every frame.</summary>
         public static void BindEnabled(KodeWindow w, UIButton b, Func<bool> enabled)
         {
@@ -160,6 +199,20 @@ namespace RP0.Views
                 bool e = enabled();
                 if (button.interactable != e)
                     button.interactable = e;
+            });
+        }
+
+        /// <summary>Keeps the button's text on <paramref name="text"/>, checked every frame.</summary>
+        public static void BindText(KodeWindow w, UIButton b, Func<string> text)
+        {
+            string last = null;
+            w.AddSync(() =>
+            {
+                string s = text();
+                if (s == last)
+                    return;
+                last = s;
+                b.ChildText.Text(s);
             });
         }
     }

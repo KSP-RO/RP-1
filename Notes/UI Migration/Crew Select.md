@@ -18,39 +18,39 @@ Feature checklist for porting the crew windows shown before a crewed launch. Tak
 
 Model: `LaunchCrewSelection`, refreshed with `Update` each frame. One `CrewedPartRow` per crewable part, in craft order.
 
-- [ ] Toggle " Randomize Filling" (`KCT_GUI.AssignRandomCrew`, saved to `KCTSettings.RandomizeCrew` on Launch and
+- [x] Toggle " Randomize Filling" (`KCT_GUI.AssignRandomCrew`, saved to `KCTSettings.RandomizeCrew` on Launch and
       Cancel, loaded from it at game start).
-- [ ] "Fill All" (`FillAllPods`) and "Clear All" (`RemoveAllCrewFromPods`).
-- [ ] Scrolling list, height 25 per row (part rows plus seats) + 10, at most half the screen.
-- [ ] Per crewable part: part title cut to 25 characters, "Fill" (`FillPart`) and "Clear" (`ClearPart`).
-- [ ] Per seat with crew: "<name>, <trait> <level>", toggles "Chute" (tooltip "Include Parachute") and "EVA" (tooltip
+- [x] "Fill All" (`FillAllPods`) and "Clear All" (`RemoveAllCrewFromPods`).
+- [x] Scrolling list, height 25 per row (part rows plus seats) + 10, at most half the screen.
+- [x] Per crewable part: part title cut to 25 characters, "Fill" (`FillPart`) and "Clear" (`ClearPart`).
+- [x] Per seat with crew: "<name>, <trait> <level>", toggles "Chute" (tooltip "Include Parachute") and "EVA" (tooltip
       "Include EVA pack") bound to the seat's `HasChute` / `HasJetpack`, shown only when the part's tech is researched
       (`ChutePartAvailable`, `JetpackPartAvailable`), and "Remove" (`RemoveFromSeat`).
-- [ ] Empty seat: "Empty", and "Add" when the part has possible crew (`CrewedPartRow.PossibleCrew`). Add opens the
+- [x] Empty seat: "Empty", and "Add" when the part has possible crew (`CrewedPartRow.PossibleCrew`). Add opens the
       crew picker for that seat with `GetCrewForSeat`.
-- [ ] Crew who start training after being seated lose their seat (`Update`).
-- [ ] Possible crew: available, not inactive, not seated, trained for every crewable part of the vessel
+- [x] Crew who start training after being seated lose their seat (`Update`).
+- [x] Possible crew: available, not inactive, not seated, trained for every crewable part of the vessel
       (`CrewHandler.CanCrewLaunchOnVessel`) and with mission training for this part (`CrewHandler.CheckCrewForPart`).
       Tourists count too.
-- [ ] Orange "No trained crew found for this vessel. Check proficiency and mission training status of your
+- [x] Orange "No trained crew found for this vessel. Check proficiency and mission training status of your
       astronauts." when no seat is taken and no part has possible crew (`HasAssignableCrew`).
-- [ ] "Launch" and, when the vessel's tanks aren't full, "Fill Tanks & Launch" (`Launch`). Launch packs the chosen
+- [x] "Launch" and, when the vessel's tanks aren't full, "Fill Tanks & Launch" (`Launch`). Launch packs the chosen
       chute and EVA pack into each naut's inventory and launches. A seated naut in training stops it:
       popup "Cannot Launch!", "<name> is currently in training and cannot be launched. Please remove them from the crew
       manifest.", "OK".
-- [ ] "Cancel" (`Cancel`): drops the vessel and the crew, back to Space Center Management.
+- [x] "Cancel" (`Cancel`): drops the vessel and the crew, back to Space Center Management.
 
 ## Crew picker
 
-- [ ] Sort row: "Sort:", ▲ key1 ▼, ▲ key2 ▼. Keys Name, Type, Level; starts Name then Level (`CrewSortOrder`). The two
+- [x] Sort row: "Sort:", ▲ key1 ▼, ▲ key2 ▼. Keys Name, Type, Level; starts Name then Level (`CrewSortOrder`). The two
       keys are never the same: stepping key1 onto key2 swaps them, stepping key2 onto key1 skips it. The list is only
       sorted after a sort button is used, before that it is in roster order.
-- [ ] Header Name / Courage / Stupidity.
+- [x] Header Name / Courage / Stupidity.
 - [ ] One button per naut, 56 high: name padded with spaces to the width of the second line, then
       "<trait> (<level>) <★ per level>". With Community Trait Icons installed: the trait icon, text left aligned.
-- [ ] Courage and stupidity as read-only sliders.
-- [ ] Clicking a naut seats them (`AssignToSeat`) and goes back to the seat list.
-- [ ] "Cancel" goes back to the seat list.
+- [x] Courage and stupidity as read-only sliders.
+- [x] Clicking a naut seats them (`AssignToSeat`) and goes back to the seat list.
+- [x] "Cancel" goes back to the seat list.
 
 ## Not in the IMGUI version, to consider in the port
 

@@ -103,6 +103,24 @@ namespace RP0
         }
 
         /// <summary>
+        /// Moves the tech up by one place, or as far as its parents allow. False when it isn't queued any more.
+        /// </summary>
+        public static bool MoveUp(string techID, bool asFarAsPossible)
+        {
+            int index = TechList.FindIndex(t => t.techID == techID);
+            return index >= 0 && MoveUp(index, asFarAsPossible);
+        }
+
+        /// <summary>
+        /// Moves the tech down by one place, or as far as its children allow. False when it isn't queued any more.
+        /// </summary>
+        public static bool MoveDown(string techID, bool asFarAsPossible)
+        {
+            int index = TechList.FindIndex(t => t.techID == techID);
+            return index >= 0 && MoveDown(index, asFarAsPossible);
+        }
+
+        /// <summary>
         /// Moves the tech up by one place, or as far as its parents allow.
         /// </summary>
         public static bool MoveUp(int index, bool asFarAsPossible)
@@ -237,6 +255,12 @@ namespace RP0
         public bool CanMoveUp;
         public bool ShowMoveDown;
         public bool CanMoveDown;
+
+        /// <summary>A move up is shown and allowed.</summary>
+        public bool MoveUpAvailable => ShowMoveUp && CanMoveUp;
+
+        /// <summary>A move down is shown and allowed.</summary>
+        public bool MoveDownAvailable => ShowMoveDown && CanMoveDown;
 
         /// <summary>
         /// Time left for a tech being researched, the estimate for a queued one. Not set while waiting for a prerequisite.

@@ -23,36 +23,36 @@ bring it back on close. They act on the active LC and its active pad; the openin
 
 Model: `LCActions.GetNewPadQuote(lc)` returns a `NewPadQuote`.
 
-- [ ] Name text field, max 40 characters.
-- [ ] Maximum tonnage, Minimum tonnage, Size Limits, Human Rated Yes/No of `NewPadQuote.Stats`: the LC's stats, or the
+- [x] Name text field, max 40 characters.
+- [x] Maximum tonnage, Minimum tonnage, Size Limits, Human Rated Yes/No of `NewPadQuote.Stats`: the LC's stats, or the
       stats it gets when it is being modified.
-- [ ] When the cost is above 0: "Cost:" (`ModifiedCost`, after currency modifiers) and "Est. construction time:"
+- [x] When the cost is above 0: "Cost:" (`ModifiedCost`, after currency modifiers) and "Est. construction time:"
       (`BuildTime`). The cost is the pad part of the LC's cost times `AdditionalPadCostMult`.
-- [ ] "Build": checks the name (`LCActions.ValidateNewPadName`):
+- [x] "Build": checks the name (`LCActions.ValidateNewPadName`):
       - Empty: screen message "Enter a name for the new launchpad";
       - Taken (another pad of the LC, case ignored): "Another launchpad with the same name already exists".
       Then closes and builds (`LCActions.BuildPad`): in career a pad under construction plus a construction project;
       otherwise an operational pad at once.
-- [ ] "Cancel".
+- [x] "Cancel".
 
 ## Rename
 
-- [ ] "Name:" text field, max 40 characters.
-- [ ] "Save" renames and closes, by what was picked:
+- [x] "Name:" text field, max 40 characters.
+- [x] "Save" renames and closes, by what was picked:
       - vessel: `LCActions.RenameVessel`;
       - pad: `LCLaunchPad.Rename`, which also updates what refers to the pad by name;
       - LC: `LaunchComplex.Rename`.
-- [ ] No checks: empty and duplicate names are taken.
-- [ ] "Cancel".
+- [x] No checks: empty and duplicate names are taken.
+- [x] "Cancel".
 
 ## Dismantle Pad / Dismantle Launch Complex
 
 One window, two titles.
 
-- [ ] Text "Are you sure you want to dismantle the currently selected launch complex, NAME? This cannot be undone!"
+- [x] Text "Are you sure you want to dismantle the currently selected launch complex, NAME? This cannot be undone!"
       or "... launch pad, NAME? ...".
-- [ ] "Yes": tries to dismantle, then closes either way. Failures are screen messages (5 s, upper center).
-- [ ] "No".
+- [x] "Yes": tries to dismantle, then closes either way. Failures are screen messages (5 s, upper center).
+- [x] "No".
 
 LC (`LCActions.DismantleLC`), checked in this order:
 
@@ -71,8 +71,8 @@ one, LC deleted, `SCMEvents.OnLCDismantled` fired.
 
 Pad (`LCActions.DismantlePad`):
 
-- [ ] LastPad (fewer than two operational pads): nothing happens, no message.
-- [ ] PadNotDismantled: "Dismantle failed: REASON" (reason from `LCLaunchPad.Delete`: vessel waiting, vessel on pad,
+- [x] LastPad (fewer than two operational pads): nothing happens, no message.
+- [x] PadNotDismantled: "Dismantle failed: REASON" (reason from `LCLaunchPad.Delete`: vessel waiting, vessel on pad,
       ongoing rollout, under construction).
 
 ## Not in the IMGUI version, to consider in the port

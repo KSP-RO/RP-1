@@ -28,8 +28,6 @@ namespace RP0.Views
         private const string PadEfficiencyTooltip = "LC efficiency increases as the LC is used, proportional to the number of engineers vs the max, and lowers only if the complex is modified. Efficiency will not increase if the LC is rushing.";
         private const string HangarEfficiencyTooltip = "The hangar has no specific efficiency, and instead uses the maximum possible efficiency at your current tech level.";
         private const string InUseTooltip = "Currently in use! No projects can be underway or vessels at pads or airlaunching.";
-        private const string CantRollOut = "Cannot roll out: ";
-        private const string CantLaunch = "Cannot launch: ";
 
         /// <summary>A button of a stored vessel's row: what it shows and does, set at each refresh.</summary>
         private class RowAction
@@ -136,6 +134,18 @@ namespace RP0.Views
             set => KCT_GUI.GUIStates.ShowLCManagement = value;
         }
 
+        /// <summary>Opens the window on <paramref name="lc"/>, with <paramref name="vesselId"/> selected when it is one of its vessels.</summary>
+        public static void Show(LaunchComplex lc, Guid vesselId = default)
+        {
+            _selectedId = lc.ID;
+            _vesselId = vesselId;
+            LaunchComplexView view = KodeUIHost.Get<LaunchComplexView>();
+            if (view.IsOpen && view.Window != null)
+                view.RequestRebuild();
+            view.IsOpen = true;
+            view.Window?.Behaviour.BringToFront();
+        }
+
         public override bool AvailableInScene =>
             SpaceCenterManagement.Instance?.ActiveSC != null && SCMSaveSettings.Instance?.Enabled == true && !Milestones.NewspaperUI.IsOpen &&
             (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedSceneIsEditor || HighLogic.LoadedSceneIsFlight ||
@@ -157,8 +167,8 @@ namespace RP0.Views
             KodeWindow.FlexibleSpace(head);
             UIButton newLC = KodeWindow.Button(head, "New LC", () =>
             {
-                // the New Launch Complex window is a legacy one and closes this window
-                KCT_GUI.OpenNewLC();
+                // this window gives the New Launch Complex window the screen and comes back when it closes
+                KCT_GUI.OpenNewLC(true);
             });
             KodeWindow.NameButton(newLC, "newLC");
             Tooltips.Add(newLC.gameObject, "Design and build a new launch complex");
@@ -257,11 +267,12 @@ namespace RP0.Views
         {
             Layout r = KodeWindow.Row(parent);
             int index = row.Index;
-            UIButton up = KodeWindow.IconButton(r, Sprites.ChevronUp, () => lc.MoveUpInBuildList(index, false));
+            VesselProject vessel = row.Vessel;
+            UIButton up = KodeWindow.IconButton(r, Sprites.ChevronUp, () => lc.MoveUpInBuildList(vessel, false));
             KodeWindow.NameButton(up, $"up:{index}:{row.Vessel.shipName}");
             Tooltips.Add(up.gameObject, "Move up in the integration list");
             up.interactable = row.CanMoveUp;
-            UIButton down = KodeWindow.IconButton(r, Sprites.ChevronDown, () => lc.MoveDownInBuildList(index, false));
+            UIButton down = KodeWindow.IconButton(r, Sprites.ChevronDown, () => lc.MoveDownInBuildList(vessel, false));
             KodeWindow.NameButton(down, $"down:{index}:{row.Vessel.shipName}");
             Tooltips.Add(down.gameObject, "Move down in the integration list");
             down.interactable = row.CanMoveDown;
@@ -274,7 +285,10 @@ namespace RP0.Views
         private void WorkRow(KodeWindow w, UIObject parent, ISpaceCenterProject project, string text, string name, WorkLine line, Action<GameObject> cancel)
         {
             Layout r = KodeWindow.Row(parent);
-            KodeWindow.Label(r, text, true);
+            // when the row is short of room the text is cut with an ellipsis; the Warp to button keeps its width
+            UIText label = KodeWindow.Label(r, text, true);
+            label.tmpText.overflowMode = TextOverflowModes.Ellipsis;
+            Tooltips.Add(label.gameObject, text);
             Pill(w, r, () => line.Fraction, () => true);
             UIText t = w.BoundLabel(r, "000d 00:00:00", () => line.Time);
             t.tmpText.alignment = TextAlignmentOptions.Right;
@@ -285,6 +299,7 @@ namespace RP0.Views
                     KCTWarpController.Create(project);
             });
             KodeWindow.NameButton(warp, "warp:" + name);
+            KeepWidth(warp);
             Tooltips.Add(warp.gameObject, () => WarpTip(project));
             w.Visible(warp.gameObject, () => line.CanWarp);
 
@@ -334,7 +349,7 @@ namespace RP0.Views
             w.AddSync(() => m.SetSelected(id == _vesselId));
         }
 
-        private static void StateBadge(KodeWindow w, UIObject parent, WarehouseVesselStatus status)
+        internal static void StateBadge(KodeWindow w, UIObject parent, WarehouseVesselStatus status)
         {
             if (!status.LC.IsOperational)
             {
@@ -417,11 +432,9 @@ namespace RP0.Views
 
             UIButton modify = KodeWindow.Button(r, "Modify", () =>
             {
-                // the Modify Launch Complex window is a legacy one: this window gives it the screen. Without a vessel in the
-                // editor it doesn't open, and a popup asks for one instead.
-                KCT_GUI.OpenModifyLC();
-                if (KCT_GUI.GUIStates.ShowModifyLC)
-                    IsOpen = false;
+                // this window gives the Modify Launch Complex window the screen and comes back when it closes. Without a
+                // vessel in the editor it doesn't open, and a popup asks for one instead.
+                KCT_GUI.OpenModifyLC(true);
             });
             KodeWindow.NameButton(modify, "lc.modify");
             Tooltips.Add(modify.gameObject, () => $"Modify the {(lc.LCType == LaunchComplexType.Pad ? "launch complex" : "hangar")} to support the vessel in the editor, keeping existing support where possible." +
@@ -542,12 +555,12 @@ namespace RP0.Views
                 tile.Foot("Applicants (hired free)", () => _applicants, "0,000");
 
             Layout assign = KodeWindow.Row(tile.Panel);
-            UIButton minus = KodeWindow.Button(assign, "-1", () => Staffing.Unassign(lc, Staffing.GetUnassignAmount(lc, 1)));
+            UIButton minus = KodeWindow.Button(assign, "-1", () => Staffing.UnassignStep(lc, 1));
             KodeWindow.NameButton(minus, "unassign1");
             Tooltips.Add(minus.gameObject, "Take one engineer off this LC");
             BindEnabled(w, minus, () => Staffing.GetUnassignAmount(lc, 1) > 0);
             w.Slider(assign, () => lc.Engineers, v => Staffing.SetAssigned(lc, Mathf.RoundToInt(v)), 0, lc.MaxEngineers, "Engineers assigned");
-            UIButton plus = KodeWindow.Button(assign, "+1", () => Staffing.Assign(lc, Staffing.GetAssignAmount(lc, 1)));
+            UIButton plus = KodeWindow.Button(assign, "+1", () => Staffing.AssignStep(lc, 1));
             KodeWindow.NameButton(plus, "assign1");
             Tooltips.Add(plus.gameObject, "Assign one unassigned engineer to this LC");
             BindEnabled(w, plus, () => Staffing.GetAssignAmount(lc, 1) > 0);
@@ -561,11 +574,14 @@ namespace RP0.Views
                 FireButton(w, hire, 10, () => _quote10.CanFire);
             }
             Note(w, tile.Panel, "Vessels integrate faster with more engineers. Hired engineers join the unassigned pool, and only unassigned ones can be fired.");
+            UIButton staffing = KodeWindow.Button(tile.Panel, "Staffing", () => KCT_GUI.OpenStaffing(lc));
+            KodeWindow.NameButton(staffing, "staffing");
+            Tooltips.Add(staffing.gameObject, "Hire, fire and assign in larger steps, see the rates and set up auto hire");
         }
 
         private void HireButton(KodeWindow w, UIObject parent, int amount, Func<string> text, Func<bool> enabled)
         {
-            UIButton b = KodeWindow.Button(parent, text(), () => Staffing.Hire(false, amount), true);
+            UIButton b = KodeWindow.Button(parent, text(), () => Staffing.HireStep(false, amount), true);
             KodeWindow.NameButton(b, "hire" + amount);
             Tooltips.Add(b.gameObject, "Applicants are hired first and cost nothing.");
             BindText(w, b, text);
@@ -574,7 +590,7 @@ namespace RP0.Views
 
         private void FireButton(KodeWindow w, UIObject parent, int amount, Func<bool> enabled)
         {
-            UIButton b = KodeWindow.Button(parent, $"Fire {amount}", () => Staffing.Fire(false, amount), ButtonRole.Danger, true);
+            UIButton b = KodeWindow.Button(parent, $"Fire {amount}", () => Staffing.FireStep(false, amount), ButtonRole.Danger, true);
             KodeWindow.NameButton(b, "fire" + amount);
             Tooltips.Add(b.gameObject, "Fires unassigned engineers of this space center.");
             BindEnabled(w, b, enabled);
@@ -662,7 +678,7 @@ namespace RP0.Views
                 case LCActions.DismantleResult.PadNotDismantled: msg = $"pad {failedPad.name} can't be dismantled: {err}."; break;
             }
             if (msg != null)
-                Warn("Cannot dismantle: " + msg);
+                Refuse("Cannot dismantle", msg);
             RefreshSoon();
         }
 
@@ -670,8 +686,8 @@ namespace RP0.Views
         {
             switch (LCActions.DismantlePad(lc, pad, out string err))
             {
-                case LCActions.DismantleResult.LastPad: Warn("Cannot dismantle: the launch complex's last pad can't be dismantled."); break;
-                case LCActions.DismantleResult.PadNotDismantled: Warn($"Cannot dismantle: {err}."); break;
+                case LCActions.DismantleResult.LastPad: Refuse("Cannot dismantle", "the launch complex's last pad can't be dismantled."); break;
+                case LCActions.DismantleResult.PadNotDismantled: Refuse("Cannot dismantle", $"{err}."); break;
             }
             RefreshSoon();
         }
@@ -687,15 +703,15 @@ namespace RP0.Views
                     Choose(owner, "Roll out", "Select a launch pad to roll out to:", names, 0, "Roll out", i =>
                     {
                         if (s.RolloutToPad(freePads[i], out Vessel padVessel) == RolloutResult.PadOccupied)
-                            Warn(CantRollOut + $"{padVessel.vesselName} is already waiting on the launch pad.");
+                            Refuse("Cannot roll out", $"{padVessel.vesselName} is already waiting on the launch pad.");
                         RefreshSoon();
                     });
                     break;
-                case RolloutResult.PadOccupied: Warn(CantRollOut + $"{waiting.vesselName} is already waiting on the launch pad."); break;
-                case RolloutResult.FailedFacilityChecks: Warn(CantRollOut + FailedChecks(s.FailedFacilityChecks, string.Empty)); break;
-                case RolloutResult.PadDestroyed: Warn(CantRollOut + "repair the launch pad first."); break;
-                case RolloutResult.PadReconditioning: Warn(CantRollOut + "finish reconditioning at least one pad first."); break;
-                case RolloutResult.PadsBusy: Warn(CantRollOut + "all pads are in use by other vessels."); break;
+                case RolloutResult.PadOccupied: Refuse("Cannot roll out", $"{waiting.vesselName} is already waiting on the launch pad."); break;
+                case RolloutResult.FailedFacilityChecks: Refuse("Cannot roll out", FailedChecks(s.FailedFacilityChecks, string.Empty)); break;
+                case RolloutResult.PadDestroyed: Refuse("Cannot roll out", "repair the launch pad first."); break;
+                case RolloutResult.PadReconditioning: Refuse("Cannot roll out", "finish reconditioning at least one pad first."); break;
+                case RolloutResult.PadsBusy: Refuse("Cannot roll out", "all pads are in use by other vessels."); break;
             }
             RefreshSoon();
         }
@@ -707,10 +723,10 @@ namespace RP0.Views
             switch (s.PrepareRocketLaunch(pad, out List<string> checks, out ReconRolloutProject recon))
             {
                 case LaunchCheckResult.FailedFacilityChecks:
-                    Warn(CantLaunch + FailedChecks(checks, string.Empty));
+                    Refuse("Cannot launch", FailedChecks(checks, string.Empty));
                     return;
                 case LaunchCheckResult.PadReconditioning:
-                    Warn(CantLaunch + $"the pad is being reconditioned. It will be finished in {RP0DTUtils.GetFormattedTime(recon.GetTimeLeft(), 0, false)}.");
+                    Refuse("Cannot launch", $"the pad is being reconditioned. It will be finished in {RP0DTUtils.GetFormattedTime(recon.GetTimeLeft(), 0, false)}.");
                     return;
             }
             GameplayTips.Instance.ShowNoActiveContractWarning(pass =>
@@ -737,10 +753,10 @@ namespace RP0.Views
             switch (s.CheckRunwayLaunch(out List<string> checks))
             {
                 case LaunchCheckResult.FailedFacilityChecks:
-                    Warn(CantLaunch + FailedChecks(checks, " (the hangar)"));
+                    Refuse("Cannot launch", FailedChecks(checks, " (the hangar)"));
                     return;
                 case LaunchCheckResult.RunwayDestroyed:
-                    Warn(CantLaunch + "repair the runway first.");
+                    Refuse("Cannot launch", "repair the runway first.");
                     return;
             }
             GameplayTips.Instance.ShowNoActiveContractWarning(pass =>
@@ -774,7 +790,7 @@ namespace RP0.Views
         {
             if (sites == null || sites.Count == 0)
             {
-                Warn("No launch sites available to choose from. Try visiting an editor first.");
+                Refuse("No launch sites", "No launch sites available to choose from. Try visiting an editor first.");
                 return;
             }
             Choose(owner, "Select site", null, sites, Math.Max(0, sites.IndexOf(current)), "Select", i => set(sites[i]));
@@ -809,10 +825,9 @@ namespace RP0.Views
             Dialogs.Show(d, owner);
         }
 
-        private static void Warn(string text) => Toasts.Show(text, ToastSeverity.Warning);
-
-        private static string WarpTip(ISpaceCenterProject p) =>
-            $"Warp to the end. Funds gain/loss until then: {Funds}{SpaceCenterManagement.Instance.GetBudgetDelta(p.GetTimeLeft()):N0}";
+        // an action refused and why: a message the player must close, not tied to this window
+        private static void Refuse(string title, string reason) =>
+            Dialogs.Message(KodeUIHost.Get<LaunchComplexView>().Window?.Root.gameObject, title, char.ToUpperInvariant(reason[0]) + reason.Substring(1));
 
         // ---- refresh ----
 
@@ -1025,7 +1040,8 @@ namespace RP0.Views
             line.CanWarp = KCTWarpController.CanWarpTo(p);
         }
 
-        private static string Summary(LaunchComplexReport report)
+        /// <summary>A launch complex in one line: its construction, or its first vessel in line and its counts.</summary>
+        internal static string Summary(LaunchComplexReport report)
         {
             LaunchComplex lc = report.LC;
             if (!lc.IsOperational)
@@ -1169,25 +1185,15 @@ namespace RP0.Views
             KodeWindow.ToneText(t, Tone.Dim);
         }
 
-        /// <summary>A progress pill: its fraction as a percent, with moving stripes while <paramref name="running"/>.</summary>
-        private static void Pill(KodeWindow w, UIObject parent, Func<double> fraction, Func<bool> running)
+        /// <summary>Keeps the button on one line at its full width when its row is short of room.</summary>
+        private static void KeepWidth(UIButton b)
         {
-            var model = new GaugeModel(fraction, null, null, null, null, null, (b, v) => b.Append(v * 100, 1).Append(" %")) { Label = "Progress" };
-            w.PillProgress(parent, model, "100.0 %", running);
-        }
-
-        /// <summary>Keeps the button's text on <paramref name="text"/>, checked every frame.</summary>
-        private static void BindText(KodeWindow w, UIButton b, Func<string> text)
-        {
-            string last = null;
-            w.AddSync(() =>
-            {
-                string s = text();
-                if (s == last)
-                    return;
-                last = s;
-                b.ChildText.Text(s);
-            });
+            TMP_Text label = b.ChildText.tmpText;
+            label.enableWordWrapping = false;
+            LayoutElement le = b.gameObject.GetComponent<LayoutElement>() ?? b.gameObject.AddComponent<LayoutElement>();
+            RectOffset pad = b.Content.GetComponent<LayoutGroup>()?.padding;
+            // after the theme set the font, so the width is the styled text's
+            KodeWindow.Styled(b.gameObject, _ => le.minWidth = label.GetPreferredValues(label.text).x + (pad?.horizontal ?? 0));
         }
     }
 }

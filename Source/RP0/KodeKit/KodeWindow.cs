@@ -535,13 +535,17 @@ namespace KodeKit
                 {
                     if (img.gameObject.name == "Handle")
                     {
-                        img.color = th.Text;
                         img.rectTransform.sizeDelta = new Vector2(th.FontSize - 2, 0);
                         img.rectTransform.parent.GetComponent<RectTransform>().sizeDelta = new Vector2(-(th.FontSize - 2), 0);
                     }
                     else img.color = img.gameObject.name == "Fill" ? th.Good * 0.8f : new Color(1, 1, 1, 0.25f);
                 }
             });
+            // the handle takes the skin's range thumb colours (hover and press tints), painted from the slider's root: the whole slider
+            // takes the pointer, and a part on the handle would take the press from the slider. The root's part also fades the whole
+            // slider while it is disabled
+            Image handleImage = slider.handleRect.GetComponent<Image>();
+            StyledPart.Add(go, Headless.StyleParts.Slider, handleImage, slider);
             syncs.Add(() => made.Sync());
             return slider;
         }
@@ -1060,6 +1064,9 @@ namespace KodeKit
                 th.ApplyText(label, th.Button.TextColor);
                 buttonLe.minHeight = th.LineHeight;
             });
+            // its look is the theme's (above); the skin's "button" rules fade it whole while it is disabled. Registered after the
+            // theme's restyle: a role (Role, BindRole) makes this same part whole, which must repaint after the theme's look
+            StyledPart.Fade(b.gameObject, Headless.StyleParts.Button, button);
             return b;
         }
 
@@ -1254,6 +1261,8 @@ namespace KodeKit
                 th.Check.ApplyImage(check);
                 t.PreferredSize(th.FontSize + 2, th.FontSize + 2);
             });
+            // its look is the theme's (above); the skin's "check-box" rules fade the box with its tick while it is disabled
+            StyledPart.Fade(t.gameObject, Headless.StyleParts.CheckBox, toggle);
 
             syncs.Add(() => model.Sync());
             if (green != null) ToneText(label, () => green() ? Tone.Good : Tone.Normal);
@@ -1295,12 +1304,21 @@ namespace KodeKit
         /// <summary>GUILayout.SelectionGrid with one row: a button per item, the selected one tinted green (<see cref="Segmented"/> is the joined control).</summary>
         /// <param name="padding">0: normal buttons; else like <see cref="Padded"/>.</param>
         /// <param name="label">The choice's name (a '#key' or a text; null: the label right before it in its row).</param>
-        public void SelectionGrid(UIObject parent, string[] items, Func<int> get, Action<int> set, int padding = 0, string label = null)
+        public void SelectionGrid(UIObject parent, string[] items, Func<int> get, Action<int> set, int padding = 0, string label = null) =>
+            SelectionGrid(parent, items, get, set, out _, padding, label);
+
+        /// <summary>
+        /// <see cref="SelectionGrid(UIObject, string[], Func{int}, Action{int}, int, string)"/> with the model it draws, for a caller that
+        /// sets its <see cref="Headless.ChoiceModel.EnabledWhen"/> or reads it.
+        /// </summary>
+        public void SelectionGrid(UIObject parent, string[] items, Func<int> get, Action<int> set, out Headless.ChoiceModel model,
+            int padding = 0, string label = null)
         {
             label = label ?? LabelBefore(parent);
             Headless.CommitTarget<int> target = Target("SelectionGrid", get, set);
             // the behaviour (what is selected, what a click does) is Headless.ChoiceModel, which this draws
             var choice = new Headless.ChoiceModel(items.Length, get, target.Set) { ItemLabels = new string[items.Length] };
+            model = choice;
             void ItemLabels()
             {
                 for (int i = 0; i < items.Length; i++) choice.ItemLabels[i] = ShownLabel(items[i]) ?? "";
@@ -1311,6 +1329,8 @@ namespace KodeKit
             // the items follow a language switch, like their buttons
             Behaviour.AddRelocalize(ItemLabels);
             var images = new Image[items.Length];
+            // the cells' interactable from the model's Disabled (the choice's EnabledWhen); each cell's own part fades it from there
+            var binder = new Headless.PartBinder(choice);
             for (int i = 0; i < items.Length; i++)
             {
                 int k = i;
@@ -1318,6 +1338,7 @@ namespace KodeKit
                 if (i == 0) target.Control = b;
                 if (padding > 0) Padded(b, padding);
                 images[i] = b.GetComponent<Image>();
+                binder.Bind(Headless.ChoiceModel.ItemSlot, i, (StyledPart)null, b.GetComponent<Button>());
             }
 
             // the green is written in the window's sync, a frame after the model changed: the buttons' own state tints (pressed,
@@ -1377,6 +1398,16 @@ namespace KodeKit
                 measurer.enabled = false; // never drawn
             }
             theme.ApplyText(measurer);
+            measurer.fontStyle = FontStyles.Normal; // ApplyText leaves the style alone: a styled measure must not leak
+            return measurer.GetPreferredValues(text);
+        }
+
+        /// <summary>The size of text at the theme's font, with a font size and style of its own. A new name, so a float never binds to the word-wrap overload's maxWidth.</summary>
+        public static Vector2 MeasureStyled(string text, Theme theme, float fontSize, FontStyles style)
+        {
+            Measure("", theme);
+            measurer.fontSize = fontSize;
+            measurer.fontStyle = style;
             return measurer.GetPreferredValues(text);
         }
 

@@ -16,65 +16,65 @@ Feature checklist for porting the Integration Info window of the editor. Taken f
 
 ## Integration rate row (both modes)
 
-- [ ] "Integration at [text field] BP/s:" with buttons "C" (tooltip "Display integration rate for current engineers")
+- [x] "Integration at [text field] BP/s:" with buttons "C" (tooltip "Display integration rate for current engineers")
       and "M" (tooltip "Display integration rate for max engineers", `EditorIntegration.GetRateWithMaxEngineers`).
-- [ ] The field starts at the rate with the current engineers and resets to it when engineers, the LC or the vessel's
+- [x] The field starts at the rate with the current engineers and resets to it when engineers, the LC or the vessel's
       first figures change (`KCT_GUI.BuildRateForDisplay = null` from the model).
-- [ ] A field that isn't a number shows "Invalid Integration Rate" instead of the times.
+- [x] A field that isn't a number shows "Invalid Integration Rate" instead of the times.
 
 ## Build mode
 
 Model: `EditorBuildReport`, `Update` each frame, then `UpdateRate` with the parsed field.
 
-- [ ] With the debug toolbar open: "BP Cost: N" and "EC: N".
-- [ ] "Leader Effect on Integration Rate: X%" when the leader multiplier isn't 1 (`HasLeaderEffect`).
-- [ ] "Integration Time: <date delta> at <efficiency>%", "infinity" for a rate of 0 or less.
-- [ ] "Rollout Time: <date delta> at <efficiency after integration>%" when the vessel has rollout BP, tooltip "Uses the
+- [x] With the debug toolbar open: "BP Cost: N" and "EC: N".
+- [x] "Leader Effect on Integration Rate: X%" when the leader multiplier isn't 1 (`HasLeaderEffect`).
+- [x] "Integration Time: <date delta> at <efficiency>%", "infinity" for a rate of 0 or less.
+- [x] "Rollout Time: <date delta> at <efficiency after integration>%" when the vessel has rollout BP, tooltip "Uses the
       predicted efficiency after integration is complete."
-- [ ] "Engineer Cap: N" in the SPH, or for a non-human-rated vessel at a human-rated pad LC (`ShowEngineerCap`).
-- [ ] "Net Salary: √N" with a positive rate, tooltip "The extra salary paid above the idle rate for these engineers".
-- [ ] "Launch Cost: √rollout + √reconditioning" when the vessel has a rollout cost, tooltip "Launch costs consist of
+- [x] "Engineer Cap: N" in the SPH, or for a non-human-rated vessel at a human-rated pad LC (`ShowEngineerCap`).
+- [x] "Net Salary: √N" with a positive rate, tooltip "The extra salary paid above the idle rate for these engineers".
+- [x] "Launch Cost: √rollout + √reconditioning" when the vessel has a rollout cost, tooltip "Launch costs consist of
       rollout + pad reconditioning".
-- [ ] "Unlock Cost: √N", "Tooling Cost: √N", and "Unlock Credit: √N" when either is shown.
-- [ ] "Needs: <tech>" with one more line per tech (`RequiredTechTitles`).
-- [ ] Yellow warnings (`LCCheck`): "Warning: wrong LC type, switch to hangar|a rocket LC", or "Warning: cannot integrate
+- [x] "Unlock Cost: √N", "Tooling Cost: √N", and "Unlock Credit: √N" when either is shown.
+- [x] "Needs: <tech>" with one more line per tech (`RequiredTechTitles`).
+- [x] Yellow warnings (`LCCheck`): "Warning: wrong LC type, switch to hangar|a rocket LC", or "Warning: cannot integrate
       at Hangar|this LC:" with the failed checks (`FailedChecks`; more than 5 show 4 and "... and N more errors") and
       "Modify Hangar" or "Modify LC or select another LC".
-- [ ] "Airlaunch Capability" in the hangar editor with parts, when carriers are configured
+- [x] "Airlaunch Capability" in the hangar editor with parts, when carriers are configured
       (`ShowAirlaunchCapability`): toggles the Airlaunch Capability window (see `Airlaunch.md`).
-- [ ] "Simulate": opens the simulation configuration, locks the editor, shows the excess EC tip.
-- [ ] "Integrate" unless "Override Launch Button" is set (`EditorIntegration.Integrate`).
-- [ ] "Show/Hide Management": toggles Space Center Management, not while New/Modify LC is open.
+- [x] "Simulate": opens the simulation configuration, locks the editor, shows the excess EC tip.
+- [x] "Integrate" unless "Override Launch Button" is set (`EditorIntegration.Integrate`).
+- [x] "Show/Hide Management": toggles Space Center Management, not while New/Modify LC is open.
 
 ## Launch complex controls (build mode)
 
 Model: `EditorIntegration.GetLCState`, `CanCycleLCs`.
 
-- [ ] Right LC type (`RightType`): "<<" and ">>" in the VAB with more than one rocket LC, not while Modify LC is open
+- [x] Right LC type (`RightType`): "<<" and ">>" in the VAB with more than one rocket LC, not while Modify LC is open
       (`LCSpaceCenter.SwitchToPrevLaunchComplex` / `SwitchToNextLaunchComplex`, then the rate field resets). Between
       them "<LC name> (<mass>)", tooltip "Size limit: …\nHuman-Rated: Yes|No".
-- [ ] `CanSwitchToLC`: "Switch to LC" (tooltip about the Hangar being selected).
-- [ ] `NoLC`: "No LC Available" (tooltip "Build a new one."); `NoLCSomeConstructing`: "No LC Available Now".
-- [ ] `CanSwitchToHangar`: "Switch to Hangar" (`EditorIntegration.SwitchToHangar`); `HangarUnavailable`:
+- [x] `CanSwitchToLC`: "Switch to LC" (tooltip about the Hangar being selected).
+- [x] `NoLC`: "No LC Available" (tooltip "Build a new one."); `NoLCSomeConstructing`: "No LC Available Now".
+- [x] `CanSwitchToHangar`: "Switch to Hangar" (`EditorIntegration.SwitchToHangar`); `HangarUnavailable`:
       "Hangar Unavailable" (tooltip "The Hangar is currently being modified.").
-- [ ] "New LC" for a VAB ship (tooltip about the 10% margin): `EditorIntegration.UpdateVesselForLC`, then the New LC
+- [x] "New LC" for a VAB ship (tooltip about the 10% margin): `EditorIntegration.UpdateVesselForLC`, then the New LC
       window filled from the vessel, or the localized "build a vessel first" popup for an empty editor.
-- [ ] "Modify" with the right LC type, yellow when `LaunchComplex.CanModifyButton` is false (tooltip adds "Currently in
+- [x] "Modify" with the right LC type, yellow when `LaunchComplex.CanModifyButton` is false (tooltip adds "Currently in
       use! …"): same flow, opens Modify LC.
 
 ## Edit mode
 
 Model: `EditorEditReport`.
 
-- [ ] "Original: X%" (never below 0) and "Edited: X%" (`KCTUtilities.GetShipEditProgress`).
-- [ ] "Remaining: <time>" with tooltip saying whether it assumes the head of the list or the current place
+- [x] "Original: X%" (never below 0) and "Edited: X%" (`KCTUtilities.GetShipEditProgress`).
+- [x] "Remaining: <time>" with tooltip saying whether it assumes the head of the list or the current place
       (`IsInIntegrationList`). NaN time for a rate of 0 or less.
-- [ ] "Rollout Time: <time> at <efficiency>%" when the vessel has rollout BP.
-- [ ] "Engineer Cap: N" in the SPH or for a non-human-rated vessel at a human-rated LC, else an empty line.
-- [ ] "Save Edits" (`KCTUtilities.TrySaveShipEdits`) and "Cancel Edits" (`EditorIntegration.CancelEdits`, then back to
+- [x] "Rollout Time: <time> at <efficiency>%" when the vessel has rollout BP.
+- [x] "Engineer Cap: N" in the SPH or for a non-human-rated vessel at a human-rated LC, else an empty line.
+- [x] "Save Edits" (`KCTUtilities.TrySaveShipEdits`) and "Cancel Edits" (`EditorIntegration.CancelEdits`, then back to
       the Space Center).
-- [ ] "Simulate": opens the simulation configuration with the edited vessel (`EditorIntegration.SetLaunchedVesselFromEdit`).
-- [ ] "Fill Tanks" when the tanks aren't full (`EditorIntegration.FillTanks`).
+- [x] "Simulate": opens the simulation configuration with the edited vessel (`EditorIntegration.SetLaunchedVesselFromEdit`).
+- [x] "Fill Tanks" when the tanks aren't full (`EditorIntegration.FillTanks`).
 
 ## Not in the IMGUI version, to consider in the port
 

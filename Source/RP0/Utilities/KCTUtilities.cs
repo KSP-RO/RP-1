@@ -869,6 +869,18 @@ namespace RP0
             return anyHangar && IsSphRecoveryAvailable(FlightGlobals.ActiveVessel);
         }
 
+        /// <summary>
+        /// Whether the active vessel can be recovered into storage, and into which list: the VAB's when it can, else the SPH's.
+        /// </summary>
+        public static bool TryGetActiveVesselStorageType(out ProjectType listType)
+        {
+            listType = ProjectType.VAB;
+            if (CanRecoverActiveVesselToStorage(ProjectType.VAB))
+                return true;
+            listType = ProjectType.SPH;
+            return CanRecoverActiveVesselToStorage(ProjectType.SPH);
+        }
+
         public static bool RecoverActiveVesselToStorage(ProjectType listType)
         {
             try
@@ -1492,7 +1504,7 @@ namespace RP0
             SCMEvents.OnPersonnelChange.Fire();
             MaintenanceHandler.Instance?.ScheduleMaintenanceUpdate();
             currentLC.RecalculateBuildRates();
-            KCT_GUI.BuildRateForDisplay = null;
+            EditorIntegration.ResetRate();
         }
 
         public static void ChangeEngineers(LCSpaceCenter ksc, int delta)
@@ -1521,15 +1533,24 @@ namespace RP0
         public static void GetConstructionTooltip(ConstructionProject constr, int i, out string costTooltip, out string identifier)
         {
             identifier = constr.GetItemName() + i;
-            costTooltip = $"Remaining Cost: √{constr.RemainingCost:N0}";
+            costTooltip = $"{identifier}¶{GetConstructionSummary(constr, "√")}";
+        }
+
+        /// <summary>
+        /// What a construction builds and what is left to pay: an LC's size, a pad LC's tonnage and human rating, the
+        /// remaining cost after <paramref name="fundsSymbol"/>.
+        /// </summary>
+        public static string GetConstructionSummary(ConstructionProject constr, string fundsSymbol)
+        {
+            string summary = $"Remaining Cost: {fundsSymbol}{constr.RemainingCost:N0}";
             if (constr is LCConstructionProject lcc)
             {
                 if (lcc.lcData.lcType == LaunchComplexType.Pad)
-                    costTooltip = $"Tonnage: {LaunchComplex.SupportedMassAsPrettyTextCalc(lcc.lcData.massMax)}\nHuman-Rated: {(lcc.lcData.isHumanRated ? "Yes" : "No")}\n{costTooltip}";
+                    summary = $"Tonnage: {LaunchComplex.SupportedMassAsPrettyTextCalc(lcc.lcData.massMax)}\nHuman-Rated: {(lcc.lcData.isHumanRated ? "Yes" : "No")}\n{summary}";
 
-                costTooltip = $"Dimensions: {LaunchComplex.SupportedSizeAsPrettyTextCalc(lcc.lcData.sizeMax)}\n{costTooltip}";
+                summary = $"Dimensions: {LaunchComplex.SupportedSizeAsPrettyTextCalc(lcc.lcData.sizeMax)}\n{summary}";
             }
-            costTooltip = $"{identifier}¶{costTooltip}";
+            return summary;
         }
 
         private static float[] _padTons = null;

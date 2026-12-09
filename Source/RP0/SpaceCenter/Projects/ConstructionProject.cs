@@ -32,6 +32,9 @@ namespace RP0
 
         public double RemainingCost => -CurrencyUtils.Funds(TransactionReason, -(cost - spentCost) * RushMultiplier);
 
+        /// <summary>The share of the cost spent so far, 0 to 1.</summary>
+        public double SpentFraction => cost > 0d ? spentCost / cost : 0d;
+
         public virtual SpaceCenterFacility FacilityType
         {
             get { return SpaceCenterFacility.LaunchPad; }

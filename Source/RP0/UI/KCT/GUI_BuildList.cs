@@ -23,7 +23,8 @@ namespace RP0
         private static Guid _selectedVesselId = new Guid();
         private static bool _isSelectingLaunchSiteForVessel = true;
 
-        private static readonly NextProjectInfo _nextProject = new NextProjectInfo();
+        /// <summary>The project that finishes next, shared by both Space Center Management windows and the KAC alarm.</summary>
+        internal static readonly NextProjectInfo NextProject = new NextProjectInfo();
         private static readonly ConstructionListReport _constructionReport = new ConstructionListReport();
         private static readonly ResearchQueueReport _researchReport = new ResearchQueueReport();
         private static readonly CombinedProjectList _combinedList = new CombinedProjectList();
@@ -69,6 +70,14 @@ namespace RP0
                     _isIntegrationSelected = _isConstructionSelected = _isResearchSelected = _isCombinedSelected = false;
                     break;
             }
+        }
+
+        /// <summary>Opens the settings in place of the Space Center Management window and its vessel options.</summary>
+        public static void OpenSettingsFromBuildList()
+        {
+            GUIStates.ShowBuildList = false;
+            GUIStates.ShowBLPlus = false;
+            ShowSettings();
         }
 
         public static void ResetBLWindow(bool deselectList = true)
@@ -132,24 +141,24 @@ namespace RP0
             GUILayout.BeginVertical();
             GUILayout.BeginHorizontal();
             GUILayout.Label("Next:", _windowSkin.label);
-            _nextProject.Update();
-            ISpaceCenterProject nextThing = _nextProject.Project;
-            double timeLeft = _nextProject.TimeLeft;
+            NextProject.Update();
+            ISpaceCenterProject nextThing = NextProject.Project;
+            double timeLeft = NextProject.TimeLeft;
             if (nextThing != null)
             {
-                string txt = _nextProject.Name;
-                string locTxt = _nextProject.Location;
+                string txt = NextProject.Name;
+                string locTxt = NextProject.Location;
                 GUILayout.Label(txt);
                 GUILayout.Label(locTxt, _windowSkin.label);
                 GUILayout.Label(RP0DTUtils.GetColonFormattedTimeWithTooltip(timeLeft, txt+locTxt+nextThing.GetItemName()));
 
-                if (!HighLogic.LoadedSceneIsEditor && TimeWarp.CurrentRateIndex == 0)
+                if (NextProject.CanWarp && !KCTWarpController.IsWarping)
                 {
-                    string tooltip = timeLeft > 86400d * 365.25 * 5 ? null : $"√ Gain/Loss:\n{(SpaceCenterManagement.Instance.GetBudgetDelta(timeLeft)):N0}";
+                    string tooltip = double.IsNaN(NextProject.BudgetDelta) ? null : $"√ Gain/Loss:\n{NextProject.BudgetDelta:N0}";
                     if (GUILayout.Button(new GUIContent($"Warp to{Environment.NewLine}Complete", tooltip)))
                         KCTWarpController.Create(null); // warp to next item
                 }
-                else if (!HighLogic.LoadedSceneIsEditor && TimeWarp.CurrentRateIndex > 0 && GUILayout.Button($"Stop{Environment.NewLine}Warp"))
+                else if (NextProject.CanWarp && KCTWarpController.IsWarping && GUILayout.Button($"Stop{Environment.NewLine}Warp"))
                 {
                     KCTWarpController.StopAnyWarp();
                 }
@@ -159,7 +168,7 @@ namespace RP0
                 GUILayout.Label("No Active Projects");
             }
             GUILayout.EndHorizontal();
-            _nextProject.UpdateAlarm();
+            NextProject.UpdateAlarm();
 
             GUILayout.BeginHorizontal();
 
@@ -196,11 +205,7 @@ namespace RP0
             if (GUILayout.Button(new GUIContent("Staff", hasIdleEngineers ? "Some engineers are idle!" : (SpaceCenterManagement.Instance.Applicants > 0 ? "Applicants can be hired for free!" : "Hire/fire/reassign staff")),
                 hasIdleEngineers ? _yellowButton : (SpaceCenterManagement.Instance.Applicants > 0 ? _greenButton : GUI.skin.button)))
             {
-                GUIStates.ShowPersonnelWindow = true;
-                //GUIStates.ShowBuildList = false;
-                //GUIStates.ShowBLPlus = false;
-                _LCIndex = SpaceCenterManagement.Instance.ActiveSC.LCIndex;
-                _currentPersonnelHover = PersonnelButtonHover.None;
+                OpenStaffing();
             }
             if (GUILayout.Button("Plans"))
             {
@@ -209,11 +214,7 @@ namespace RP0
             if (HighLogic.LoadedScene == GameScenes.SPACECENTER)
             {
                 if (GUILayout.Button(_settingsTexture, GUILayout.ExpandWidth(false)))
-                {
-                    GUIStates.ShowBuildList = false;
-                    GUIStates.ShowBLPlus = false;
-                    ShowSettings();
-                }
+                    OpenSettingsFromBuildList();
             }
             GUILayout.EndHorizontal();
 
@@ -269,7 +270,7 @@ namespace RP0
                     DialogGUIBase[] options = new DialogGUIBase[2];
                     options[0] = new DialogGUIButton("Yes", () => { constr.CancelIfUnderWay(); });
                     options[1] = new DialogGUIButton("No", () => { });
-                    MultiOptionDialog diag = new MultiOptionDialog("cancelConstructionPopup", $"Are you sure you want to stop building {constr.GetItemName()}?\n\nYou have already spent <sprite=\"CurrencySpriteAsset\" name=\"Funds\" tint=1> {constr.spentRushCost:N0} funds on this construction ({(constr.spentCost / constr.cost):P0} of the total).", "Cancel Construction?", null, 300, options);
+                    MultiOptionDialog diag = new MultiOptionDialog("cancelConstructionPopup", $"Are you sure you want to stop building {constr.GetItemName()}?\n\nYou have already spent <sprite=\"CurrencySpriteAsset\" name=\"Funds\" tint=1> {constr.spentRushCost:N0} funds on this construction ({constr.SpentFraction:P0} of the total).", "Cancel Construction?", null, 300, options);
                     PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), diag, false, HighLogic.UISkin).HideGUIsWhilePopup();
                 }
 
@@ -456,30 +457,7 @@ namespace RP0
                 }
 
                 DrawTypeIcon(t);
-                VesselProject vp;
-                if (t is ReconRolloutProject r)
-                {
-                    if (r.RRType == ReconRolloutProject.RolloutReconType.Reconditioning)
-                        GUILayout.Label($"{r.LC.Name}: {r.GetItemName()} {r.launchPadID}");
-                    else if ((vp = r.AssociatedVP) != null)
-                    {
-                        if (r.RRType == ReconRolloutProject.RolloutReconType.Rollout)
-                            GUILayout.Label($"{vp.LC.Name}: Rollout {vp.shipName} to {r.launchPadID}");
-                        else if(r.RRType == ReconRolloutProject.RolloutReconType.AirlaunchMount || r.RRType == ReconRolloutProject.RolloutReconType.AirlaunchUnmount)
-                            GUILayout.Label($"{r.GetItemName()}: {vp.shipName}");
-                        else
-                            GUILayout.Label($"{vp.LC.Name}: {r.GetItemName()} {vp.shipName}");
-                    }
-                    else
-                        GUILayout.Label(r.GetItemName());
-                }
-                else if (t is VesselRepairProject)
-                {
-                    GUILayout.Label(t.GetItemName());
-                }
-                else if (t is VesselProject b)
-                    GUILayout.Label($"{b.LC.Name}: {b.GetItemName()}");
-                else if (t is ConstructionProject constr)
+                if (t is ConstructionProject constr)
                 {
                     KCTUtilities.GetConstructionTooltip(constr, i, out string costTooltip, out string identifier);
                     GUILayout.Label(new GUIContent(t.GetItemName(), "name" + costTooltip));
@@ -493,7 +471,7 @@ namespace RP0
                     GUILayout.Label(new GUIContent(course.GetItemName(), sb.ToStringAndRelease()));
                 }
                 else
-                    GUILayout.Label(t.GetItemName());
+                    GUILayout.Label(CombinedProjectList.NameOf(t));
 
                 GUILayout.Label($"{t.GetFractionComplete():P2}", GetLabelRightAlignStyle(), GUILayout.Width(_width1 / 2));
 
@@ -631,16 +609,10 @@ namespace RP0
             if (HighLogic.LoadedSceneIsFlight)
             {
                 // Recover button shown once at the top in flight, not per LC
-                if (KCTUtilities.CanRecoverActiveVesselToStorage(ProjectType.VAB) &&
+                if (KCTUtilities.TryGetActiveVesselStorageType(out ProjectType listType) &&
                     GUILayout.Button("Recover Active Vessel To Warehouse"))
                 {
-                    if (!KCTUtilities.RecoverActiveVesselToStorage(ProjectType.VAB))
-                        PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "vesselRecoverErrorPopup", "Error!", "There was an error while recovering the ship. Sometimes reloading the scene and trying again works. Sometimes a vessel just can't be recovered this way and you must use the stock recover system.", KSP.Localization.Localizer.GetStringByTag("#autoLOC_190905"), false, HighLogic.UISkin).HideGUIsWhilePopup();
-                }
-                else if (KCTUtilities.CanRecoverActiveVesselToStorage(ProjectType.SPH) &&
-                    GUILayout.Button("Recover Active Vessel To Warehouse"))
-                {
-                    if (!KCTUtilities.RecoverActiveVesselToStorage(ProjectType.SPH))
+                    if (!KCTUtilities.RecoverActiveVesselToStorage(listType))
                         PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "vesselRecoverErrorPopup", "Error!", "There was an error while recovering the ship. Sometimes reloading the scene and trying again works. Sometimes a vessel just can't be recovered this way and you must use the stock recover system.", KSP.Localization.Localizer.GetStringByTag("#autoLOC_190905"), false, HighLogic.UISkin).HideGUIsWhilePopup();
                 }
             }
@@ -697,16 +669,21 @@ namespace RP0
         /// <summary>
         /// Opens the New Launch Complex window, and closes the Launch Complexes window.
         /// </summary>
-        public static void OpenNewLC()
+        /// <param name="fromLCManagement">The Launch Complexes window opens again when the New LC window closes.</param>
+        public static void OpenNewLC(bool fromLCManagement = false)
         {
             if (HighLogic.LoadedSceneIsEditor)
                 SpaceCenterManagement.Instance.EditorRecalculation();
             GUIStates.ShowNewLC = true;
             GUIStates.ShowModifyLC = false;
+            _reopenLCManagement = fromLCManagement && GUIStates.ShowLCManagement;
             GUIStates.ShowLCManagement = false;
             _centralWindowPosition.width = 300;
             _centralWindowPosition.height = 1;
             _newLCData.Name = $"Launch Complex {SpaceCenterManagement.Instance.ActiveSC.LaunchComplexes.Count}";
+            // the new UI's window may have changed the design since these fields were last filled
+            SetStrings();
+            SetResources();
         }
 
         private static void RenderLCManagementRow()

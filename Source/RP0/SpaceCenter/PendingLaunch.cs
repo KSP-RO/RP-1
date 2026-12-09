@@ -18,6 +18,17 @@ namespace RP0
         }
 
         /// <summary>
+        /// The names of the vessels landed at the launch site.
+        /// </summary>
+        public static List<string> VesselsAt(string launchSite)
+        {
+            var names = new List<string>();
+            foreach (ProtoVessel pv in ShipConstruction.FindVesselsLandedAt(HighLogic.CurrentGame.flightState, launchSite))
+                names.Add(pv.vesselName);
+            return names;
+        }
+
+        /// <summary>
         /// Drops the vessel chosen for launch.
         /// </summary>
         public static void Cancel()

@@ -22,6 +22,21 @@ namespace RP0
         /// </summary>
         public static bool CanWarpTo(ISpaceCenterProject p) => !HighLogic.LoadedSceneIsEditor && p.GetBuildRate() > 0;
 
+        /// <summary>Time runs faster than normal, by this controller or by the player.</summary>
+        public static bool IsWarping => TimeWarp.CurrentRateIndex > 0;
+
+        /// <summary>Funds gained (or lost, below 0) by the budget until the project is done.</summary>
+        public static double BudgetDeltaUntilDone(ISpaceCenterProject p) => SpaceCenterManagement.Instance.GetBudgetDelta(p.GetTimeLeft());
+
+        /// <summary>Stops a running warp, or warps to the end of the project that finishes next.</summary>
+        public static void WarpToNextOrStop()
+        {
+            if (IsWarping)
+                StopAnyWarp();
+            else
+                Create(null);
+        }
+
         public static void Create(ISpaceCenterProject warpTarget)
         {
             if (go is GameObject)

@@ -312,7 +312,7 @@ namespace RP0
 
         private void EditorStart()
         {
-            KCT_GUI.BuildRateForDisplay = null;
+            EditorIntegration.ResetRate();
             _hasFirstRecalculated = false;
             if (!SCMSaveSettings.IsPrimarilyDisabled)
             {
@@ -1819,7 +1819,7 @@ namespace RP0
                     IsEditorRecalcuationRequired = false;
                     RecalculateEditorBuildTime(EditorLogic.fetch.ship);
                     if (isFirstRecalc)
-                        KCT_GUI.BuildRateForDisplay = null;
+                        EditorIntegration.ResetRate();
                 }
                 // make sure we're not destructing
                 else if (!_hasFirstRecalculated && this != null)

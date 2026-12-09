@@ -13,7 +13,7 @@ Feature checklist for porting the Plans window. Taken from the IMGUI code in `So
 ## Header
 
 - [ ] LC mode: "Add LC Support For:".
-- [ ] Editor, normal mode (`VesselPlans.CanAddEditorVessel`):
+- [x] Editor, normal mode (`VesselPlans.CanAddEditorVessel`):
       - `NoVessel`: inert button "No vessel available";
       - `UntitledName` / `EmptyName`: button "Cannot Add a Plan Without a Valid Name", posting "Vessel must have a name
         other than 'Untitled Space Craft'." or "Vessel must have a name" (4 s, upper center);
@@ -25,9 +25,9 @@ Feature checklist for porting the Plans window. Taken from the IMGUI code in `So
 ## List
 
 - [ ] "Name:" header, scrolling list 250 high.
-- [ ] "No vessels in plans." when there are none.
-- [ ] One row per plan whose parts all still exist (`VesselProject.AllPartsValid`), sorted by name.
-- [ ] Red "X" (normal mode only): popup "Delete plan", "Are you sure you want to remove this vessel from the plans?",
+- [x] "No vessels in plans." when there are none.
+- [x] One row per plan whose parts all still exist (`VesselProject.AllPartsValid`), sorted by name.
+- [x] Red "X" (normal mode only): popup "Delete plan", "Are you sure you want to remove this vessel from the plans?",
       Yes (`VesselPlans.RemoveAt`) / No.
 - [ ] Plan button: vessel name, tooltip "Cost: √N" (`VesselPlans.GetCost`).
       - LC mode: fills the LC form from the plan, keeping existing support.
@@ -40,7 +40,7 @@ Feature checklist for porting the Plans window. Taken from the IMGUI code in `So
           launch complex.";
         - `NoOperationalLC`: "No operational launch complex exists. Build a launch complex (or wait for one to finish
           construction) before integrating this vessel.".
-- [ ] "Close".
+- [x] "Close".
 
 ## Also used elsewhere
 

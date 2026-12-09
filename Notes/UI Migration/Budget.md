@@ -12,13 +12,13 @@ Feature checklist for porting the Budget tab of the RP-1 window and its detail v
 
 ## Shared by every view
 
-- [ ] Period selector Day / Month / Year, in each view's header ("Budget (per [Day|Month|Year])").
-- [ ] The period is saved per game (`MaintenanceHandler.guiSelectedPeriod`) and shared by all six views.
-- [ ] Period lengths: 1, 30 and 365.25 days (`MaintenancePeriod.Days()`).
-- [ ] Number format: one decimal for Day, none for Month and Year.
-- [ ] Costs show as `(1,234)`, income as `+1,234`, zero as `0`.
-- [ ] Totals are bold.
-- [ ] Values follow the game live: upkeep changes when facilities, staff or crew change; subsidy, rollouts,
+- [x] Period selector Day / Month / Year, in each view's header ("Budget (per [Day|Month|Year])").
+- [x] The period is saved per game (`MaintenanceHandler.guiSelectedPeriod`) and shared by all six views.
+- [x] Period lengths: 1, 30 and 365.25 days (`MaintenancePeriod.Days()`).
+- [x] Number format: one decimal for Day, none for Month and Year.
+- [x] Costs show as `(1,234)`, income as `+1,234`, zero as `0`.
+- [x] Totals are bold.
+- [x] Values follow the game live: upkeep changes when facilities, staff or crew change; subsidy, rollouts,
       constructions, programs and unlock credit also move with time.
 
 ## Budget (summary)
@@ -39,17 +39,17 @@ Model: `BudgetSummary`.
 | Balance | | Bold. Program budget + net + constructions + rollouts |
 | Unlock Credit | | Credit gained from research over the period |
 
-- [ ] "Warp to Fund Target" button, Space Center only, tooltip "Warps to the fund target you specify in the resulting
+- [x] "Warp to Fund Target" button, Space Center only, tooltip "Warps to the fund target you specify in the resulting
       dialog".
 
 ### Warp to Fund Target flow
 
 All steps are stock PopupDialogs. While any of them is open, the RP-1 window is hidden and KSC clicks are locked.
 
-1. [ ] Refused while automatic staff hiring runs (`SpaceCenterManagement.CanSetFundTarget`): message and "Understood".
-2. [ ] Input dialog: shows current funds and funds + unlock credit, a text field for the target (remembered while the
+1. [x] Refused while automatic staff hiring runs (`SpaceCenterManagement.CanSetFundTarget`): message and "Understood".
+2. [x] Input dialog: shows current funds and funds + unlock credit, a text field for the target (remembered while the
        scene lives), toggle "Include Unlock Credit", buttons "Estimate Time" and "Cancel".
-3. [ ] "Estimate Time" (`FundTargetProject.Plan`):
+3. [x] "Estimate Time" (`FundTargetProject.Plan`):
        - text isn't a number: "Failed to parse funds!";
        - target already reached: "Already at this funding!";
        - no time found within 2 years: error naming the limit;
@@ -58,56 +58,56 @@ All steps are stock PopupDialogs. While any of them is open, the RP-1 window is 
          - "Add Warp Target": sets the target without warping, it then shows in the Space Center Management list
            (`SpaceCenterManagement.SetFundTarget`);
          - "Cancel".
-4. [ ] "Cancel" in step 3, and closing the "already reached" or "no time found" messages, also clear the current fund
+4. [x] "Cancel" in step 3, and closing the "already reached" or "no time found" messages, also clear the current fund
        target. Decide during the port whether that is wanted.
 
 ## Facilities
 
 Model: `FacilityUpkeepReport`.
 
-- [ ] Per site, in Space Center Management order: localized site name (bold), then one row per launch complex with
+- [x] Per site, in Space Center Management order: localized site name (bold), then one row per launch complex with
       its upkeep, then the site total.
-- [ ] A launch complex being built shows " (constructing)", one being modified " (modifying)".
-- [ ] A launch complex that isn't operational and has no upkeep is left out.
-- [ ] Then one row per other building with upkeep: Administration, Astronaut Complex, Mission Control,
+- [x] A launch complex being built shows " (constructing)", one being modified " (modifying)".
+- [x] A launch complex that isn't operational and has no upkeep is left out.
+- [x] Then one row per other building with upkeep: Administration, Astronaut Complex, Mission Control,
       Tracking Station. Locked buildings are left out.
-- [ ] Grand total.
+- [x] Grand total.
 
 ## Integration
 
 Model: `IntegrationSalaryReport`.
 
-- [ ] One row per site that has integration engineers: localized site name and salary cost.
-- [ ] Total.
+- [x] One row per site that has integration engineers: localized site name and salary cost.
+- [x] Total.
 
 ## Construction
 
 Model: `ConstructionCostReport`.
 
-- [ ] Per site with constructions under way: site name and its cost over the period.
-- [ ] Under it, one row per construction with its cost over the period.
+- [x] Per site with constructions under way: site name and its cost over the period.
+- [x] Under it, one row per construction with its cost over the period.
 - [ ] Tooltip per construction: remaining cost; for a launch complex also its size limit, and for a pad its tonnage
       and whether it is human-rated (`KCTUtilities.GetConstructionTooltip`). The IMGUI version shows the text with the
       KCT tooltip id in front of it ("LC-2 0¶Dimensions: …"), because this window's tooltip code doesn't strip it. The
       port shows the text only.
-- [ ] Total.
+- [x] Total.
 
 ## Programs
 
 Model: `ProgramFundingReport`.
 
-- [ ] Per active program: title (bold), nominal deadline date, funding over the period.
-- [ ] Total.
+- [x] Per active program: title (bold), nominal deadline date, funding over the period.
+- [x] Total.
 
 ## Astronaut costs
 
 Model: `AstronautUpkeepReport`.
 
-- [ ] Corps size ("Corps: N astronauts").
-- [ ] Scrolling list (360 × 280) with columns Name, Retires NET, Upkeep. Only crew that are alive, not missing and have
+- [x] Corps size ("Corps: N astronauts").
+- [x] Scrolling list (360 × 280) with columns Name, Retires NET, Upkeep. Only crew that are alive, not missing and have
       a retirement time.
-- [ ] "Retires NET" shows "(n/a)" when retirement is turned off in the difficulty settings.
-- [ ] Below the list: base cost, operational (in flight) cost, training cost and total.
+- [x] "Retires NET" shows "(n/a)" when retirement is turned off in the difficulty settings.
+- [x] Below the list: base cost, operational (in flight) cost, training cost and total.
 
 ## Not in the IMGUI version, to consider in the port
 

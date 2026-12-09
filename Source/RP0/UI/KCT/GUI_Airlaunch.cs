@@ -311,7 +311,17 @@ namespace RP0
             GUIStates.ShowAirlaunchPrep = true;
         }
 
-        private static void CloseAirlaunchPrepWindow()
+        /// <summary>
+        /// The prep for airlaunch being set up, shared by the legacy and the new prep windows.
+        /// </summary>
+        public static AirlaunchPrepSetup AirlaunchPrep => _airlaunchPrep;
+
+        /// <summary>
+        /// The airlaunch of the launched vessel, shared by the legacy and the new airlaunch windows.
+        /// </summary>
+        public static AirlaunchLaunchSetup AirlaunchLaunch => _airlaunchLaunch;
+
+        public static void CloseAirlaunchPrepWindow()
         {
             GUIStates.ShowAirlaunchPrep = false;
             _airlaunchPrep.Close();
@@ -503,7 +513,10 @@ namespace RP0
             ClampWindow(ref _airlaunchWindowPosition, strict: true);
         }
 
-        private static void CloseAirlaunchWindow()
+        /// <summary>
+        /// Closes the airlaunch window, drops its parameters and opens Space Center Management.
+        /// </summary>
+        public static void CloseAirlaunchWindow()
         {
             _centralWindowPosition.width = 150;
             _centralWindowPosition.x = (Screen.width - 150) / 2;
@@ -515,9 +528,19 @@ namespace RP0
 
         private static void HandleLaunch()
         {
+            _errorMsg = LaunchAirlaunch();
+        }
+
+        /// <summary>
+        /// Starts the airlaunch with the current parameters: at once in a simulation, otherwise through the crew windows
+        /// for a crewable vessel or straight away. Returns why it couldn't start, or null.
+        /// </summary>
+        public static string LaunchAirlaunch()
+        {
+            string errorMsg = null;
             try
             {
-                AirlaunchParams.LaunchResult result = _airlaunchLaunch.PrepareLaunch(out _errorMsg);
+                AirlaunchParams.LaunchResult result = _airlaunchLaunch.PrepareLaunch(out errorMsg);
                 if (result == AirlaunchParams.LaunchResult.SimAirlaunchStarted)
                 {
                     ToggleVisibility(false);
@@ -541,9 +564,10 @@ namespace RP0
             }
             catch (Exception ex)
             {
-                _errorMsg = ex.Message;
+                errorMsg = ex.Message;
                 Debug.LogException(ex);
             }
+            return errorMsg;
         }
 
         #endregion

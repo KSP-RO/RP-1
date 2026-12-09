@@ -23,6 +23,15 @@ namespace RP0
 
         public double TimeLeft { get; private set; }
 
+        /// <summary>
+        /// Funds gained (or lost, below 0) by the budget until the project is done. NaN without a project, or when it is
+        /// more than five years away.
+        /// </summary>
+        public double BudgetDelta { get; private set; } = double.NaN;
+
+        /// <summary>Time can be warped to the project's end: there is one, and the scene isn't the editor.</summary>
+        public bool CanWarp => Project != null && !HighLogic.LoadedSceneIsEditor;
+
         private ISpaceCenterProject _alarmProject;
         private string _alarmName;
 
@@ -120,6 +129,7 @@ namespace RP0
             Name = txt;
             Location = locTxt;
             TimeLeft = timeLeft;
+            BudgetDelta = nextThing == null || timeLeft > 86400d * 365.25 * 5 ? double.NaN : SpaceCenterManagement.Instance.GetBudgetDelta(timeLeft);
         }
 
         /// <summary>

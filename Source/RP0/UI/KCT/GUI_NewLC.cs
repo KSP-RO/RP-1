@@ -13,7 +13,7 @@ namespace RP0
         private static string _heightLimit = "10";
         private static string _widthLimit = "2";
         private static string _lengthLimit = "2";
-        private static readonly LCDesign _lcDesign = new LCDesign();
+        private static readonly LCDesign _lcDesign = LCDesignSession.Design;
         // The stats the fields of the window edit
         private static readonly LCData _newLCData = _lcDesign.Data;
         // Text of the amount field of each resource in _lcDesign.ResourceNames
@@ -331,15 +331,9 @@ namespace RP0
             }
             if (GUILayout.Button("Cancel"))
             {
-                _overrideShowBuildPlans = false;
-                _centralWindowPosition.height = 1;
+                CloseNewLC();
                 _centralWindowPosition.width = 150;
                 _centralWindowPosition.x = (Screen.width - 150) / 2;
-                GUIStates.ShowNewLC = false;
-                GUIStates.ShowModifyLC = false;
-                GUIStates.ShowLCResources = false;
-                if (!HighLogic.LoadedSceneIsEditor || _wasShowBuildList)
-                    GUIStates.ShowBuildList = true;
             }
 
             GUILayout.EndHorizontal();
@@ -371,15 +365,9 @@ namespace RP0
                 return;
             }
 
-            _overrideShowBuildPlans = false;
-            GUIStates.ShowNewLC = false;
-            GUIStates.ShowLCResources = false;
-            GUIStates.ShowModifyLC = false;
-            _centralWindowPosition.height = 1;
+            CloseNewLC();
             _centralWindowPosition.width = 300;
             _centralWindowPosition.x = (Screen.width - 300) / 2;
-            if (!HighLogic.LoadedSceneIsEditor || _wasShowBuildList)
-                GUIStates.ShowBuildList = true;
 
             if (result == LCDesign.CommitResult.RenovationStarted)
             {
@@ -393,6 +381,28 @@ namespace RP0
                                      KSP.Localization.Localizer.GetStringByTag("#autoLOC_190905"),
                                      true,
                                      HighLogic.UISkin).HideGUIsWhilePopup();
+            }
+        }
+
+        // set when the Launch Complex Management window gave the screen to the New or Modify LC window
+        private static bool _reopenLCManagement;
+
+        /// <summary>
+        /// Closes the New or Modify Launch Complex window and shows again the window it was opened from.
+        /// </summary>
+        public static void CloseNewLC()
+        {
+            _overrideShowBuildPlans = false;
+            _centralWindowPosition.height = 1;
+            GUIStates.ShowNewLC = false;
+            GUIStates.ShowModifyLC = false;
+            GUIStates.ShowLCResources = false;
+            if (!HighLogic.LoadedSceneIsEditor || _wasShowBuildList)
+                GUIStates.ShowBuildList = true;
+            if (_reopenLCManagement)
+            {
+                GUIStates.ShowLCManagement = true;
+                _reopenLCManagement = false;
             }
         }
 

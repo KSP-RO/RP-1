@@ -20,6 +20,25 @@ namespace RP0
         /// Unassigned crew that are trained for both the vessel and this part.
         /// </summary>
         public readonly List<ProtoCrewMember> PossibleCrew = new List<ProtoCrewMember>();
+
+        /// <summary>
+        /// The assignment of a seat, or null when the seat is empty.
+        /// </summary>
+        public CrewMemberAssignment SeatAt(int seatIndex)
+        {
+            CrewMemberAssignment seat = seatIndex < Seats.Count ? Seats[seatIndex] : null;
+            return seat?.PCM != null ? seat : null;
+        }
+
+        /// <summary>
+        /// Whether an empty seat of this part can be filled from PossibleCrew.
+        /// </summary>
+        public bool CanAdd(int seatIndex) => SeatAt(seatIndex) == null && PossibleCrew.Count > 0;
+
+        /// <summary>
+        /// Whether Fill has crew to fill this part's empty seats with.
+        /// </summary>
+        public bool CanFill => PossibleCrew.Count > 0;
     }
 
     /// <summary>
@@ -54,6 +73,34 @@ namespace RP0
         /// Whether any seat is taken or any crewable part has crew that could take a seat. Set by Update.
         /// </summary>
         public bool HasAssignableCrew { get; private set; }
+
+        /// <summary>
+        /// Whether the vessel's tanks can be filled on launch.
+        /// </summary>
+        public bool CanFillTanks
+        {
+            get
+            {
+                VesselProject vessel = SpaceCenterManagement.Instance.LaunchedVessel;
+                return vessel.IsValid && !vessel.AreTanksFull();
+            }
+        }
+
+        /// <summary>
+        /// The row of the part at <paramref name="partIndex"/>, or null when it has none. Rows are refreshed by Update.
+        /// </summary>
+        public CrewedPartRow RowOf(int partIndex)
+        {
+            foreach (CrewedPartRow row in _rows)
+                if (row.PartIndex == partIndex)
+                    return row;
+            return null;
+        }
+
+        /// <summary>
+        /// Whether the crew member can still take a seat of the part at <paramref name="partIndex"/>.
+        /// </summary>
+        public bool CanAssign(int partIndex, ProtoCrewMember crew) => RowOf(partIndex)?.PossibleCrew.Contains(crew) == true;
 
         public bool ChutePartAvailable { get; private set; }
         public bool JetpackPartAvailable { get; private set; }
@@ -168,7 +215,7 @@ namespace RP0
                         if (Crew.CrewHandler.CheckCrewForPart(pcm, p.partInfo.name, false, true))
                             _possibleCrewForPart.Add(pcm);
 
-                    anyFound |= FillSeats(SpaceCenterManagement.Instance.LaunchedCrew[j].CrewList, p.CrewCapacity, _possibleCrewForPart, random, null);
+                    anyFound |= FillSeats(SpaceCenterManagement.Instance.LaunchedCrew[j].CrewList, p.CrewCapacity, _possibleCrewForPart, random);
                 }
             }
 
@@ -193,7 +240,7 @@ namespace RP0
         /// </summary>
         public void FillPart(CrewedPartRow row, bool random)
         {
-            FillSeats(row.Seats, row.Part.CrewCapacity, row.PossibleCrew, random, _rand);
+            FillSeats(row.Seats, row.Part.CrewCapacity, row.PossibleCrew, random);
         }
 
         /// <summary>
@@ -281,7 +328,7 @@ namespace RP0
             ClearPossibleCrew();
         }
 
-        private bool FillSeats(List<CrewMemberAssignment> seats, int crewCapacity, List<ProtoCrewMember> possibleCrew, bool random, System.Random rand)
+        private bool FillSeats(List<CrewMemberAssignment> seats, int crewCapacity, List<ProtoCrewMember> possibleCrew, bool random)
         {
             bool anyFound = false;
             for (int i = 0; i < crewCapacity; i++)
@@ -293,7 +340,7 @@ namespace RP0
                     continue;
 
                 anyFound = true;
-                int index = random ? (rand ?? new System.Random()).Next(possibleCrew.Count) : 0;
+                int index = random ? _rand.Next(possibleCrew.Count) : 0;
                 ProtoCrewMember crewMember = possibleCrew[index];
                 if (crewMember == null)
                     continue;
@@ -417,6 +464,26 @@ namespace RP0
 
         public Key First { get; private set; } = Key.Name;
         public Key Second { get; private set; } = Key.Level;
+
+        /// <summary>
+        /// Sets the first key. When it is the second key, the two keys swap.
+        /// </summary>
+        public void SetFirst(Key key)
+        {
+            if (key == Second)
+                Second = First;
+            First = key;
+        }
+
+        /// <summary>
+        /// Sets the second key. When it is the first key, the two keys swap.
+        /// </summary>
+        public void SetSecond(Key key)
+        {
+            if (key == First)
+                First = Second;
+            Second = key;
+        }
 
         public void PreviousFirst()
         {

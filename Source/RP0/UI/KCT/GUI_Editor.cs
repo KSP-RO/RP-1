@@ -8,7 +8,6 @@ namespace RP0
     public static partial class KCT_GUI
     {
         public static Rect EditorWindowPosition = new Rect(Screen.width / 3.5f, Screen.height / 3.5f, 275, 135);
-        public static string BuildRateForDisplay;
 
         private static bool _isEditorLocked = false;
         private static bool _wasShowBuildList = false;
@@ -26,10 +25,36 @@ namespace RP0
         private static void DrawAirlaunchCapabilityButton()
         {
             if (GUILayout.Button("Airlaunch Capability"))
-            {
-                _airlaunchCapabilityWindowPosition.height = 1;
-                GUIStates.ShowAirlaunchCapability = !GUIStates.ShowAirlaunchCapability;
-            }
+                ToggleAirlaunchCapability();
+        }
+
+        /// <summary>Shows or hides the Airlaunch Capability window of the hangar editor.</summary>
+        public static void ToggleAirlaunchCapability()
+        {
+            _airlaunchCapabilityWindowPosition.height = 1;
+            GUIStates.ShowAirlaunchCapability = !GUIStates.ShowAirlaunchCapability;
+        }
+
+        /// <summary>
+        /// Opens the simulation configuration for the vessel in the editor, and locks the editor while it is open.
+        /// <paramref name="editedVessel"/>: the vessel being edited, simulated as it is in the editor.
+        /// </summary>
+        public static void OpenSimulationConfig(VesselProject editedVessel = null)
+        {
+            _simulationConfigPosition.height = 1;
+            EditorLogic.fetch.Lock(true, true, true, "KCTGUILock");
+            GUIStates.ShowSimConfig = true;
+            if (editedVessel != null)
+                EditorIntegration.SetLaunchedVesselFromEdit(editedVessel);
+            else
+                GameplayTips.Instance.CheckAndShowExcessECTip(EditorLogic.fetch.ship);
+        }
+
+        /// <summary>Shows or hides Space Center Management from the editor, unless a New or Modify LC window is open.</summary>
+        public static void ToggleBuildListFromEditor()
+        {
+            if (!GUIStates.ShowNewLC && !GUIStates.ShowModifyLC)
+                GUIStates.ShowBuildList = !GUIStates.ShowBuildList;
         }
 
         public static void DrawEditorGUI(int windowID)
@@ -74,7 +99,7 @@ namespace RP0
 
             RenderBuildRateInputRow(report.BuildPoints, report.RateWithCurrentEngineers);
 
-            if (KSP.UI.Screens.DebugToolbar.DebugScreenSpawner.Instance?.screen?.isShown ?? false)
+            if (EditorIntegration.ShowDebugFigures)
             {
                 GUILayout.Label($"BP Cost: {report.BuildPoints:N0}");
                 GUILayout.Label($"EC: {report.EffectiveCost:N0}");
@@ -83,7 +108,7 @@ namespace RP0
             if (report.HasLeaderEffect)
                 GUILayout.Label($"Leader Effect on Integration Rate: {LocalizationHandler.FormatRatioAsPercent(report.LeaderEffect)}");
 
-            report.UpdateRate(double.TryParse(BuildRateForDisplay, out double bR) ? bR : (double?)null);
+            report.UpdateRate(EditorIntegration.ParseRate(report.RateWithCurrentEngineers));
             if (report.HasRate)
             {
                 GUILayout.Label($"Integration Time: {(report.HasPositiveRate ? RP0DTUtils.PrintDateDeltaCompact(report.IntegrationTime, true, false) : "infinity")} at {report.Efficiency:P0}");
@@ -167,22 +192,14 @@ namespace RP0
 
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Simulate"))
-            {
-                _simulationConfigPosition.height = 1;
-                EditorLogic.fetch.Lock(true, true, true, "KCTGUILock");
-                GUIStates.ShowSimConfig = true;
-                GameplayTips.Instance.CheckAndShowExcessECTip(EditorLogic.fetch.ship);
-            }
-            if (!KCTSettings.Instance.OverrideLaunchButton && GUILayout.Button("Integrate"))
+                OpenSimulationConfig();
+            if (EditorIntegration.ShowIntegrate && GUILayout.Button("Integrate"))
             {
                 EditorIntegration.Integrate();
             }
             GUILayout.EndHorizontal();
             if (GUILayout.Button("Show/Hide Management"))
-            {
-                if (!GUIStates.ShowNewLC && !GUIStates.ShowModifyLC)
-                    GUIStates.ShowBuildList = !GUIStates.ShowBuildList;
-            }
+                ToggleBuildListFromEditor();
 
             RenderEditorLaunchComplexControls();
         }
@@ -208,22 +225,16 @@ namespace RP0
             GUILayout.BeginHorizontal();
             if (rightLC)
             {
-                bool canCycle = EditorIntegration.CanCycleLCs();
-                if (canCycle && !GUIStates.ShowModifyLC && GUILayout.Button("<<", GUILayout.ExpandWidth(false)))
-                {
-                    SpaceCenterManagement.Instance.ActiveSC.SwitchToPrevLaunchComplex();
-                    BuildRateForDisplay = null;
-                }
+                bool canCycle = EditorIntegration.CanCycleLCsNow;
+                if (canCycle && GUILayout.Button("<<", GUILayout.ExpandWidth(false)))
+                    EditorIntegration.CycleLC(false);
                 GUILayout.FlexibleSpace();
                 string lcText = $"{activeLC.Name} ({activeLC.SupportedMassAsPrettyText})";
                 string lcTooltip = $"Size limit: {activeLC.SupportedSizeAsPrettyText}\nHuman-Rated: {(activeLC.IsHumanRated ? "Yes" : "No")}";
                 GUILayout.Label(new GUIContent(lcText, lcTooltip));
                 GUILayout.FlexibleSpace();
-                if (canCycle && !GUIStates.ShowModifyLC && GUILayout.Button(">>", GUILayout.ExpandWidth(false)))
-                {
-                    SpaceCenterManagement.Instance.ActiveSC.SwitchToNextLaunchComplex();
-                    BuildRateForDisplay = null;
-                }
+                if (canCycle && GUILayout.Button(">>", GUILayout.ExpandWidth(false)))
+                    EditorIntegration.CycleLC(true);
             }
             else
             {
@@ -231,7 +242,7 @@ namespace RP0
                 {
                     case EditorLCState.CanSwitchToLC:
                         if (GUILayout.Button(_gcSwitchToLC))
-                            SpaceCenterManagement.Instance.ActiveSC.SwitchToNextLaunchComplex();
+                            EditorIntegration.SwitchToLC();
                         break;
                     case EditorLCState.NoLC:
                         GUILayout.Label(_gcNoLCAvailable, GetLabelCenterAlignStyle());
@@ -251,26 +262,10 @@ namespace RP0
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
-            if (EditorLogic.fetch.ship.shipFacility == EditorFacility.VAB && GUILayout.Button(_gcNewLC))
+            if (EditorIntegration.CanBuildNewLC && GUILayout.Button(_gcNewLC))
             {
-                // The window is filled from EditorVessel, which can lag behind a ship that was just loaded.
-                if (!EditorIntegration.UpdateVesselForLC())
-                {
+                if (!TryOpenNewLCForEditorVessel())
                     ShowBuildVesselFirstDialog();
-                }
-                else
-                {
-                    SetFieldsFromVessel(SpaceCenterManagement.Instance.EditorVessel);
-
-                    _wasShowBuildList = GUIStates.ShowBuildList;
-                    GUIStates.ShowNewLC = true;
-                    GUIStates.ShowLCResources = false;
-                    GUIStates.ShowModifyLC = false;
-                    GUIStates.ShowBuildList = false;
-                    GUIStates.ShowBLPlus = false;
-                    _centralWindowPosition.width = 300;
-                    _centralWindowPosition.height = 1;
-                }
             }
             if (rightLC)
             {
@@ -312,16 +307,52 @@ namespace RP0
         /// Opens the Modify Launch Complex window for the active LC, sized for the vessel in the editor.
         /// Asks for a vessel first when the editor has none.
         /// </summary>
-        public static void OpenModifyLC()
+        /// <param name="fromLCManagement">The Launch Complexes window closes, and opens again when the Modify LC window closes.</param>
+        public static void OpenModifyLC(bool fromLCManagement = false)
+        {
+            if (!TryOpenModifyLC(fromLCManagement))
+                ShowBuildVesselFirstDialog();
+        }
+
+        /// <summary>
+        /// Opens the New Launch Complex window sized for the vessel in the editor, with a margin for upgrades.
+        /// </summary>
+        /// <returns>False, and opens nothing, when the editor holds no vessel</returns>
+        public static bool TryOpenNewLCForEditorVessel()
+        {
+            // The window is filled from EditorVessel, which can lag behind a ship that was just loaded.
+            if (!EditorIntegration.UpdateVesselForLC())
+                return false;
+
+            SetFieldsFromVessel(SpaceCenterManagement.Instance.EditorVessel);
+
+            _reopenLCManagement = false;
+            _wasShowBuildList = GUIStates.ShowBuildList;
+            GUIStates.ShowNewLC = true;
+            GUIStates.ShowLCResources = false;
+            GUIStates.ShowModifyLC = false;
+            GUIStates.ShowBuildList = false;
+            GUIStates.ShowBLPlus = false;
+            _centralWindowPosition.width = 300;
+            _centralWindowPosition.height = 1;
+            return true;
+        }
+
+        /// <summary>
+        /// Opens the Modify Launch Complex window for the active LC, sized for the vessel in the editor.
+        /// </summary>
+        /// <param name="fromLCManagement">The Launch Complexes window closes, and opens again when the Modify LC window closes.</param>
+        /// <returns>False, and opens nothing, when the editor holds no vessel</returns>
+        public static bool TryOpenModifyLC(bool fromLCManagement = false)
         {
             if (!EditorIntegration.UpdateVesselForLC())
-            {
-                ShowBuildVesselFirstDialog();
-                return;
-            }
+                return false;
 
             SetFieldsFromVesselKeepOld(SpaceCenterManagement.Instance.EditorVessel, SpaceCenterManagement.Instance.ActiveSC.ActiveLC);
 
+            _reopenLCManagement = fromLCManagement && GUIStates.ShowLCManagement;
+            if (fromLCManagement)
+                GUIStates.ShowLCManagement = false;
             _wasShowBuildList = GUIStates.ShowBuildList;
             GUIStates.ShowModifyLC = true;
             GUIStates.ShowBuildList = false;
@@ -329,6 +360,7 @@ namespace RP0
             GUIStates.ShowNewLC = false;
             GUIStates.ShowLCResources = false;
             _centralWindowPosition.width = 300;
+            return true;
         }
 
         private static void RenderEditMode()
@@ -341,7 +373,7 @@ namespace RP0
 
             RenderBuildRateInputRow(report.BuildPoints, report.RateWithCurrentEngineers);
 
-            report.UpdateRate(double.TryParse(BuildRateForDisplay, out double bR) ? bR : (double?)null);
+            report.UpdateRate(EditorIntegration.ParseRate(report.RateWithCurrentEngineers));
             if (report.HasRate)
             {
                 GUILayout.Label(new GUIContent($"Remaining: {RP0DTUtils.GetFormattedTime(report.RemainingTime, 0, false)}",
@@ -378,50 +410,39 @@ namespace RP0
             if (GUILayout.Button("Cancel Edits"))
             {
                 EditorIntegration.CancelEdits();
-
-                HighLogic.LoadScene(GameScenes.SPACECENTER);
             }
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Simulate"))
-            {
-                _simulationConfigPosition.height = 1;
-                EditorLogic.fetch.Lock(true, true, true, "KCTGUILock");
-                GUIStates.ShowSimConfig = true;
-
-                EditorIntegration.SetLaunchedVesselFromEdit(editedVessel);
-            }
+                OpenSimulationConfig(editedVessel);
             GUILayout.EndHorizontal();
 
-            if (!SpaceCenterManagement.Instance.EditorVessel.AreTanksFull() &&
+            if (EditorIntegration.CanFillTanks &&
                 GUILayout.Button("Fill Tanks"))
             {
                 EditorIntegration.FillTanks();
             }
-
-            //RenderMergeSection(ship);
         }
 
         private static void RenderBuildRateInputRow(double buildPoints, double rateWithCurEngis)
         {
-            if (BuildRateForDisplay == null)
-                BuildRateForDisplay = rateWithCurEngis.ToString();
+            EditorIntegration.ParseRate(rateWithCurEngis);
 
             GUILayout.BeginHorizontal();
             GUILayout.Label("Integration at");
 
-            BuildRateForDisplay = GUILayout.TextField(BuildRateForDisplay, GUILayout.Width(75));
+            EditorIntegration.RateText = GUILayout.TextField(EditorIntegration.RateText, GUILayout.Width(75));
             GUILayout.Label(" BP/s:");
 
             if (GUILayout.Button(_gcCurBuildRate, GUILayout.ExpandWidth(false)))
             {
-                BuildRateForDisplay = rateWithCurEngis.ToString();
+                EditorIntegration.ResetRate();
             }
 
             if (GUILayout.Button(_gcMaxBuildRate, GUILayout.ExpandWidth(false)))
             {
-                BuildRateForDisplay = EditorIntegration.GetRateWithMaxEngineers(buildPoints).ToString();
+                EditorIntegration.UseMaxEngineersRate(buildPoints);
             }
 
             GUILayout.EndHorizontal();

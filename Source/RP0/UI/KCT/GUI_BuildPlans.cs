@@ -7,8 +7,6 @@ namespace RP0
         private static Rect _buildPlansWindowPosition = new Rect(Screen.width - 300, 40, 300, 1);
         private static Vector2 _buildPlansScrollPos;
 
-        private static int _planToDelete;
-
         private static void DrawBuildPlansWindow(int id)
         {
             int butW = 20;
@@ -91,10 +89,9 @@ namespace RP0
                         }
                         else if (GUILayout.Button("X", _redButton, GUILayout.Width(butW)))
                         {
-                            _planToDelete = i;
                             _selectedVesselId = b.shipID;
                             DialogGUIBase[] options = new DialogGUIBase[2];
-                            options[0] = new DialogGUIButton("Yes", () => VesselPlans.RemoveAt(_planToDelete));
+                            options[0] = new DialogGUIButton("Yes", () => VesselPlans.Remove(b));
                             options[1] = new DialogGUIButton("No", () => { });
                             MultiOptionDialog diag = new MultiOptionDialog("scrapVesselPopup", "Are you sure you want to remove this vessel from the plans?", "Delete plan", null, options: options);
                             PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), diag, false, HighLogic.UISkin).HideGUIsWhilePopup();

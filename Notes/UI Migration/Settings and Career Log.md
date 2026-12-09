@@ -8,20 +8,20 @@ Both tabs: career games only. Scenes: Space Center, Editor, Flight.
 
 ## Settings
 
-- [ ] "Use this tab to set the required payload amount for contracts."
-- [ ] "CommSat Payload: N" with a slider from 400 to 10,000 in steps of 100 (`ContractPayloads.SetCommsPayload`).
-- [ ] "WeatherSat Payload: N", same (`ContractPayloads.SetWeatherPayload`).
-- [ ] A changed payload withdraws the offered contracts of that kind, so they come back with the new payload
+- [x] "Use this tab to set the required payload amount for contracts."
+- [x] "CommSat Payload: N" with a slider from 400 to 10,000 in steps of 100 (`ContractPayloads.SetCommsPayload`).
+- [x] "WeatherSat Payload: N", same (`ContractPayloads.SetWeatherPayload`).
+- [x] A changed payload withdraws the offered contracts of that kind, so they come back with the new payload
       (CommSat: GEO, Tundra and Molniya repeat contracts; WeatherSat: GEOWeather).
-- [ ] "Newspaper Title: (18 characters max)" text field, saved in the game settings.
-- [ ] Toggle "Use last screenshot instead of auto screenshot for Newspaper", saved in the game settings.
+- [x] "Newspaper Title: (18 characters max)" text field, saved in the game settings.
+- [x] Toggle "Use last screenshot instead of auto screenshot for Newspaper", saved in the game settings.
 
 ## Career Log
 
-- [ ] "Export to CSV" and "Export to JSON": write to the KSP folder (`CareerLog.CsvExportPath`, `JsonExportPath`) and
+- [x] "Export to CSV" and "Export to JSON": write to the KSP folder (`CareerLog.CsvExportPath`, `JsonExportPath`) and
       show the full path, or the error.
-- [ ] "Server URL:" and "Token:" fields, filled from the game settings (`CareerLog.GetWebExportSettings`).
-- [ ] "Export to web": saves the URL and token in the game settings (`CareerLog.SaveWebExportSettings`), posts the log,
+- [x] "Server URL:" and "Token:" fields, filled from the game settings (`CareerLog.GetWebExportSettings`).
+- [x] "Export to web": saves the URL and token in the game settings (`CareerLog.SaveWebExportSettings`), posts the log,
       and shows "Career progress exported to web." or the error when the request ends.
 
 ## Not in the IMGUI version, to consider in the port

@@ -20,6 +20,28 @@ namespace RP0
         private static readonly IntegrationRatePreview _integrationRatePreview = new IntegrationRatePreview();
         private static readonly ResearchRatePreview _researchRatePreview = new ResearchRatePreview();
 
+        /// <summary>
+        /// Opens the Staffing window on <paramref name="lc"/> of the active space center, or on its active LC.
+        /// </summary>
+        public static void OpenStaffing(LaunchComplex lc = null)
+        {
+            LCSpaceCenter ksc = SpaceCenterManagement.Instance.ActiveSC;
+            int index = lc == null ? -1 : ksc.LaunchComplexes.IndexOf(lc);
+            GUIStates.ShowPersonnelWindow = true;
+            _LCIndex = index >= 0 ? index : ksc.LCIndex;
+            _currentPersonnelHover = PersonnelButtonHover.None;
+        }
+
+        /// <summary>
+        /// Closes the Staffing window. It opens on the active LC again next time.
+        /// </summary>
+        public static void CloseStaffing()
+        {
+            GUIStates.ShowPersonnelWindow = false;
+            if (SpaceCenterManagement.Instance?.ActiveSC != null)
+                _LCIndex = SpaceCenterManagement.Instance.ActiveSC.LCIndex;
+        }
+
         private static void DrawPersonnelWindow(int windowID)
         {
             if (Input.GetKey(KeyCode.LeftShift))
@@ -86,8 +108,7 @@ namespace RP0
 
             if (GUILayout.Button("Close"))
             {
-                GUIStates.ShowPersonnelWindow = false;
-                _LCIndex = SpaceCenterManagement.Instance.ActiveSC.LCIndex; // reset to current active LC
+                CloseStaffing();
             }
             GUILayout.EndVertical();
             if (!Input.GetMouseButtonDown(1) && !Input.GetMouseButtonDown(2))

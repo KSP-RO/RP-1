@@ -55,7 +55,7 @@ namespace RP0
         {
             int unassigned = KSPUtils.CurrentGameIsCareer() ? lc.KSC.UnassignedEngineers : int.MaxValue;
             int limit = Math.Min(unassigned, lc.MaxEngineers - lc.Engineers);
-            return Math.Min(limit, step);
+            return Math.Max(0, Math.Min(limit, step));
         }
 
         /// <summary>
@@ -82,6 +82,40 @@ namespace RP0
         {
             if (amount > 0)
                 KCTUtilities.ChangeEngineers(lc, -amount);
+        }
+
+        /// <summary>
+        /// Assigns a step of engineers to the LC, as many as <see cref="GetAssignAmount"/> allows.
+        /// </summary>
+        public static void AssignStep(LaunchComplex lc, int step) => Assign(lc, GetAssignAmount(lc, step));
+
+        /// <summary>
+        /// Takes a step of engineers off the LC, as many as <see cref="GetUnassignAmount"/> allows.
+        /// </summary>
+        public static void UnassignStep(LaunchComplex lc, int step) => Unassign(lc, GetUnassignAmount(lc, step));
+
+        /// <summary>
+        /// Hires a step of staff, as <see cref="HireFireQuote"/> works it out. Does nothing if the funds don't cover it.
+        /// </summary>
+        public static bool HireStep(bool isResearch, int step)
+        {
+            HireFireQuote quote = HireFireQuote.Get(isResearch, step);
+            if (!quote.CanHireStep)
+                return false;
+            Hire(isResearch, quote.HireAmount);
+            return true;
+        }
+
+        /// <summary>
+        /// Fires a step of staff, as <see cref="HireFireQuote"/> works it out. Does nothing if there aren't that many to fire.
+        /// </summary>
+        public static bool FireStep(bool isResearch, int step)
+        {
+            HireFireQuote quote = HireFireQuote.Get(isResearch, step);
+            if (!quote.CanFireStep)
+                return false;
+            Fire(isResearch, quote.FireAmount);
+            return true;
         }
 
         /// <summary>
@@ -125,6 +159,29 @@ namespace RP0
         public static bool IsAutoHireTargetValid(int targetCount, LaunchComplex lc) => targetCount > GetStaffCount(lc);
 
         /// <summary>
+        /// Whether automatic hiring up to the count can start for the LC, or for researchers if the LC is null.
+        /// </summary>
+        public static AutoHireCheck CheckAutoHire(int targetCount, LaunchComplex lc)
+        {
+            if (!CanAutoHire)
+                return AutoHireCheck.FundTargetActive;
+            if (!IsAutoHireTargetValid(targetCount, lc))
+                return AutoHireCheck.NotAboveCurrent;
+            return AutoHireCheck.OK;
+        }
+
+        /// <summary>
+        /// Starts automatic hiring as <see cref="StartAutoHire"/> does, if <see cref="CheckAutoHire"/> allows it.
+        /// </summary>
+        public static AutoHireCheck TryStartAutoHire(int targetCount, double reserveFunds, LaunchComplex lc)
+        {
+            AutoHireCheck check = CheckAutoHire(targetCount, lc);
+            if (check == AutoHireCheck.OK)
+                StartAutoHire(targetCount, reserveFunds, lc);
+            return check;
+        }
+
+        /// <summary>
         /// Hires staff over time until the count is reached, keeping the reserve funds. Engineers are hired for
         /// the LC and stop at its maximum; researchers are hired if the LC is null.
         /// </summary>
@@ -146,6 +203,8 @@ namespace RP0
             SpaceCenterManagement.Instance.staffTarget = target;
         }
     }
+
+    public enum AutoHireCheck { OK, FundTargetActive, NotAboveCurrent }
 
     /// <summary>
     /// What a step of hiring or firing does and costs.
@@ -178,6 +237,16 @@ namespace RP0
         /// The change firing makes to the staff count, for previews.
         /// </summary>
         public int FireDelta => Math.Min(FireAmount, Fireable);
+
+        /// <summary>
+        /// The step hires someone and the funds cover it.
+        /// </summary>
+        public bool CanHireStep => CanAffordHire && HireAmount > 0;
+
+        /// <summary>
+        /// The step fires someone and there are that many to fire.
+        /// </summary>
+        public bool CanFireStep => CanFire && FireAmount > 0;
 
         public static HireFireQuote Get(bool isResearch, int step)
         {
@@ -231,6 +300,11 @@ namespace RP0
         public double LeaderMultiplier { get; private set; }
 
         public bool HasLeaderEffect => WorkKind == StaffedWorkKind.Vessel && Math.Abs(LeaderMultiplier - 1) > 0.001;
+
+        /// <summary>
+        /// Rate with efficiency and the leader multiplier, in BP per second.
+        /// </summary>
+        public double RateWithLeaders => Rate * LeaderMultiplier;
 
         public StaffedWorkKind WorkKind { get; private set; }
 
@@ -323,6 +397,16 @@ namespace RP0
         public ResearchProject CurrentResearch { get; private set; }
 
         public double TimeLeft { get; private set; }
+
+        /// <summary>
+        /// Rates of 0.1 a day or less read better per year.
+        /// </summary>
+        public bool IsLowRate => SciencePerDay <= 0.1 || SciencePerDayWithEfficiency <= 0.1;
+
+        /// <summary>
+        /// Days in a year of the game's calendar.
+        /// </summary>
+        public static int DaysPerYear => KSPUtil.dateTimeFormatter.Year / KSPUtil.dateTimeFormatter.Day;
 
         public void Update(int researcherDelta)
         {

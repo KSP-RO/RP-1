@@ -142,16 +142,53 @@ namespace RP0
 
             if (GUILayout.Button("Cancel"))
             {
-                GUIStates.ShowShipRoster = false;
-                GUIStates.ShowBuildList = true;
-                _crewSelection.Cancel();
-                _crewListWindowPosition.height = 1;
-
-                KCTSettings.Instance.RandomizeCrew = AssignRandomCrew;
+                CancelCrewSelect();
             }
             GUILayout.EndHorizontal();
             GUILayout.EndVertical();
             CenterWindow(ref _crewListWindowPosition);
+        }
+
+        /// <summary>
+        /// The crew selection of the vessel being launched, shared by the legacy and the new crew windows.
+        /// </summary>
+        public static LaunchCrewSelection CrewSelection => _crewSelection;
+
+        /// <summary>
+        /// The sort order of the crew picker, shared by the legacy and the new crew windows.
+        /// </summary>
+        public static CrewSortOrder CrewSortOrder => _crewSortOrder;
+
+        /// <summary>
+        /// Drops the vessel being launched and its crew, closes the crew windows and goes back to Space Center Management.
+        /// </summary>
+        public static void CancelCrewSelect()
+        {
+            GUIStates.ShowShipRoster = false;
+            GUIStates.ShowCrewSelect = false;
+            GUIStates.ShowBuildList = true;
+            _crewSelection.Cancel();
+            _crewListWindowPosition.height = 1;
+
+            KCTSettings.Instance.RandomizeCrew = AssignRandomCrew;
+        }
+
+        /// <summary>
+        /// Launches the vessel with the chosen crew and closes the crew windows. Refused while a seated crew member is in
+        /// training: <paramref name="crewInTraining"/> is that crew member.
+        /// </summary>
+        public static LaunchCrewSelection.LaunchResult LaunchWithCrew(bool fillTanks, out ProtoCrewMember crewInTraining)
+        {
+            LaunchCrewSelection.LaunchResult result = _crewSelection.Launch(fillTanks, out crewInTraining);
+            if (result != LaunchCrewSelection.LaunchResult.Launched)
+                return result;
+
+            KCTSettings.Instance.RandomizeCrew = AssignRandomCrew;
+
+            GUIStates.ShowShipRoster = false;
+            GUIStates.ShowCrewSelect = false;
+            _crewListWindowPosition.height = 1;
+            return result;
         }
 
         public static void DrawCrewSelect(int windowID)
@@ -323,18 +360,12 @@ namespace RP0
 
         private static void CheckTanksAndLaunch(bool fillTanks)
         {
-            if (_crewSelection.Launch(fillTanks, out ProtoCrewMember crewInTraining) == LaunchCrewSelection.LaunchResult.CrewInTraining)
+            if (LaunchWithCrew(fillTanks, out ProtoCrewMember crewInTraining) == LaunchCrewSelection.LaunchResult.CrewInTraining)
             {
                 PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "crewInTrainingPopup", "Cannot Launch!",
                     $"{crewInTraining.name} is currently in training and cannot be launched. Please remove them from the crew manifest.",
                     "OK", false, HighLogic.UISkin);
-                return;
             }
-
-            KCTSettings.Instance.RandomizeCrew = AssignRandomCrew;
-
-            GUIStates.ShowShipRoster = false;
-            _crewListWindowPosition.height = 1;
         }
     }
 }

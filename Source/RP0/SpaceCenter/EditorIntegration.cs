@@ -63,6 +63,52 @@ namespace RP0
         }
 
         /// <summary>
+        /// The integration rate in BP/s that the Integration Info window shows times for, as the player typed it. Null
+        /// until <see cref="ParseRate"/> fills it with the rate with the current engineers.
+        /// </summary>
+        public static string RateText { get; set; }
+
+        /// <summary>
+        /// Goes back to the rate with the current engineers, e.g. after the engineers, the LC or the vessel changed.
+        /// </summary>
+        public static void ResetRate() => RateText = null;
+
+        /// <summary>
+        /// The rate typed, after filling a cleared one with <paramref name="rateWithCurrentEngineers"/>. Null when the text
+        /// isn't a number.
+        /// </summary>
+        public static double? ParseRate(double rateWithCurrentEngineers)
+        {
+            if (RateText == null)
+                SetRate(rateWithCurrentEngineers);
+            // a rate filled in by the game is used exactly; its text is rounded for display only
+            if (RateText == _setRateText)
+                return _setRate;
+            return double.TryParse(RateText, out double rate) ? rate : (double?)null;
+        }
+
+        /// <summary>
+        /// Shows the times for the rate the active LC would have with as many engineers as the vessel can use.
+        /// </summary>
+        public static void UseMaxEngineersRate(double buildPoints) => SetRate(GetRateWithMaxEngineers(buildPoints));
+
+        private static double _setRate;
+        private static string _setRateText;
+
+        private static void SetRate(double rate)
+        {
+            _setRate = rate;
+            _setRateText = RateText = RateToText(rate);
+        }
+
+        // four significant digits, without an exponent
+        private static string RateToText(double rate)
+        {
+            string text = rate.ToString("G4");
+            return text.IndexOf('E') < 0 ? text : rate.ToString("0.##########");
+        }
+
+        /// <summary>
         /// Integration rate of the editor vessel at the active launch complex if it had as many engineers as the vessel
         /// can use.
         /// </summary>
@@ -85,13 +131,29 @@ namespace RP0
         }
 
         /// <summary>
-        /// Leaves the vessel edit without saving. The caller goes back to the Space Center.
+        /// The Integrate button is shown: the launch button doesn't integrate already.
+        /// </summary>
+        public static bool ShowIntegrate => !KCTSettings.Instance.OverrideLaunchButton;
+
+        /// <summary>
+        /// The debug toolbar is open, so the window also shows the vessel's build points and effective cost.
+        /// </summary>
+        public static bool ShowDebugFigures => KSP.UI.Screens.DebugToolbar.DebugScreenSpawner.Instance?.screen?.isShown ?? false;
+
+        /// <summary>
+        /// Leaves the vessel edit without saving and goes back to the Space Center.
         /// </summary>
         public static void CancelEdits()
         {
             RP0Debug.Log("Edits cancelled.");
             SpaceCenterManagement.ClearVesselEditMode();
+            HighLogic.LoadScene(GameScenes.SPACECENTER);
         }
+
+        /// <summary>
+        /// Some fuel tank of the vessel being edited isn't full.
+        /// </summary>
+        public static bool CanFillTanks => !SpaceCenterManagement.Instance.EditorVessel.AreTanksFull();
 
         /// <summary>
         /// Makes the edited vessel, as it is in the editor, the vessel to simulate.
@@ -158,7 +220,8 @@ namespace RP0
         /// The LC can be modified for the vessel in the editor: it is the active LC and of the editor's type.
         /// </summary>
         public static bool CanModifyLC(LaunchComplex lc) =>
-            HighLogic.LoadedSceneIsEditor && lc == SpaceCenterManagement.Instance.ActiveSC.ActiveLC && GetLCState() == EditorLCState.RightType;
+            HighLogic.LoadedSceneIsEditor && lc != null && lc == SpaceCenterManagement.Instance?.ActiveSC?.ActiveLC &&
+            GetLCState() == EditorLCState.RightType;
 
         /// <summary>
         /// Whether the player can step through the rocket LCs in the editor.
@@ -168,11 +231,38 @@ namespace RP0
             return EditorDriver.editorFacility == EditorFacility.VAB && SpaceCenterManagement.Instance.ActiveSC.LaunchComplexCountPad > 1;
         }
 
+        /// <summary>
+        /// <see cref="CanCycleLCs"/>, and no Modify Launch Complex window is open for the active LC.
+        /// </summary>
+        public static bool CanCycleLCsNow => CanCycleLCs() && !KCT_GUI.GUIStates.ShowModifyLC;
+
+        /// <summary>
+        /// Makes the next or the previous rocket LC the active one, and shows the times for its engineers.
+        /// </summary>
+        public static void CycleLC(bool next)
+        {
+            if (next)
+                SpaceCenterManagement.Instance.ActiveSC.SwitchToNextLaunchComplex();
+            else
+                SpaceCenterManagement.Instance.ActiveSC.SwitchToPrevLaunchComplex();
+            ResetRate();
+        }
+
+        /// <summary>
+        /// Leaves the Hangar for a rocket LC, with <see cref="EditorLCState.CanSwitchToLC"/>.
+        /// </summary>
+        public static void SwitchToLC() => SpaceCenterManagement.Instance.ActiveSC.SwitchToNextLaunchComplex();
+
         public static void SwitchToHangar()
         {
             LCSpaceCenter ksc = SpaceCenterManagement.Instance.ActiveSC;
             ksc.SwitchLaunchComplex(ksc.LaunchComplexes.IndexOf(ksc.Hangar));
         }
+
+        /// <summary>
+        /// A new LC can be sized for the vessel: it is a VAB vessel.
+        /// </summary>
+        public static bool CanBuildNewLC => EditorLogic.fetch?.ship != null && EditorLogic.fetch.ship.shipFacility == EditorFacility.VAB;
 
         /// <summary>
         /// Brings the editor vessel figures up to date, as they can lag behind a ship that was just loaded.

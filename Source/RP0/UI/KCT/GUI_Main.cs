@@ -23,6 +23,9 @@ namespace RP0
         private static bool _inSCSubscene = false;
         private static bool _rolloutTimeNeedsUpdate = true;
         public static bool InSCSubscene => _inSCSubscene;
+
+        /// <summary>A KCT window that takes the player's attention is open, so clicks on the KSC buildings are locked.</summary>
+        public static bool IsKSCLocked => _isKSCLocked;
         private static readonly List<GameScenes> _validScenes = new List<GameScenes> { GameScenes.FLIGHT, GameScenes.EDITOR, GameScenes.SPACECENTER, GameScenes.TRACKSTATION };
         private static GUIStyle _styleLabelRightAlign;
         private static GUIStyle _styleLabelRightAlignYellow;
@@ -52,30 +55,30 @@ namespace RP0
                 if (Milestones.NewspaperUI.IsOpen)
                     return;
 
-                if (GUIStates.ShowEditorGUI)
+                if (GUIStates.ShowEditorGUI && KCTSettings.UseLegacyUI)
                     EditorWindowPosition = DrawWindowWithTooltipSupport(EditorWindowPosition, "DrawEditorGUI", "Integration Info", DrawEditorGUI);
                 else
                     _rolloutTimeNeedsUpdate = true; // as a simpler workaround, assume that the rollout effect needs updating if Editor GUI isn't already open
-                if (GUIStates.ShowSimulationGUI)
+                if (GUIStates.ShowSimulationGUI && KCTSettings.UseLegacyUI)
                     _simulationWindowPosition = DrawWindowWithTooltipSupport(_simulationWindowPosition, "DrawSimGUI", "Simulation", DrawSimulationWindow);
-                if (GUIStates.ShowSimConfig)
+                if (GUIStates.ShowSimConfig && KCTSettings.UseLegacyUI)
                     _simulationConfigPosition = DrawWindowWithTooltipSupport(_simulationConfigPosition, "DrawSimConfGUI", "Simulation Configuration", DrawSimulationConfigure);
-                if (GUIStates.ShowSimBodyChooser)
+                if (GUIStates.ShowSimBodyChooser && KCTSettings.UseLegacyUI)
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawSimBodyGUI", "Choose Body", DrawBodyChooser);
-                if (GUIStates.ShowBuildList)
+                if (GUIStates.ShowBuildList && KCTSettings.UseLegacyUI)
                 {
                     ref Rect pos = ref (HighLogic.LoadedSceneIsEditor ? ref EditorBuildListWindowPosition : ref BuildListWindowPosition);
                     pos = DrawWindowWithTooltipSupport(pos, "DrawBuildListWindow", "Space Center Management", DrawBuildListWindow);
                 }
-                if (GUIStates.ShowClearLaunch)
+                if (GUIStates.ShowClearLaunch && KCTSettings.UseLegacyUI)
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawClearLaunch", "Launch site not clear!", DrawClearLaunch);
-                if (GUIStates.ShowShipRoster)
+                if (GUIStates.ShowShipRoster && KCTSettings.UseLegacyUI)
                     _crewListWindowPosition = DrawWindowWithTooltipSupport(_crewListWindowPosition, "DrawShipRoster", "Select Crew", DrawShipRoster);
-                if (GUIStates.ShowCrewSelect)
+                if (GUIStates.ShowCrewSelect && KCTSettings.UseLegacyUI)
                     _crewListWindowPosition = DrawWindowWithTooltipSupport(_crewListWindowPosition, "DrawCrewSelect", "Select Crew & Launch", DrawCrewSelect);
                 //if (GUIStates.ShowUpgradeWindow)
                 //    _upgradePosition = DrawWindowWithTooltipSupport(_upgradePosition, "DrawUpgradeWindow", "Upgrades", DrawUpgradeWindow);
-                if (GUIStates.ShowPersonnelWindow)
+                if (GUIStates.ShowPersonnelWindow && KCTSettings.UseLegacyUI)
                     _personnelPosition = DrawWindowWithTooltipSupport(_personnelPosition, "DrawPersonnelWindow", "Staffing", DrawPersonnelWindow);
                 if (GUIStates.ShowBLPlus)
                     _blPlusPosition = DrawWindowWithTooltipSupport(_blPlusPosition, "DrawBLPlusWindow", "Options", DrawBLPlusWindow);
@@ -89,28 +92,32 @@ namespace RP0
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawRenameWindow", "Rename", DrawRenameWindow);
                 if (GUIStates.ShowNewPad)
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawNewPadWindow", "New Launch Pad", DrawNewPadWindow);
-                if (GUIStates.ShowNewLC)
+                // Not drawn while the new UI is on as well: these windows write their fields into the design every frame,
+                // which would undo the edits made in the new UI's window.
+                bool legacyOnly = KCTSettings.UseLegacyUI && !KCTSettings.UseNewUI;
+                if (GUIStates.ShowNewLC && legacyOnly)
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawNewLCWindow", "New Launch Complex", DrawNewLCWindow);
-                if (GUIStates.ShowModifyLC)
+                if (GUIStates.ShowModifyLC && legacyOnly)
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawModifyLCWindow", "Modify Launch Complex", DrawNewLCWindow);
-                if (GUIStates.ShowLCResources)
+                if (GUIStates.ShowLCResources && legacyOnly)
                     _lcResourcesPosition = DrawWindowWithTooltipSupport(_lcResourcesPosition, "DrawLCResourcesWindow", "Resources", DrawLCResourcesWindow);
-                if (GUIStates.ShowFirstRun)
+                if (GUIStates.ShowFirstRun && KCTSettings.UseLegacyUI)
                     _firstRunWindowPosition = DrawWindowWithTooltipSupport(_firstRunWindowPosition, "DrawFirstRun", "Space Center Setup", DrawFirstRun);
                 if (GUIStates.ShowLaunchSiteSelector)
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawLaunchSiteChooser", "Select Site", DrawLaunchSiteChooser);
 
                 // Only show plans if we don't have a popup
                 // or allow overriding if New/ModifyLC is up
-                if (_overrideShowBuildPlans || (GUIStates.ShowBuildPlansWindow && !_isKSCLocked))
+                if (_overrideShowBuildPlans || (GUIStates.ShowBuildPlansWindow && !_isKSCLocked && KCTSettings.UseLegacyUI))
                     _buildPlansWindowPosition = DrawWindowWithTooltipSupport(_buildPlansWindowPosition, "DrawBuildPlansWindow", "Plans", DrawBuildPlansWindow);
 
                 // both flags can be true when it's necessary to first show ClearLaunch and then Airlaunch right after that
-                if (GUIStates.ShowAirlaunch && !GUIStates.ShowClearLaunch)
+                // Not drawn while the new UI is on as well: their text fields are written into the launch parameters every frame.
+                if (GUIStates.ShowAirlaunch && !GUIStates.ShowClearLaunch && legacyOnly)
                     _airlaunchWindowPosition = DrawWindowWithTooltipSupport(_airlaunchWindowPosition, "DrawAirlaunchWindow", "Airlaunch", DrawAirlaunchWindow);
-                if (GUIStates.ShowAirlaunchPrep)
+                if (GUIStates.ShowAirlaunchPrep && legacyOnly)
                     _airlaunchPrepWindowPosition = DrawWindowWithTooltipSupport(_airlaunchPrepWindowPosition, "DrawAirlaunchPrepWindow", "Prep for Airlaunch", DrawAirlaunchPrepWindow);
-                if (GUIStates.ShowAirlaunchCapability && HighLogic.LoadedSceneIsEditor)
+                if (GUIStates.ShowAirlaunchCapability && HighLogic.LoadedSceneIsEditor && KCTSettings.UseLegacyUI)
                     _airlaunchCapabilityWindowPosition = DrawWindowWithTooltipSupport(_airlaunchCapabilityWindowPosition, "DrawAirlaunchCapabilityWindow", "Airlaunch Capability", DrawAirlaunchCapabilityWindow);
 
                 if (_unlockEditor)

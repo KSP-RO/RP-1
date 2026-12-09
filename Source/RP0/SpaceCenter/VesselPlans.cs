@@ -1,4 +1,6 @@
-﻿namespace RP0
+﻿using System.Collections.Generic;
+
+namespace RP0
 {
     /// <summary>
     /// The vessel plans (SpaceCenterManagement.BuildPlans): saved vessels the player can integrate again without
@@ -76,11 +78,45 @@
         }
 
         /// <summary>
-        /// Removes the plan at the index of the plans list, which is sorted by name.
+        /// Fills <paramref name="into"/> with the plans whose parts all still exist, sorted by name.
         /// </summary>
-        public static void RemoveAt(int index)
+        public static void GetValid(List<VesselProject> into)
         {
-            SpaceCenterManagement.Instance.BuildPlans.RemoveAt(index);
+            into.Clear();
+            IList<VesselProject> plans = SpaceCenterManagement.Instance.BuildPlans.Values;
+            for (int i = 0; i < plans.Count; i++)
+            {
+                if (plans[i].AllPartsValid)
+                    into.Add(plans[i]);
+            }
+        }
+
+        /// <summary>
+        /// How many plans use parts that no longer exist. They are kept but can't be listed or integrated.
+        /// </summary>
+        public static int InvalidCount
+        {
+            get
+            {
+                int n = 0;
+                IList<VesselProject> plans = SpaceCenterManagement.Instance.BuildPlans.Values;
+                for (int i = 0; i < plans.Count; i++)
+                {
+                    if (!plans[i].AllPartsValid)
+                        n++;
+                }
+                return n;
+            }
+        }
+
+        /// <summary>
+        /// Removes the plan from the plans list.
+        /// </summary>
+        public static void Remove(VesselProject plan)
+        {
+            var plans = SpaceCenterManagement.Instance.BuildPlans;
+            if (plans.TryGetValue(plan.shipName, out VesselProject stored) && stored == plan)
+                plans.Remove(plan.shipName);
         }
 
         /// <summary>

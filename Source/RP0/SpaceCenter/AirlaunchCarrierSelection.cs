@@ -174,7 +174,18 @@ namespace RP0
 
             if (!_fitting.Contains(Selected))
                 Select(_fitting, null);
+            UpdateRanges();
         }
+
+        /// <summary>
+        /// Sets the entered release speed, keeping the altitude.
+        /// </summary>
+        public void SetVelocity(double velocity) => SetRelease(velocity, AltitudeValid ? Altitude : (double?)null);
+
+        /// <summary>
+        /// Sets the entered release altitude, keeping the speed.
+        /// </summary>
+        public void SetAltitude(double altitude) => SetRelease(VelocityValid ? Velocity : (double?)null, altitude);
 
         /// <summary>
         /// Sets the entered release speed and altitude, null for a value that isn't a number, and works out the
@@ -188,7 +199,11 @@ namespace RP0
                 Velocity = velocity.Value;
             if (altitude.HasValue)
                 Altitude = altitude.Value;
+            UpdateRanges();
+        }
 
+        private void UpdateRanges()
+        {
             // Each range only counts carriers that can also reach the other entered value
             var forSpeed = AltitudeValid ? _fitting.Where(c => Altitude >= c.MinAltitude && Altitude <= c.MaxAltitude).ToList() : _fitting;
             HasSpeedRange = forSpeed.Count > 0;
@@ -413,11 +428,16 @@ namespace RP0
         }
 
         /// <summary>
-        /// Simulations: the parameters use the carrier selected in <see cref="SimGrid"/>.
+        /// Simulations: the parameters use the carrier selected in <see cref="SimGrid"/>, and its release speed and
+        /// altitude when they are numbers.
         /// </summary>
         public void ApplySimCarrier()
         {
             Params.CarrierName = SimGrid.Selected?.name ?? string.Empty;
+            if (SimGrid.VelocityValid)
+                Params.Velocity = SimGrid.Velocity;
+            if (SimGrid.AltitudeValid)
+                Params.Altitude = SimGrid.Altitude;
         }
 
         /// <summary>

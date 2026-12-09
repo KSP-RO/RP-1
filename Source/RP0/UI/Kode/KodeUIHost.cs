@@ -16,6 +16,7 @@ namespace RP0.Views
         private static readonly Dictionary<Type, RP1View> _views = new Dictionary<Type, RP1View>();
 
         private readonly HashSet<RP1View> _failedSync = new HashSet<RP1View>();
+        private readonly HashSet<RP1View> _failedBuild = new HashSet<RP1View>();
         private bool _uiHidden;
 
         public static T Get<T>() where T : RP1View, new()
@@ -39,9 +40,24 @@ namespace RP0.Views
             // views that open on their own (the open state follows a legacy window) must exist before anything asks for them
             Get<RP1WindowView>();
             Get<LaunchComplexView>();
+            Get<NewLCView>();
+            Get<StaffingView>();
+            Get<CrewSelectView>();
+            Get<AirlaunchView>();
+            Get<AirlaunchPrepView>();
+            Get<AirlaunchCapabilityView>();
+            Get<ClearLaunchView>();
+            Get<FirstRunView>();
+            Get<SpaceCenterView>();
+            Get<PlansView>();
+            Get<IntegrationInfoView>();
+            Get<SimConfigView>();
+            Get<SimulationView>();
             Get<SettingsView>();
 
             Theme.Set(Theme.Flat(Theme.KspStock()));
+            // the Space Center has KSP's toolbar in the bottom-right corner
+            Toasts.Corner = HighLogic.LoadedScene == GameScenes.SPACECENTER ? ToastCorner.TopRight : ToastCorner.BottomRight;
             KodeKit.Agent.AgentServer.StartFromLaunch();
             GameEvents.onHideUI.Add(OnHideUI);
             GameEvents.onShowUI.Add(OnShowUI);
@@ -76,6 +92,11 @@ namespace RP0.Views
             foreach (RP1View v in _views.Values)
             {
                 bool want = v.IsOpen && !v.Suspended && !_uiHidden && v.AvailableInScene;
+                // a window that failed to build is tried again the next time it opens
+                if (!want)
+                    _failedBuild.Remove(v);
+                else if (_failedBuild.Contains(v))
+                    continue;
                 if (want && (v.Window == null || (v.RebuildRequested && !v.HasOpenDialog)))
                 {
                     if (v.Window != null)
@@ -107,7 +128,7 @@ namespace RP0.Views
             }
         }
 
-        private static bool TryBuild(RP1View v)
+        private bool TryBuild(RP1View v)
         {
             try
             {
@@ -117,7 +138,11 @@ namespace RP0.Views
             catch (Exception e)
             {
                 v.Destroy();
-                v.IsOpen = false;
+                _failedBuild.Add(v);
+                // Closing a view can cancel what it was open for (a launch, an LC design). Only do that when no legacy
+                // window can show it instead, so the player isn't left with a locked KSC and no window.
+                if (!KCTSettings.UseLegacyUI)
+                    v.IsOpen = false;
                 RP0Debug.LogError($"The {v.GetType().Name} window could not be built:");
                 Debug.LogException(e);
                 return false;

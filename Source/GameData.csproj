@@ -632,6 +632,42 @@
     <Content Include="..\GameData\RP-1\Contracts\Earth Stations Early\Second Generation Space Station.cfg">
       <Link>Contracts\Earth Stations Early\Second Generation Space Station.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Stations Operational\OES_AgricultureModule.cfg">
+      <Link>Contracts\Earth Stations Operational\OES_AgricultureModule.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Stations Operational\OES_AttitudeModule.cfg">
+      <Link>Contracts\Earth Stations Operational\OES_AttitudeModule.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Stations Operational\OES_ContinuousOccupation.cfg">
+      <Link>Contracts\Earth Stations Operational\OES_ContinuousOccupation.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Stations Operational\OES_CoreModule.cfg">
+      <Link>Contracts\Earth Stations Operational\OES_CoreModule.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Stations Operational\OES_ExpansionModule.cfg">
+      <Link>Contracts\Earth Stations Operational\OES_ExpansionModule.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Stations Operational\OES_Expedition.cfg">
+      <Link>Contracts\Earth Stations Operational\OES_Expedition.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Stations Operational\OES_ExtendedOccupation.cfg">
+      <Link>Contracts\Earth Stations Operational\OES_ExtendedOccupation.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Stations Operational\OES_LaboratoryModule.cfg">
+      <Link>Contracts\Earth Stations Operational\OES_LaboratoryModule.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Stations Operational\OES_PowerModule.cfg">
+      <Link>Contracts\Earth Stations Operational\OES_PowerModule.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Stations Operational\OES_Resupply.cfg">
+      <Link>Contracts\Earth Stations Operational\OES_Resupply.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Stations Operational\OES_Resupply_Rep.cfg">
+      <Link>Contracts\Earth Stations Operational\OES_Resupply_Rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Stations Operational\OES_StationScience.cfg">
+      <Link>Contracts\Earth Stations Operational\OES_StationScience.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Earth X-Plane Early\BreakSoundBarrier.cfg">
       <Link>Contracts\Earth X-Plane Early\BreakSoundBarrier.cfg</Link>
     </Content>

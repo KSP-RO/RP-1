@@ -671,17 +671,17 @@
     <Content Include="..\GameData\RP-1\Contracts\Earth X-Plane Early\XPlanesSupersonicOptionalLow.cfg">
       <Link>Contracts\Earth X-Plane Early\XPlanesSupersonicOptionalLow.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\InterstellarProbes\InterstellarMediumProbe.cfg">
-      <Link>Contracts\InterstellarProbes\InterstellarMediumProbe.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Interstellar Probes\InterstellarMediumProbe.cfg">
+      <Link>Contracts\Interstellar Probes\InterstellarMediumProbe.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\InterstellarProbes\InterstellarMediumProbe_Rep.cfg">
-      <Link>Contracts\InterstellarProbes\InterstellarMediumProbe_Rep.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Interstellar Probes\InterstellarMediumProbe_Rep.cfg">
+      <Link>Contracts\Interstellar Probes\InterstellarMediumProbe_Rep.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\InterstellarProbes\InterstellarProbe.cfg">
-      <Link>Contracts\InterstellarProbes\InterstellarProbe.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Interstellar Probes\InterstellarProbe.cfg">
+      <Link>Contracts\Interstellar Probes\InterstellarProbe.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\InterstellarProbes\InterstellarProbe_Rep.cfg">
-      <Link>Contracts\InterstellarProbes\InterstellarProbe_Rep.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Interstellar Probes\InterstellarProbe_Rep.cfg">
+      <Link>Contracts\Interstellar Probes\InterstellarProbe_Rep.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Jupiter Moon Landings\Callisto Landing.cfg">
       <Link>Contracts\Jupiter Moon Landings\Callisto Landing.cfg</Link>

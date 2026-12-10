@@ -305,6 +305,15 @@
     <Content Include="..\GameData\RP-1\Contracts\Earth Observation 3\EOS3Nimbus7.cfg">
       <Link>Contracts\Earth Observation 3\EOS3Nimbus7.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Reusable Rockets\Reuse_ExpandedHop.cfg">
+      <Link>Contracts\Earth Reusable Rockets\Reuse_ExpandedHop.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Reusable Rockets\Reuse_Hop.cfg">
+      <Link>Contracts\Earth Reusable Rockets\Reuse_Hop.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Reusable Rockets\Reuse_SuborbitalHop.cfg">
+      <Link>Contracts\Earth Reusable Rockets\Reuse_SuborbitalHop.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Earth Satellites\ComTestSat.cfg">
       <Link>Contracts\Earth Satellites\ComTestSat.cfg</Link>
     </Content>
@@ -976,15 +985,6 @@
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Records Human\CrewedSpeedRecord.cfg">
       <Link>Contracts\Records Human\CrewedSpeedRecord.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\ReuseDev\Reuse_ExpandedHop.cfg">
-      <Link>Contracts\ReuseDev\Reuse_ExpandedHop.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\ReuseDev\Reuse_Hop.cfg">
-      <Link>Contracts\ReuseDev\Reuse_Hop.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\ReuseDev\Reuse_SuborbitalHop.cfg">
-      <Link>Contracts\ReuseDev\Reuse_SuborbitalHop.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\Dione Landing.cfg">
       <Link>Contracts\Saturn Moon Landings\Dione Landing.cfg</Link>

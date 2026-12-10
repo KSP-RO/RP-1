@@ -704,63 +704,6 @@
     <Content Include="..\GameData\RP-1\Contracts\Jupiter Observation\Jupiter Probe.cfg">
       <Link>Contracts\Jupiter Observation\Jupiter Probe.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_Agriculture.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_Agriculture.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_BaseExpansion.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_BaseExpansion.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_BaseScience.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_BaseScience.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_CargoDelivery.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_CargoDelivery.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_ContinuousOccupation.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_ContinuousOccupation.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_Crew6_6Month.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_Crew6_6Month.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_ExtendedStay.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_ExtendedStay.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_FoodIndependence.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_FoodIndependence.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_LunarFueledAscent.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_LunarFueledAscent.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_LunarHydrolox.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_LunarHydrolox.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_LunarLOX.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_LunarLOX.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_LunarWater.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_LunarWater.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_NitrogenRecovery.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_NitrogenRecovery.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_RegolithMiner.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_RegolithMiner.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_RegolithProcessor.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_RegolithProcessor.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_RegolithShielding.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_RegolithShielding.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_RemoteOutpost.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_RemoteOutpost.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_RoverExpedition.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_RoverExpedition.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Lunar Habitation Operational\OLH_RoverExpedition_LongDistance.cfg">
-      <Link>Contracts\Lunar Habitation Operational\OLH_RoverExpedition_LongDistance.cfg</Link>
-    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Mars\Deimos Flyby.cfg">
       <Link>Contracts\Mars\Deimos Flyby.cfg</Link>
     </Content>
@@ -895,6 +838,63 @@
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Early\MoonSpaceStation6Month.cfg">
       <Link>Contracts\Moon Habitation Early\MoonSpaceStation6Month.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_Agriculture.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_Agriculture.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_BaseExpansion.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_BaseExpansion.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_BaseScience.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_BaseScience.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_CargoDelivery.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_CargoDelivery.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_ContinuousOccupation.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_ContinuousOccupation.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_Crew6_6Month.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_Crew6_6Month.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_ExtendedStay.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_ExtendedStay.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_FoodIndependence.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_FoodIndependence.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_LunarFueledAscent.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_LunarFueledAscent.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_LunarHydrolox.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_LunarHydrolox.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_LunarLOX.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_LunarLOX.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_LunarWater.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_LunarWater.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_NitrogenRecovery.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_NitrogenRecovery.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_RegolithMiner.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_RegolithMiner.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_RegolithProcessor.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_RegolithProcessor.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_RegolithShielding.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_RegolithShielding.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_RemoteOutpost.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_RemoteOutpost.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_RoverExpedition.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_RoverExpedition.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Habitation Operational\OLH_RoverExpedition_LongDistance.cfg">
+      <Link>Contracts\Moon Habitation Operational\OLH_RoverExpedition_LongDistance.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Moon Probes Early\LunarFlyby.cfg">
       <Link>Contracts\Moon Probes Early\LunarFlyby.cfg</Link>

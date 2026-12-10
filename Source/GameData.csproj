@@ -986,20 +986,50 @@
     <Content Include="..\GameData\RP-1\Contracts\Spaceplanes\Spaceplane_RDV.cfg">
       <Link>Contracts\Spaceplanes\Spaceplane_RDV.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\Ariel Landing.cfg">
-      <Link>Contracts\Uranian Moon Landings\Ariel Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\ArielSampleReturn.cfg">
+      <Link>Contracts\Uranian Moon Landings\ArielSampleReturn.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\Miranda Landing.cfg">
-      <Link>Contracts\Uranian Moon Landings\Miranda Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\landingAriel.cfg">
+      <Link>Contracts\Uranian Moon Landings\landingAriel.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\Oberon Landing.cfg">
-      <Link>Contracts\Uranian Moon Landings\Oberon Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\landingAriel_rep.cfg">
+      <Link>Contracts\Uranian Moon Landings\landingAriel_rep.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\Titania Landing.cfg">
-      <Link>Contracts\Uranian Moon Landings\Titania Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\landingMiranda.cfg">
+      <Link>Contracts\Uranian Moon Landings\landingMiranda.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\Umbriel Landing.cfg">
-      <Link>Contracts\Uranian Moon Landings\Umbriel Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\landingMiranda_rep.cfg">
+      <Link>Contracts\Uranian Moon Landings\landingMiranda_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\landingOberon.cfg">
+      <Link>Contracts\Uranian Moon Landings\landingOberon.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\landingOberon_rep.cfg">
+      <Link>Contracts\Uranian Moon Landings\landingOberon_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\landingTitania.cfg">
+      <Link>Contracts\Uranian Moon Landings\landingTitania.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\landingTitania_rep.cfg">
+      <Link>Contracts\Uranian Moon Landings\landingTitania_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\landingUmbriel.cfg">
+      <Link>Contracts\Uranian Moon Landings\landingUmbriel.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\landingUmbriel_rep.cfg">
+      <Link>Contracts\Uranian Moon Landings\landingUmbriel_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\MirandaSampleReturn.cfg">
+      <Link>Contracts\Uranian Moon Landings\MirandaSampleReturn.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\OberonSampleReturn.cfg">
+      <Link>Contracts\Uranian Moon Landings\OberonSampleReturn.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\TitaniaSampleReturn.cfg">
+      <Link>Contracts\Uranian Moon Landings\TitaniaSampleReturn.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Uranian Moon Landings\UmbrielSampleReturn.cfg">
+      <Link>Contracts\Uranian Moon Landings\UmbrielSampleReturn.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Venus\Venus Landing.cfg">
       <Link>Contracts\Venus\Venus Landing.cfg</Link>

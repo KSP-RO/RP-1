@@ -37,6 +37,19 @@ namespace RP0
                 return _cachedRolloutRateLeader;
             }
         }
+
+        private static void DrawAirlaunchCapabilityButton(VesselProject vessel)
+        {
+            if (vessel == null || Database.AirlaunchCarriers.Count == 0)
+                return;
+
+            if (GUILayout.Button("Airlaunch Capability"))
+            {
+                _airlaunchCapabilityWindowPosition.height = 1;
+                GUIStates.ShowAirlaunchCapability = !GUIStates.ShowAirlaunchCapability;
+            }
+        }
+
         public static void DrawEditorGUI(int windowID)
         {
             if (EditorLogic.fetch == null)
@@ -191,6 +204,9 @@ namespace RP0
                         + (isHangar ? "\nModify Hangar" : "\nModify LC or select another LC"),
                         _yellowText);
                 }
+
+                if (isHangar)
+                    DrawAirlaunchCapabilityButton(SpaceCenterManagement.Instance.EditorVessel);
             }
 
             GUILayout.BeginHorizontal();
@@ -482,6 +498,7 @@ namespace RP0
                         }
                     }
                 }
+                GameEvents.onEditorShipModified.Fire(EditorLogic.fetch.ship);
             }
 
             //RenderMergeSection(ship);

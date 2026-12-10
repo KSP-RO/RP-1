@@ -923,6 +923,27 @@
     <Content Include="..\GameData\RP-1\Contracts\Small Bodies Flyby\Vesta Flyby.cfg">
       <Link>Contracts\Small Bodies Flyby\Vesta Flyby.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Solar Exploration\CloseFlybySun.cfg">
+      <Link>Contracts\Solar Exploration\CloseFlybySun.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Solar Exploration\InclinedInnerOrbitSun.cfg">
+      <Link>Contracts\Solar Exploration\InclinedInnerOrbitSun.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Solar Exploration\InnerHeliosphereSun.cfg">
+      <Link>Contracts\Solar Exploration\InnerHeliosphereSun.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Solar Exploration\MultiPointSolarObservation.cfg">
+      <Link>Contracts\Solar Exploration\MultiPointSolarObservation.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Solar Exploration\PolarOrbitSun.cfg">
+      <Link>Contracts\Solar Exploration\PolarOrbitSun.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Solar Exploration\PolarOrbitSunExtended.cfg">
+      <Link>Contracts\Solar Exploration\PolarOrbitSunExtended.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Solar Exploration\SolarWindSampleReturn.cfg">
+      <Link>Contracts\Solar Exploration\SolarWindSampleReturn.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Sounding Rockets\DistanceSoundingDifficult.cfg">
       <Link>Contracts\Sounding Rockets\DistanceSoundingDifficult.cfg</Link>
     </Content>

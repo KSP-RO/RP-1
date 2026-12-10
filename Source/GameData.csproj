@@ -110,54 +110,6 @@
     <Content Include="..\GameData\RP-1\Contracts\Asteroid Exploration\Vesta Robotic Sample Return.cfg">
       <Link>Contracts\Asteroid Exploration\Vesta Robotic Sample Return.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Crew\CC_Circumlunar.cfg">
-      <Link>Contracts\Commercial Crew\CC_Circumlunar.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Crew\CC_CrewRotation.cfg">
-      <Link>Contracts\Commercial Crew\CC_CrewRotation.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Crew\CC_CrewRotationRep.cfg">
-      <Link>Contracts\Commercial Crew\CC_CrewRotationRep.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Crew\CC_DemoCrewed.cfg">
-      <Link>Contracts\Commercial Crew\CC_DemoCrewed.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Crew\CC_DemoUncrewed.cfg">
-      <Link>Contracts\Commercial Crew\CC_DemoUncrewed.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Crew\CC_Polar.cfg">
-      <Link>Contracts\Commercial Crew\CC_Polar.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Launch Development\CLD_BioSat.cfg">
-      <Link>Contracts\Commercial Launch Development\CLD_BioSat.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Launch Development\CLD_ComSat.cfg">
-      <Link>Contracts\Commercial Launch Development\CLD_ComSat.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Launch Development\CLD_ComSatRep.cfg">
-      <Link>Contracts\Commercial Launch Development\CLD_ComSatRep.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Launch Development\CLD_FirstSat.cfg">
-      <Link>Contracts\Commercial Launch Development\CLD_FirstSat.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Launch Development\CLD_ReentryTest.cfg">
-      <Link>Contracts\Commercial Launch Development\CLD_ReentryTest.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Launch Development\CLD_SSO.cfg">
-      <Link>Contracts\Commercial Launch Development\CLD_SSO.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Orbital Transportation\COT_Demo.cfg">
-      <Link>Contracts\Commercial Orbital Transportation\COT_Demo.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Orbital Transportation\COT_LowGReentry.cfg">
-      <Link>Contracts\Commercial Orbital Transportation\COT_LowGReentry.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Orbital Transportation\COT_Resupply.cfg">
-      <Link>Contracts\Commercial Orbital Transportation\COT_Resupply.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Commercial Orbital Transportation\COT_ResupplyRep.cfg">
-      <Link>Contracts\Commercial Orbital Transportation\COT_ResupplyRep.cfg</Link>
-    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Applications 1\EarlyComNetwork3-CA.cfg">
       <Link>Contracts\Earth Commercial Applications 1\EarlyComNetwork3-CA.cfg</Link>
     </Content>
@@ -223,6 +175,54 @@
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Applications 2\TundraRepeatComSats.cfg">
       <Link>Contracts\Earth Commercial Applications 2\TundraRepeatComSats.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Crew\CC_Circumlunar.cfg">
+      <Link>Contracts\Earth Commercial Crew\CC_Circumlunar.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Crew\CC_CrewRotation.cfg">
+      <Link>Contracts\Earth Commercial Crew\CC_CrewRotation.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Crew\CC_CrewRotationRep.cfg">
+      <Link>Contracts\Earth Commercial Crew\CC_CrewRotationRep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Crew\CC_DemoCrewed.cfg">
+      <Link>Contracts\Earth Commercial Crew\CC_DemoCrewed.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Crew\CC_DemoUncrewed.cfg">
+      <Link>Contracts\Earth Commercial Crew\CC_DemoUncrewed.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Crew\CC_Polar.cfg">
+      <Link>Contracts\Earth Commercial Crew\CC_Polar.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Launch Development\CLD_BioSat.cfg">
+      <Link>Contracts\Earth Commercial Launch Development\CLD_BioSat.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Launch Development\CLD_ComSat.cfg">
+      <Link>Contracts\Earth Commercial Launch Development\CLD_ComSat.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Launch Development\CLD_ComSatRep.cfg">
+      <Link>Contracts\Earth Commercial Launch Development\CLD_ComSatRep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Launch Development\CLD_FirstSat.cfg">
+      <Link>Contracts\Earth Commercial Launch Development\CLD_FirstSat.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Launch Development\CLD_ReentryTest.cfg">
+      <Link>Contracts\Earth Commercial Launch Development\CLD_ReentryTest.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Launch Development\CLD_SSO.cfg">
+      <Link>Contracts\Earth Commercial Launch Development\CLD_SSO.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Orbital Transport\COT_Demo.cfg">
+      <Link>Contracts\Earth Commercial Orbital Transport\COT_Demo.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Orbital Transport\COT_LowGReentry.cfg">
+      <Link>Contracts\Earth Commercial Orbital Transport\COT_LowGReentry.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Orbital Transport\COT_Resupply.cfg">
+      <Link>Contracts\Earth Commercial Orbital Transport\COT_Resupply.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Orbital Transport\COT_ResupplyRep.cfg">
+      <Link>Contracts\Earth Commercial Orbital Transport\COT_ResupplyRep.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Earth Crewed\CrewedScienceBasic.cfg">
       <Link>Contracts\Earth Crewed\CrewedScienceBasic.cfg</Link>

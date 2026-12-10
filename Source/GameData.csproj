@@ -977,26 +977,71 @@
     <Content Include="..\GameData\RP-1\Contracts\Records Human\CrewedSpeedRecord.cfg">
       <Link>Contracts\Records Human\CrewedSpeedRecord.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\Dione Landing.cfg">
-      <Link>Contracts\Saturn Moon Landings\Dione Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\DioneSampleReturn.cfg">
+      <Link>Contracts\Saturn Moon Landings\DioneSampleReturn.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\Enceladus Landing.cfg">
-      <Link>Contracts\Saturn Moon Landings\Enceladus Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\EnceladusSampleReturn.cfg">
+      <Link>Contracts\Saturn Moon Landings\EnceladusSampleReturn.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\Iapetus Landing.cfg">
-      <Link>Contracts\Saturn Moon Landings\Iapetus Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\IapetusSampleReturn.cfg">
+      <Link>Contracts\Saturn Moon Landings\IapetusSampleReturn.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\Mimas Landing.cfg">
-      <Link>Contracts\Saturn Moon Landings\Mimas Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\landingDione.cfg">
+      <Link>Contracts\Saturn Moon Landings\landingDione.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\Rhea Landing.cfg">
-      <Link>Contracts\Saturn Moon Landings\Rhea Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\landingDione_rep.cfg">
+      <Link>Contracts\Saturn Moon Landings\landingDione_rep.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\Tethys Landing.cfg">
-      <Link>Contracts\Saturn Moon Landings\Tethys Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\landingEnceladus.cfg">
+      <Link>Contracts\Saturn Moon Landings\landingEnceladus.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\Titan Landing.cfg">
-      <Link>Contracts\Saturn Moon Landings\Titan Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\landingEnceladus_rep.cfg">
+      <Link>Contracts\Saturn Moon Landings\landingEnceladus_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\landingIapetus.cfg">
+      <Link>Contracts\Saturn Moon Landings\landingIapetus.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\landingIapetus_rep.cfg">
+      <Link>Contracts\Saturn Moon Landings\landingIapetus_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\landingMimas.cfg">
+      <Link>Contracts\Saturn Moon Landings\landingMimas.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\landingMimas_rep.cfg">
+      <Link>Contracts\Saturn Moon Landings\landingMimas_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\landingRhea.cfg">
+      <Link>Contracts\Saturn Moon Landings\landingRhea.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\landingRhea_rep.cfg">
+      <Link>Contracts\Saturn Moon Landings\landingRhea_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\landingTethys.cfg">
+      <Link>Contracts\Saturn Moon Landings\landingTethys.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\landingTethys_rep.cfg">
+      <Link>Contracts\Saturn Moon Landings\landingTethys_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\landingTitan.cfg">
+      <Link>Contracts\Saturn Moon Landings\landingTitan.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\landingTitan_rep.cfg">
+      <Link>Contracts\Saturn Moon Landings\landingTitan_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\MimasSampleReturn.cfg">
+      <Link>Contracts\Saturn Moon Landings\MimasSampleReturn.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\RheaSampleReturn.cfg">
+      <Link>Contracts\Saturn Moon Landings\RheaSampleReturn.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\TethysSampleReturn.cfg">
+      <Link>Contracts\Saturn Moon Landings\TethysSampleReturn.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\TitanLakes.cfg">
+      <Link>Contracts\Saturn Moon Landings\TitanLakes.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturn Moon Landings\TitanSampleReturn.cfg">
+      <Link>Contracts\Saturn Moon Landings\TitanSampleReturn.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Saturn Observation\Dione Flyby.cfg">
       <Link>Contracts\Saturn Observation\Dione Flyby.cfg</Link>

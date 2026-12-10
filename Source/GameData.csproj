@@ -773,6 +773,54 @@
     <Content Include="..\GameData\RP-1\Contracts\Mars Crewed\PhobosLandingCrew.cfg">
       <Link>Contracts\Mars Crewed\PhobosLandingCrew.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_Agriculture.cfg">
+      <Link>Contracts\Mars Habitation\MH_Agriculture.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_BaseLanding.cfg">
+      <Link>Contracts\Mars Habitation\MH_BaseLanding.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_Cargo.cfg">
+      <Link>Contracts\Mars Habitation\MH_Cargo.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_Expedition.cfg">
+      <Link>Contracts\Mars Habitation\MH_Expedition.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_ExtendedStay.cfg">
+      <Link>Contracts\Mars Habitation\MH_ExtendedStay.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_FueledAscent.cfg">
+      <Link>Contracts\Mars Habitation\MH_FueledAscent.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_Nitrogen.cfg">
+      <Link>Contracts\Mars Habitation\MH_Nitrogen.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_Oxygen.cfg">
+      <Link>Contracts\Mars Habitation\MH_Oxygen.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_Propellant.cfg">
+      <Link>Contracts\Mars Habitation\MH_Propellant.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_Regolith.cfg">
+      <Link>Contracts\Mars Habitation\MH_Regolith.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_RemoteOutpost.cfg">
+      <Link>Contracts\Mars Habitation\MH_RemoteOutpost.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_Rover.cfg">
+      <Link>Contracts\Mars Habitation\MH_Rover.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_Rover_Rep.cfg">
+      <Link>Contracts\Mars Habitation\MH_Rover_Rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_Science.cfg">
+      <Link>Contracts\Mars Habitation\MH_Science.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_SelfSufficiency.cfg">
+      <Link>Contracts\Mars Habitation\MH_SelfSufficiency.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Habitation\MH_Water.cfg">
+      <Link>Contracts\Mars Habitation\MH_Water.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Mercury Exploration\Mercury Landing.cfg">
       <Link>Contracts\Mercury Exploration\Mercury Landing.cfg</Link>
     </Content>
@@ -1360,6 +1408,9 @@
     </Content>
     <Content Include="..\GameData\RP-1\Science\Experiments\CrewScience\LunarOrbiterCapsulesExperiments.cfg">
       <Link>Science\Experiments\CrewScience\LunarOrbiterCapsulesExperiments.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Science\Experiments\CrewScience\MarsSurfaceExperiments.cfg">
+      <Link>Science\Experiments\CrewScience\MarsSurfaceExperiments.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Science\Experiments\CrewScience\MatureCapsuleExperiments.cfg">
       <Link>Science\Experiments\CrewScience\MatureCapsuleExperiments.cfg</Link>

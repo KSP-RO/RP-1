@@ -97,7 +97,8 @@ namespace RP0
         [KSPField(isPersistant = true)] public bool DontShowFirstRunAgain = false;
         #endregion
 
-        public const int VERSION = 9;
+        public const int VERSION = 10;
+        private bool _pendingAirlaunchUpgrade;
         [KSPField(isPersistant = true)] public int LoadedSaveVersion = VERSION;
 
         [KSPField(isPersistant = true)] public bool IsFirstStart = true;
@@ -338,6 +339,46 @@ namespace RP0
         private void StartFinished()
         {
             RP0Debug.Log("DelayedStart start");
+
+            // Independent of SCM being enabled for the save: LoadedSaveVersion is already bumped, so this upgrade runs only once
+            if (_pendingAirlaunchUpgrade)
+            {
+                _pendingAirlaunchUpgrade = false;
+                // Saves older than version 10 unlocked carriers with the tech alone: purchase the upgrade of every researched carrier
+                foreach (AirlaunchTechLevel c in Database.AirlaunchCarriers)
+                {
+                    if (c.IsTechResearched && !c.IsPurchased)
+                    {
+                        PartUpgradeManager.Handler.SetUnlocked(c.UpgradeName, true);
+                        // Unlock in ECM so later carriers don't charge for this one as an unpaid prerequisite.
+                        RealFuels.EntryCostDatabase.SetUnlocked(c.UpgradeName);
+                    }
+                }
+                RealFuels.EntryCostDatabase.UpdateEntryCosts();
+
+                // Mounts from older saves have no carrier: assign the highest unlocked one at its max release speed and altitude
+                AirlaunchTechLevel best = Database.AirlaunchCarriers.LastOrDefault(c => c.IsUnlocked);
+                if (best != null)
+                {
+                    foreach (var ksc in KSCs)
+                    {
+                        foreach (var lc in ksc.LaunchComplexes)
+                        {
+                            foreach (var rr in lc.Recon_Rollout)
+                            {
+                                if (rr.RRType == ReconRolloutProject.RolloutReconType.AirlaunchMount ||
+                                    rr.RRType == ReconRolloutProject.RolloutReconType.AirlaunchUnmount)
+                                {
+                                    rr.airlaunchCarrier = best.name;
+                                    rr.airlaunchVelocity = best.MaxVelocity;
+                                    rr.airlaunchAltitude = best.MaxAltitude;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (SCMSaveSettings.Instance?.Enabled != true)
                 return;
 
@@ -637,6 +678,10 @@ namespace RP0
                         }
                     }
                     
+                    // Deferred to StartFinished, since R&D and part upgrades may not be loaded yet during OnLoad
+                    if (LoadedSaveVersion < 10)
+                        _pendingAirlaunchUpgrade = true;
+
                     LoadedSaveVersion = VERSION;
                 }
             }

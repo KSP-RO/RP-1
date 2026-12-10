@@ -731,26 +731,71 @@
     <Content Include="..\GameData\RP-1\Contracts\Saturn Observation\Titan Rover.cfg">
       <Link>Contracts\Saturn Observation\Titan Rover.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\Dione Landing.cfg">
-      <Link>Contracts\Saturnine Moon Landings\Dione Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\DioneSampleReturn.cfg">
+      <Link>Contracts\Saturnine Moon Landings\DioneSampleReturn.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\Enceladus Landing.cfg">
-      <Link>Contracts\Saturnine Moon Landings\Enceladus Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\EnceladusSampleReturn.cfg">
+      <Link>Contracts\Saturnine Moon Landings\EnceladusSampleReturn.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\Iapetus Landing.cfg">
-      <Link>Contracts\Saturnine Moon Landings\Iapetus Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\IapetusSampleReturn.cfg">
+      <Link>Contracts\Saturnine Moon Landings\IapetusSampleReturn.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\Mimas Landing.cfg">
-      <Link>Contracts\Saturnine Moon Landings\Mimas Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\landingDione.cfg">
+      <Link>Contracts\Saturnine Moon Landings\landingDione.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\Rhea Landing.cfg">
-      <Link>Contracts\Saturnine Moon Landings\Rhea Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\landingDione_rep.cfg">
+      <Link>Contracts\Saturnine Moon Landings\landingDione_rep.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\Tethys Landing.cfg">
-      <Link>Contracts\Saturnine Moon Landings\Tethys Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\landingEnceladus.cfg">
+      <Link>Contracts\Saturnine Moon Landings\landingEnceladus.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\Titan Landing.cfg">
-      <Link>Contracts\Saturnine Moon Landings\Titan Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\landingEnceladus_rep.cfg">
+      <Link>Contracts\Saturnine Moon Landings\landingEnceladus_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\landingIapetus.cfg">
+      <Link>Contracts\Saturnine Moon Landings\landingIapetus.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\landingIapetus_rep.cfg">
+      <Link>Contracts\Saturnine Moon Landings\landingIapetus_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\landingMimas.cfg">
+      <Link>Contracts\Saturnine Moon Landings\landingMimas.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\landingMimas_rep.cfg">
+      <Link>Contracts\Saturnine Moon Landings\landingMimas_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\landingRhea.cfg">
+      <Link>Contracts\Saturnine Moon Landings\landingRhea.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\landingRhea_rep.cfg">
+      <Link>Contracts\Saturnine Moon Landings\landingRhea_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\landingTethys.cfg">
+      <Link>Contracts\Saturnine Moon Landings\landingTethys.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\landingTethys_rep.cfg">
+      <Link>Contracts\Saturnine Moon Landings\landingTethys_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\landingTitan.cfg">
+      <Link>Contracts\Saturnine Moon Landings\landingTitan.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\landingTitan_rep.cfg">
+      <Link>Contracts\Saturnine Moon Landings\landingTitan_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\MimasSampleReturn.cfg">
+      <Link>Contracts\Saturnine Moon Landings\MimasSampleReturn.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\RheaSampleReturn.cfg">
+      <Link>Contracts\Saturnine Moon Landings\RheaSampleReturn.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\TethysSampleReturn.cfg">
+      <Link>Contracts\Saturnine Moon Landings\TethysSampleReturn.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\TitanLakes.cfg">
+      <Link>Contracts\Saturnine Moon Landings\TitanLakes.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Saturnine Moon Landings\TitanSampleReturn.cfg">
+      <Link>Contracts\Saturnine Moon Landings\TitanSampleReturn.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Skopos Commercial Applications 0\EarlyNavNetwork3-SCA.cfg">
       <Link>Contracts\Skopos Commercial Applications 0\EarlyNavNetwork3-SCA.cfg</Link>

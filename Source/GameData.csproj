@@ -218,6 +218,39 @@
     <Content Include="..\GameData\RP-1\Contracts\Earth Crewed Adv\Rendezvous.cfg">
       <Link>Contracts\Earth Crewed Adv\Rendezvous.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOCrewedServicing.cfg">
+      <Link>Contracts\Earth Great Observatories\GOCrewedServicing.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOCrewedServicingRepeat.cfg">
+      <Link>Contracts\Earth Great Observatories\GOCrewedServicingRepeat.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOEllipticalSpaceTelescope.cfg">
+      <Link>Contracts\Earth Great Observatories\GOEllipticalSpaceTelescope.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOFirstGenSci.cfg">
+      <Link>Contracts\Earth Great Observatories\GOFirstGenSci.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOFirstInfraredSpaceTelescope.cfg">
+      <Link>Contracts\Earth Great Observatories\GOFirstInfraredSpaceTelescope.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOHeavySpaceTelescope.cfg">
+      <Link>Contracts\Earth Great Observatories\GOHeavySpaceTelescope.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOInfraredServicing.cfg">
+      <Link>Contracts\Earth Great Observatories\GOInfraredServicing.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOLargeSpaceTelescope.cfg">
+      <Link>Contracts\Earth Great Observatories\GOLargeSpaceTelescope.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GONextGenSpaceTelescope.cfg">
+      <Link>Contracts\Earth Great Observatories\GONextGenSpaceTelescope.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOSecondGenSci.cfg">
+      <Link>Contracts\Earth Great Observatories\GOSecondGenSci.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOSolarOrbitTelescope.cfg">
+      <Link>Contracts\Earth Great Observatories\GOSolarOrbitTelescope.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Earth Observation 1\EOSCherenkov.cfg">
       <Link>Contracts\Earth Observation 1\EOSCherenkov.cfg</Link>
     </Content>
@@ -673,39 +706,6 @@
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Earth X-Plane Early\XPlanesSupersonicOptionalLow.cfg">
       <Link>Contracts\Earth X-Plane Early\XPlanesSupersonicOptionalLow.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Great Observatories\GOCrewedServicing.cfg">
-      <Link>Contracts\Great Observatories\GOCrewedServicing.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Great Observatories\GOCrewedServicingRepeat.cfg">
-      <Link>Contracts\Great Observatories\GOCrewedServicingRepeat.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Great Observatories\GOEllipticalSpaceTelescope.cfg">
-      <Link>Contracts\Great Observatories\GOEllipticalSpaceTelescope.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Great Observatories\GOFirstGenSci.cfg">
-      <Link>Contracts\Great Observatories\GOFirstGenSci.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Great Observatories\GOFirstInfraredSpaceTelescope.cfg">
-      <Link>Contracts\Great Observatories\GOFirstInfraredSpaceTelescope.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Great Observatories\GOHeavySpaceTelescope.cfg">
-      <Link>Contracts\Great Observatories\GOHeavySpaceTelescope.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Great Observatories\GOInfraredServicing.cfg">
-      <Link>Contracts\Great Observatories\GOInfraredServicing.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Great Observatories\GOLargeSpaceTelescope.cfg">
-      <Link>Contracts\Great Observatories\GOLargeSpaceTelescope.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Great Observatories\GONextGenSpaceTelescope.cfg">
-      <Link>Contracts\Great Observatories\GONextGenSpaceTelescope.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Great Observatories\GOSecondGenSci.cfg">
-      <Link>Contracts\Great Observatories\GOSecondGenSci.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Great Observatories\GOSolarOrbitTelescope.cfg">
-      <Link>Contracts\Great Observatories\GOSolarOrbitTelescope.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Jupiter Moon Landings\Callisto Landing.cfg">
       <Link>Contracts\Jupiter Moon Landings\Callisto Landing.cfg</Link>

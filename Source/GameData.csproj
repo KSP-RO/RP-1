@@ -611,6 +611,93 @@
     <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes\Spaceplane_RDV.cfg">
       <Link>Contracts\Earth Spaceplanes\Spaceplane_RDV.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_FastDeployment.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_FastDeployment.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_IP_Jupiter.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_IP_Jupiter.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_IP_Mars.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_IP_Mars.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_IP_Venus.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_IP_Venus.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_LDEF.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_LDEF.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_Photo.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_Photo.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatDeployment_30.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatDeployment_30.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatDeployment_30_Rep.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatDeployment_30_Rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatDeployment_60.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatDeployment_60.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatDeployment_60_Rep.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatDeployment_60_Rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatDeployment_90.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatDeployment_90.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatDeployment_90_Rep.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatDeployment_90_Rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatMaintenance_30.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatMaintenance_30.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatMaintenance_30_Rep.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatMaintenance_30_Rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatMaintenance_60.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatMaintenance_60.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatMaintenance_60_Rep.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatMaintenance_60_Rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatMaintenance_90.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatMaintenance_90.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatMaintenance_90_Rep.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatMaintenance_90_Rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatRetrieval_30.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatRetrieval_30.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatRetrieval_30_Rep.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatRetrieval_30_Rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatRetrieval_60.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatRetrieval_60.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatRetrieval_60_Rep.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatRetrieval_60_Rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatRetrieval_90.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatRetrieval_90.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_SatRetrieval_90_Rep.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_SatRetrieval_90_Rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_Science.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_Science.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_Spacelab.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_Spacelab.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_StationModule_Rep.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_StationModule_Rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_StationResupply_Rep.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_StationResupply_Rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Spaceplanes Operational\OpPlane_StationVisit.cfg">
+      <Link>Contracts\Earth Spaceplanes Operational\OpPlane_StationVisit.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Earth Stations Early\Early Station Science.cfg">
       <Link>Contracts\Earth Stations Early\Early Station Science.cfg</Link>
     </Content>
@@ -880,93 +967,6 @@
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Neptune Moon Landings\Triton Landing.cfg">
       <Link>Contracts\Neptune Moon Landings\Triton Landing.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_FastDeployment.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_FastDeployment.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_IP_Jupiter.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_IP_Jupiter.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_IP_Mars.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_IP_Mars.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_IP_Venus.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_IP_Venus.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_LDEF.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_LDEF.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_Photo.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_Photo.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatDeployment_30.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatDeployment_30.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatDeployment_30_Rep.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatDeployment_30_Rep.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatDeployment_60.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatDeployment_60.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatDeployment_60_Rep.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatDeployment_60_Rep.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatDeployment_90.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatDeployment_90.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatDeployment_90_Rep.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatDeployment_90_Rep.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatMaintenance_30.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatMaintenance_30.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatMaintenance_30_Rep.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatMaintenance_30_Rep.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatMaintenance_60.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatMaintenance_60.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatMaintenance_60_Rep.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatMaintenance_60_Rep.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatMaintenance_90.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatMaintenance_90.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatMaintenance_90_Rep.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatMaintenance_90_Rep.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatRetrieval_30.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatRetrieval_30.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatRetrieval_30_Rep.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatRetrieval_30_Rep.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatRetrieval_60.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatRetrieval_60.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatRetrieval_60_Rep.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatRetrieval_60_Rep.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatRetrieval_90.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatRetrieval_90.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_SatRetrieval_90_Rep.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_SatRetrieval_90_Rep.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_Science.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_Science.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_Spacelab.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_Spacelab.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_StationModule_Rep.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_StationModule_Rep.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_StationResupply_Rep.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_StationResupply_Rep.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Operational Spaceplanes\OpPlane_StationVisit.cfg">
-      <Link>Contracts\Operational Spaceplanes\OpPlane_StationVisit.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Outer Gas Giant Survey\Ariel Flyby.cfg">
       <Link>Contracts\Outer Gas Giant Survey\Ariel Flyby.cfg</Link>

@@ -218,6 +218,39 @@
     <Content Include="..\GameData\RP-1\Contracts\Earth Crewed Adv\Rendezvous.cfg">
       <Link>Contracts\Earth Crewed Adv\Rendezvous.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOCrewedServicing.cfg">
+      <Link>Contracts\Earth Great Observatories\GOCrewedServicing.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOCrewedServicingRepeat.cfg">
+      <Link>Contracts\Earth Great Observatories\GOCrewedServicingRepeat.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOEllipticalSpaceTelescope.cfg">
+      <Link>Contracts\Earth Great Observatories\GOEllipticalSpaceTelescope.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOFirstGenSci.cfg">
+      <Link>Contracts\Earth Great Observatories\GOFirstGenSci.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOFirstInfraredSpaceTelescope.cfg">
+      <Link>Contracts\Earth Great Observatories\GOFirstInfraredSpaceTelescope.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOHeavySpaceTelescope.cfg">
+      <Link>Contracts\Earth Great Observatories\GOHeavySpaceTelescope.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOInfraredServicing.cfg">
+      <Link>Contracts\Earth Great Observatories\GOInfraredServicing.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOLargeSpaceTelescope.cfg">
+      <Link>Contracts\Earth Great Observatories\GOLargeSpaceTelescope.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GONextGenSpaceTelescope.cfg">
+      <Link>Contracts\Earth Great Observatories\GONextGenSpaceTelescope.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOSecondGenSci.cfg">
+      <Link>Contracts\Earth Great Observatories\GOSecondGenSci.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Great Observatories\GOSolarOrbitTelescope.cfg">
+      <Link>Contracts\Earth Great Observatories\GOSolarOrbitTelescope.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Earth Observation 1\EOSCherenkov.cfg">
       <Link>Contracts\Earth Observation 1\EOSCherenkov.cfg</Link>
     </Content>
@@ -265,6 +298,9 @@
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Earth Observation 2\EOS2NimbusRep.cfg">
       <Link>Contracts\Earth Observation 2\EOS2NimbusRep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Observation 2\EOS2OAO.cfg">
+      <Link>Contracts\Earth Observation 2\EOS2OAO.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Earth Observation 2\EOS2OGO1.cfg">
       <Link>Contracts\Earth Observation 2\EOS2OGO1.cfg</Link>
@@ -1121,6 +1157,15 @@
     <Content Include="..\GameData\RP-1\Parts\SampleReturnCapsule\RP0SampleReturnCommand.cfg">
       <Link>Parts\SampleReturnCapsule\RP0SampleReturnCommand.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Parts\Science\BST01-EarlySpaceTelescope.cfg">
+      <Link>Parts\Science\BST01-EarlySpaceTelescope.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Parts\Science\BST02-ImprovedSpaceTelescope.cfg">
+      <Link>Parts\Science\BST02-ImprovedSpaceTelescope.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Parts\Science\BST03-AdvancedSpaceTelescope.cfg">
+      <Link>Parts\Science\BST03-AdvancedSpaceTelescope.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Parts\Science\CD01-CherenkovCounter.cfg">
       <Link>Parts\Science\CD01-CherenkovCounter.cfg</Link>
     </Content>
@@ -1153,6 +1198,15 @@
     </Content>
     <Content Include="..\GameData\RP-1\Parts\Science\IS04-VIMS.cfg">
       <Link>Parts\Science\IS04-VIMS.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Parts\Science\IST01-EarlyInfraredSpaceTelescope.cfg">
+      <Link>Parts\Science\IST01-EarlyInfraredSpaceTelescope.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Parts\Science\IST02-ImprovedInfraredSpaceTelescope.cfg">
+      <Link>Parts\Science\IST02-ImprovedInfraredSpaceTelescope.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Parts\Science\IST03-AdvancedInfraredSpaceTelescope.cfg">
+      <Link>Parts\Science\IST03-AdvancedInfraredSpaceTelescope.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Parts\Science\MAGNET01-EarlyMagnet.cfg">
       <Link>Parts\Science\MAGNET01-EarlyMagnet.cfg</Link>
@@ -1244,6 +1298,9 @@
     <Content Include="..\GameData\RP-1\Scenarios\1978Start.cfg">
       <Link>Scenarios\1978Start.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Scenarios\1986Start.cfg">
+      <Link>Scenarios\1986Start.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Scenarios\2000Start.cfg">
       <Link>Scenarios\2000Start.cfg</Link>
     </Content>
@@ -1289,6 +1346,9 @@
     <Content Include="..\GameData\RP-1\Science\CleanupParts\StockSXTVensScienceParts.cfg">
       <Link>Science\CleanupParts\StockSXTVensScienceParts.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Science\Experiments\BasicSpaceTelescope.cfg">
+      <Link>Science\Experiments\BasicSpaceTelescope.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Science\Experiments\BioSample.cfg">
       <Link>Science\Experiments\BioSample.cfg</Link>
     </Content>
@@ -1312,6 +1372,9 @@
     </Content>
     <Content Include="..\GameData\RP-1\Science\Experiments\InfraredRadiometry.cfg">
       <Link>Science\Experiments\InfraredRadiometry.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Science\Experiments\InfraredSpaceTelescope.cfg">
+      <Link>Science\Experiments\InfraredSpaceTelescope.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Science\Experiments\MagneticScan.cfg">
       <Link>Science\Experiments\MagneticScan.cfg</Link>

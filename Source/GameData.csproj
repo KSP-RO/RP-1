@@ -878,8 +878,17 @@
     <Content Include="..\GameData\RP-1\Contracts\Moon Probes Surface\MoonRover.cfg">
       <Link>Contracts\Moon Probes Surface\MoonRover.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Neptune Moon Landings\Triton Landing.cfg">
-      <Link>Contracts\Neptune Moon Landings\Triton Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Neptune Moon Landings\landingTriton_rep.cfg">
+      <Link>Contracts\Neptune Moon Landings\landingTriton_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Neptune Moon Landings\mapTriton.cfg">
+      <Link>Contracts\Neptune Moon Landings\mapTriton.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Neptune Moon Landings\TritonLander_NME.cfg">
+      <Link>Contracts\Neptune Moon Landings\TritonLander_NME.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Neptune Moon Landings\TritonSampleReturn.cfg">
+      <Link>Contracts\Neptune Moon Landings\TritonSampleReturn.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Outer Gas Giant Survey\Ariel Flyby.cfg">
       <Link>Contracts\Outer Gas Giant Survey\Ariel Flyby.cfg</Link>

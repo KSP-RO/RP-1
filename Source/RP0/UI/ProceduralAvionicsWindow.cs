@@ -449,6 +449,7 @@ namespace RP0.ProceduralAvionics
             });
 
             MonoUtilities.RefreshContextWindows(_module.part);
+            GameEvents.onEditorShipModified.Fire(EditorLogic.fetch.ship);
         }
 
         private void ApplyCorrectProcTankVolume(ModuleProceduralAvionics pm, ModuleFuelTanks rfPM, FuelTank ecTank, float extraVolumeLiters, float ecAmount)

@@ -6178,6 +6178,28 @@
         "module_tags": []
     },
     {
+        "name": "KRD-442",
+        "title": "KRD-442",
+        "description": "",
+        "mod": "Engine_Config",
+        "cost": 0,
+        "entry_cost": 0,
+        "category": "ORBITAL",
+        "info": "",
+        "year": "1977",
+        "technology": "orbitalRocketry1976",
+        "era": "",
+        "ro": true,
+        "orphan": false,
+        "rp0_conf": false,
+        "spacecraft": "TKS",
+        "engine_config": "KRD442",
+        "upgrade": false,
+        "entry_cost_mods": "20000, HypergolicPumps, PumpReignition",
+        "identical_part_name": "",
+        "module_tags": []
+    },
+    {
         "name": "KTDU-425",
         "title": "KTDU-425",
         "description": "",

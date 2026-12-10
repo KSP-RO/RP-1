@@ -446,17 +446,41 @@
     <Content Include="..\GameData\RP-1\Contracts\Human Records\CrewedSpeedRecord.cfg">
       <Link>Contracts\Human Records\CrewedSpeedRecord.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\Callisto Landing.cfg">
-      <Link>Contracts\Jovian Moon Landings\Callisto Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\CallistoSampleReturn.cfg">
+      <Link>Contracts\Jovian Moon Landings\CallistoSampleReturn.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\Europa Landing.cfg">
-      <Link>Contracts\Jovian Moon Landings\Europa Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\EuropaSampleReturn.cfg">
+      <Link>Contracts\Jovian Moon Landings\EuropaSampleReturn.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\Ganymede Landing.cfg">
-      <Link>Contracts\Jovian Moon Landings\Ganymede Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\GanymedeSampleReturn.cfg">
+      <Link>Contracts\Jovian Moon Landings\GanymedeSampleReturn.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\Io Landing.cfg">
-      <Link>Contracts\Jovian Moon Landings\Io Landing.cfg</Link>
+    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\IoSampleReturn.cfg">
+      <Link>Contracts\Jovian Moon Landings\IoSampleReturn.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\landingCallisto.cfg">
+      <Link>Contracts\Jovian Moon Landings\landingCallisto.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\landingCallisto_rep.cfg">
+      <Link>Contracts\Jovian Moon Landings\landingCallisto_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\landingEuropa.cfg">
+      <Link>Contracts\Jovian Moon Landings\landingEuropa.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\landingEuropa_rep.cfg">
+      <Link>Contracts\Jovian Moon Landings\landingEuropa_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\landingGanymede.cfg">
+      <Link>Contracts\Jovian Moon Landings\landingGanymede.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\landingGanymede_rep.cfg">
+      <Link>Contracts\Jovian Moon Landings\landingGanymede_rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\landingIo.cfg">
+      <Link>Contracts\Jovian Moon Landings\landingIo.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jovian Moon Landings\landingIo_rep.cfg">
+      <Link>Contracts\Jovian Moon Landings\landingIo_rep.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Jupiter Observation\Callisto Flyby.cfg">
       <Link>Contracts\Jupiter Observation\Callisto Flyby.cfg</Link>

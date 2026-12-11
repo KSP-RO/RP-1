@@ -40,7 +40,7 @@ namespace RP0
         public double lastRepUpdate = 0d;
 
         [KSPField(isPersistant = true)]
-        public MaintenanceGUI.MaintenancePeriod guiSelectedPeriod = MaintenanceGUI.MaintenancePeriod.Day;
+        public MaintenancePeriod guiSelectedPeriod = MaintenancePeriod.Day;
 
         public readonly Dictionary<string, double> IntegrationSalaries = new Dictionary<string, double>();
         public double Researchers => SpaceCenterManagement.Instance.Researchers;
@@ -76,8 +76,13 @@ namespace RP0
                 foreach (double d in IntegrationSalaries.Values)
                     tmp += d;
 
-                return tmp * Database.SettingsSC.salaryEngineers / 365.25d;
+                return GetIntegrationSalaryPerDay(tmp);
             }
+        }
+
+        public static double GetIntegrationSalaryPerDay(double engineers)
+        {
+            return engineers * Database.SettingsSC.salaryEngineers / 365.25d;
         }
 
         public struct SubsidyDetails
@@ -310,6 +315,11 @@ namespace RP0
 
             return LCUpkeep(lc, lc.LaunchPadCount);
         }
+
+        /// <summary>
+        /// The LC's upkeep over a number of days as a change of funds after currency modifiers: below 0 is a cost.
+        /// </summary>
+        public double LCUpkeepFunds(LaunchComplex lc, double days) => CurrencyUtils.Funds(TransactionReasonsRP0.StructureRepairLC, -LCUpkeep(lc) * days);
 
         private bool TryGetFacilityDailyMaintenance(SpaceCenterFacility facility, int level, out double cost)
         {

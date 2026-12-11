@@ -7,8 +7,6 @@ namespace RP0
         private static Rect _buildPlansWindowPosition = new Rect(Screen.width - 300, 40, 300, 1);
         private static Vector2 _buildPlansScrollPos;
 
-        private static int _planToDelete;
-
         private static void DrawBuildPlansWindow(int id)
         {
             int butW = 20;
@@ -27,37 +25,35 @@ namespace RP0
             {
                 if (HighLogic.LoadedSceneIsEditor)
                 {
-                    if (EditorLogic.fetch.ship != null && EditorLogic.fetch.ship.Parts != null && EditorLogic.fetch.ship.Parts.Count > 0)
+                    VesselPlans.AddCheck addCheck = VesselPlans.CanAddEditorVessel();
+                    if (addCheck == VesselPlans.AddCheck.NoVessel)
                     {
-                        if (EditorLogic.fetch.ship.shipName == "Untitled Space Craft" || EditorLogic.fetch.ship.shipName == "")
+                        GUILayout.Button("No vessel available", GUILayout.Height(2 * 22));
+                    }
+                    else if (addCheck != VesselPlans.AddCheck.Ok)
+                    {
+                        if (GUILayout.Button("Cannot Add a Plan Without a Valid Name", GUILayout.Height(2 * 22)))
                         {
-                            if (GUILayout.Button("Cannot Add a Plan Without a Valid Name", GUILayout.Height(2 * 22)))
+                            if (addCheck == VesselPlans.AddCheck.UntitledName)
                             {
-                                if (EditorLogic.fetch.ship.shipName == "Untitled Space Craft")
-                                {
-                                    var message = new ScreenMessage("Vessel must have a name other than 'Untitled Space Craft'.", 4f, ScreenMessageStyle.UPPER_CENTER);
-                                    ScreenMessages.PostScreenMessage(message);
-                                }
-                                else
-                                {
-                                    var message = new ScreenMessage("Vessel must have a name", 4f, ScreenMessageStyle.UPPER_CENTER);
-                                    ScreenMessages.PostScreenMessage(message);
-                                }
+                                var message = new ScreenMessage("Vessel must have a name other than 'Untitled Space Craft'.", 4f, ScreenMessageStyle.UPPER_CENTER);
+                                ScreenMessages.PostScreenMessage(message);
                             }
-                        }
-                        else
-                        {
-                            GUILayout.BeginHorizontal();
-                            if (GUILayout.Button("Add To Plans", GUILayout.Height(2 * 22)))
+                            else
                             {
-                                AddVesselToPlansList();
+                                var message = new ScreenMessage("Vessel must have a name", 4f, ScreenMessageStyle.UPPER_CENTER);
+                                ScreenMessages.PostScreenMessage(message);
                             }
-                            GUILayout.EndHorizontal();
                         }
                     }
                     else
                     {
-                        GUILayout.Button("No vessel available", GUILayout.Height(2 * 22));
+                        GUILayout.BeginHorizontal();
+                        if (GUILayout.Button("Add To Plans", GUILayout.Height(2 * 22)))
+                        {
+                            VesselPlans.AddEditorVessel();
+                        }
+                        GUILayout.EndHorizontal();
                     }
                 }
                 GUILayout.Space(10);
@@ -93,16 +89,15 @@ namespace RP0
                         }
                         else if (GUILayout.Button("X", _redButton, GUILayout.Width(butW)))
                         {
-                            _planToDelete = i;
                             _selectedVesselId = b.shipID;
                             DialogGUIBase[] options = new DialogGUIBase[2];
-                            options[0] = new DialogGUIButton("Yes", RemoveVesselFromPlans);
+                            options[0] = new DialogGUIButton("Yes", () => VesselPlans.Remove(b));
                             options[1] = new DialogGUIButton("No", () => { });
                             MultiOptionDialog diag = new MultiOptionDialog("scrapVesselPopup", "Are you sure you want to remove this vessel from the plans?", "Delete plan", null, options: options);
                             PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), diag, false, HighLogic.UISkin).HideGUIsWhilePopup();
                         }
 
-                        if (GUILayout.Button(new GUIContent(b.shipName, $"Cost: √{-CurrencyUtils.Funds(TransactionReasonsRP0.VesselPurchase, -b.cost):N0}")))
+                        if (GUILayout.Button(new GUIContent(b.shipName, $"Cost: √{VesselPlans.GetCost(b):N0}")))
                         {
                             if (lcMode)
                             {
@@ -110,10 +105,7 @@ namespace RP0
                             }
                             else
                             {
-                                var copy = b.CreateCopy();
-                                LaunchComplex targetLC = FindCompatibleLCForPlan(copy);
-                                if (targetLC != null)
-                                    KCTUtilities.TryAddVesselToBuildList(copy, skipPartChecks: true, targetLC);
+                                ShowIntegratePlanResult(VesselPlans.Integrate(b));
                             }
                         }
                     }
@@ -132,91 +124,29 @@ namespace RP0
             GUI.DragWindow();
         }
 
-        // Following is mostly duplicating the AddVesselToBuildList set of methods
-        public static void AddVesselToPlansList()
+        public static void AddVesselToPlansList(VesselProject vp) => VesselPlans.Add(vp);
+
+        private static void ShowIntegratePlanResult(VesselPlans.IntegrateResult result)
         {
-            AddVesselToPlansList(EditorLogic.fetch.launchSiteName);
-        }
-
-        public static void AddVesselToPlansList(string launchSite)
-        {
-            if (string.IsNullOrEmpty(launchSite))
+            string msg;
+            switch (result)
             {
-                launchSite = EditorLogic.fetch.launchSiteName;
-            }
-            VesselProject vp = new VesselProject(EditorLogic.fetch.ship, launchSite, EditorLogic.FlagURL, true)
-            {
-                shipName = EditorLogic.fetch.shipNameField.text,
-                LCID = System.Guid.Empty
-            };
-
-            var v = new VesselBuildValidator
-            {
-                SuccessAction = AddVesselToPlansList,
-                CheckAvailableFunds = false,
-                BypassFacilityRequirements = true
-            };
-            v.ProcessVessel(vp);
-        }
-
-        public static void AddVesselToPlansList(VesselProject vp)
-        {
-            ScreenMessage message;
-            if (SpaceCenterManagement.Instance.BuildPlans.ContainsKey(vp.shipName))
-            {
-                SpaceCenterManagement.Instance.BuildPlans.Remove(vp.shipName);
-                message = new ScreenMessage($"Replacing previous plan for {vp.shipName} in the Plans list.", 4f, ScreenMessageStyle.UPPER_CENTER);
-                ScreenMessages.PostScreenMessage(message);
-            }
-            SpaceCenterManagement.Instance.BuildPlans.Add(vp.shipName, vp);
-
-            RP0Debug.Log($"Added {vp.shipName} to plans list at KSC {SpaceCenterManagement.Instance.ActiveSC.KSCName}. Cost: {vp.cost}");
-            RP0Debug.Log($"Launch site is {vp.launchSite}");
-            string text = $"Added {vp.shipName} to plans list.";
-            message = new ScreenMessage(text, 4f, ScreenMessageStyle.UPPER_CENTER);
-            ScreenMessages.PostScreenMessage(message);
-        }
-
-        private static void RemoveVesselFromPlans()
-        {
-            SpaceCenterManagement.Instance.BuildPlans.RemoveAt(_planToDelete);
-        }
-
-        private static LaunchComplex FindCompatibleLCForPlan(VesselProject vp)
-        {
-            LCSpaceCenter sc = SpaceCenterManagement.Instance.ActiveSC;
-
-            if (vp.Type == ProjectType.SPH)
-            {
-                if (sc.Hangar.IsOperational)
-                    return sc.Hangar;
-
-                PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "buildPlansNoLCPopup",
-                    "No Suitable Launch Complex!",
-                    "The Hangar is not operational. Wait for it to finish renovating before integrating this vessel.",
-                    "Acknowledged", false, HighLogic.UISkin).HideGUIsWhilePopup();
-                return null;
+                case VesselPlans.IntegrateResult.HangarNotOperational:
+                    msg = "The Hangar is not operational. Wait for it to finish renovating before integrating this vessel.";
+                    break;
+                case VesselPlans.IntegrateResult.NoCompatibleLC:
+                    msg = "No operational launch complex can accommodate this vessel. Modify or build a compatible launch complex.";
+                    break;
+                case VesselPlans.IntegrateResult.NoOperationalLC:
+                    msg = "No operational launch complex exists. Build a launch complex (or wait for one to finish construction) before integrating this vessel.";
+                    break;
+                default:
+                    return;
             }
 
-            bool anyOperational = false;
-            for (int i = 0; i < sc.LaunchComplexes.Count; i++)
-            {
-                LaunchComplex lc = sc.LaunchComplexes[i];
-                if (lc.LCType != LaunchComplexType.Pad || !lc.IsOperational)
-                    continue;
-
-                anyOperational = true;
-                if (vp.MeetsFacilityRequirements(lc.Stats, null))
-                    return lc;
-            }
-
-            string msg = anyOperational
-                ? "No operational launch complex can accommodate this vessel. Modify or build a compatible launch complex."
-                : "No operational launch complex exists. Build a launch complex (or wait for one to finish construction) before integrating this vessel.";
             PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "buildPlansNoLCPopup",
                 "No Suitable Launch Complex!", msg,
                 "Acknowledged", false, HighLogic.UISkin).HideGUIsWhilePopup();
-            return null;
         }
     }
 }

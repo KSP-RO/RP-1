@@ -32,6 +32,9 @@ namespace RP0
 
         public double RemainingCost => -CurrencyUtils.Funds(TransactionReason, -(cost - spentCost) * RushMultiplier);
 
+        /// <summary>The share of the cost spent so far, 0 to 1.</summary>
+        public double SpentFraction => cost > 0d ? spentCost / cost : 0d;
+
         public virtual SpaceCenterFacility FacilityType
         {
             get { return SpaceCenterFacility.LaunchPad; }
@@ -131,6 +134,27 @@ namespace RP0
             ProcessCancel();
         }
         protected abstract void ProcessCancel();
+
+        /// <summary>
+        /// Cancels the construction if it is still under way at some site.
+        /// </summary>
+        public void CancelIfUnderWay()
+        {
+            if (SpaceCenterManagement.Instance.KSCs.Exists(ksc => ksc.Constructions.Contains(this)))
+            {
+                RP0Debug.Log($"Cancelling construction: {GetItemName()}");
+                Cancel();
+            }
+        }
+
+        /// <summary>
+        /// Sets the work rate in steps of 5%. Above 100% the construction is rushed and costs more.
+        /// </summary>
+        /// <param name="rate">0 to 1.5</param>
+        public void SetWorkRate(float rate)
+        {
+            workRate = UnityEngine.Mathf.RoundToInt(rate * 20f) * 0.05f;
+        }
 
         public void SetBP(double cost, double oldCost)
         {

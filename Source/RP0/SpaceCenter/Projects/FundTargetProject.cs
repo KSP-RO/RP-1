@@ -27,6 +27,27 @@ namespace RP0
 
         public static double GetCurrentFunds(bool includeCredit) => (Funding.Instance?.Funds ?? 0d) + (includeCredit ? (UnlockCreditHandler.Instance?.TotalCredit ?? 0d) : 0d);
 
+        public enum PlanResult { Ok, AlreadyReached, NoTimeFound }
+
+        /// <summary>
+        /// Makes a fund target and estimates the time to reach it. Doesn't make it the current target.
+        /// </summary>
+        public static PlanResult Plan(double targetFunds, bool includeCredit, out FundTargetProject target, out double timeLeft)
+        {
+            target = null;
+            timeLeft = 0d;
+            if (targetFunds <= GetCurrentFunds(includeCredit))
+                return PlanResult.AlreadyReached;
+
+            var project = new FundTargetProject(targetFunds, includeCredit);
+            timeLeft = project.GetTimeLeft();
+            if (timeLeft < 0d || double.IsInfinity(timeLeft))
+                return PlanResult.NoTimeFound;
+
+            target = project;
+            return PlanResult.Ok;
+        }
+
         public FundTargetProject() { }
 
         public FundTargetProject(double fundTarget, bool includeCredit)

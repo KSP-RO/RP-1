@@ -63,6 +63,51 @@
     <Compile Include="SpaceCenter\Projects\CrewRnRProject.cs" />
     <Compile Include="SpaceCenter\Projects\HireStaffProject.cs" />
     <Compile Include="SpaceCenter\Projects\VesselRepairProject.cs" />
+    <!-- Copies of MechJeb2.UI/KodeKit and MechJeb2.UI/KodeUI from MechJeb2 dev at f1375478, plus the dashboard widgets of MechJeb2 branch ui/kodekit-lcm-widgets. Don't edit them here; see KodeKit/USING.md. -->
+    <Compile Include="KodeKit\**\*.cs" />
+    <Compile Include="KodeUI\**\*.cs" />
+    <Compile Include="UI\KodeKitHost.cs" />
+    <Compile Include="UI\Kode\AstronautsPanel.cs" />
+    <Compile Include="UI\Kode\AvionicsPanel.cs" />
+    <Compile Include="UI\Kode\BudgetPanel.cs" />
+    <Compile Include="UI\Kode\CareerLogPanel.cs" />
+    <Compile Include="UI\Kode\CostBreakdownPanel.cs" />
+    <Compile Include="UI\Kode\CrewList.cs" />
+    <Compile Include="UI\Kode\EditorHelpers.cs" />
+    <Compile Include="UI\Kode\GameSettingsPanel.cs" />
+    <Compile Include="UI\Kode\RP1Panel.cs" />
+    <Compile Include="UI\Kode\RP1WindowView.cs" />
+    <Compile Include="UI\Kode\ToolingPanel.cs" />
+    <Compile Include="UI\Kode\TrainingPanel.cs" />
+    <Compile Include="Crew\CrewRosterReport.cs" />
+    <Compile Include="Avionics\EditorAvionicsReport.cs" />
+    <Compile Include="UI\Kode\KodeUIHost.cs" />
+    <Compile Include="UI\Kode\LaunchComplexesPage.cs" />
+    <Compile Include="UI\Kode\SpaceCenterPage.cs" />
+    <Compile Include="UI\Kode\ConstructionsPage.cs" />
+    <Compile Include="UI\Kode\ResearchPage.cs" />
+    <Compile Include="UI\Kode\AllProjectsPage.cs" />
+    <Compile Include="UI\Kode\AutoHireForm.cs" />
+    <Compile Include="UI\Kode\RateMark.cs" />
+    <Compile Include="UI\Kode\NewLCView.cs" />
+    <Compile Include="UI\Kode\CrewSelectView.cs" />
+    <Compile Include="UI\Kode\CarrierGridPanel.cs" />
+    <Compile Include="UI\Kode\AirlaunchView.cs" />
+    <Compile Include="UI\Kode\AirlaunchPrepView.cs" />
+    <Compile Include="UI\Kode\AirlaunchCapabilityView.cs" />
+    <Compile Include="UI\Kode\ClearLaunchView.cs" />
+    <Compile Include="UI\Kode\FirstRunView.cs" />
+    <Compile Include="UI\Kode\SpaceCenterView.cs" />
+    <Compile Include="UI\Kode\PlansView.cs" />
+    <Compile Include="UI\Kode\IntegrationInfoView.cs" />
+    <Compile Include="UI\Kode\SimConfigView.cs" />
+    <Compile Include="UI\Kode\SimulationView.cs" />
+    <Compile Include="SpaceCenter\SimulationForm.cs" />
+    <Compile Include="SpaceCenter\LaunchComplex\LCDesignSession.cs" />
+    <Compile Include="SpaceCenter\LaunchComplexReport.cs" />
+    <Compile Include="UI\Kode\RP1View.cs" />
+    <Compile Include="UI\Kode\SettingsView.cs" />
+    <Compile Include="UI\WarpToFundsDialog.cs" />
     <Compile Include="UI\CostBreakdownGUI.cs" />
     <Compile Include="UI\ProceduralAvionicsWindow.cs" />
     <Compile Include="CareerLog\CareerEvent.cs" />
@@ -179,8 +224,11 @@
     <Compile Include="Harmony\CustomBarnKit.cs" />
     <Compile Include="Addons\LoadingScreenChanger.cs" />
     <Compile Include="Settings\SpaceCenterSettings.cs" />
+    <Compile Include="Maintenance\BudgetReports.cs" />
     <Compile Include="Maintenance\MaintenanceHandler.cs" />
+    <Compile Include="Maintenance\MaintenancePeriod.cs" />
     <Compile Include="Crew\CrewHandler.cs" />
+    <Compile Include="Settings\ContractPayloads.cs" />
     <Compile Include="Settings\GameParameters.cs" />
     <Compile Include="PartModules\ModuleNonRecharge.cs" />
     <Compile Include="PartModules\ModuleNonReentryRated.cs" />
@@ -216,8 +264,11 @@
     <Compile Include="Tooling\ModuleToolingSSTUTank.cs" />
     <Compile Include="Tooling\Parameter.cs" />
     <Compile Include="Tooling\ParameterUnits.cs" />
+    <Compile Include="Tooling\EditorTooling.cs" />
+    <Compile Include="Tooling\ToolingBuckets.cs" />
     <Compile Include="Tooling\ToolingDatabase.cs" />
     <Compile Include="Tooling\ToolingDefinition.cs" />
+    <Compile Include="Tooling\ToolingPartResizer.cs" />
     <Compile Include="Tooling\ToolingScenario.cs" />
     <Compile Include="Tooling\ModuleToolingPTank.cs" />
     <Compile Include="UI\TooltipController_TextFunc.cs" />
@@ -240,10 +291,10 @@
     <Compile Include="UI\ContractGUI.cs" />
     <Compile Include="UI\Tooltip.cs" />
     <Compile Include="UI\ToolingGUI.cs" />
-    <Compile Include="UI\ToolingPartResizer.cs" />
     <Compile Include="UI\AvionicsGUI.cs" />
     <Compile Include="UI\Chart\LineChart.cs" />
     <Compile Include="UI\Chart\LineChartGraphic.cs" />
+    <Compile Include="SpaceCenter\AirlaunchCarrierSelection.cs" />
     <Compile Include="SpaceCenter\AirlaunchParams.cs" />
     <Compile Include="SpaceCenter\AirlaunchTechLevel.cs" />
     <Compile Include="SpaceCenter\Projects\ConstructionProject.cs" />
@@ -253,6 +304,9 @@
     <Compile Include="UI\KCT\GUI_Personnel.cs" />
     <Compile Include="SpaceCenter\LaunchComplex\LaunchComplex.cs" />
     <Compile Include="SpaceCenter\PartCrewAssignment.cs" />
+    <Compile Include="SpaceCenter\LaunchCrewSelection.cs" />
+    <Compile Include="SpaceCenter\PendingLaunch.cs" />
+    <Compile Include="SpaceCenter\FirstRunChecklist.cs" />
     <Compile Include="SpaceCenter\Projects\PadConstructionProject.cs" />
     <Compile Include="UI\DialogGUIButtonWithTooltip.cs" />
     <Compile Include="UI\KCT\GUI_Tooltip.cs" />
@@ -264,7 +318,6 @@
     <Compile Include="UI\KCT\GUI_Editor.cs" />
     <Compile Include="UI\KCT\GUI_FirstRun.cs" />
     <Compile Include="UI\KCT\GUI_NewPad.cs" />
-    <Compile Include="UI\KCT\GUI_VesselMerge.cs" />
     <Compile Include="UI\KCT\GUI_Simulation.cs" />
     <Compile Include="SpaceCenter\PartEffectiveCostModifier.cs" />
     <Compile Include="ModIntegrations\CTIWrapper.cs" />
@@ -272,6 +325,9 @@
     <Compile Include="Persistence\GUIPosition.cs" />
     <Compile Include="Persistence\KCTVesselData.cs" />
     <Compile Include="SpaceCenter\SimulationParams.cs" />
+    <Compile Include="SpaceCenter\SimulationSetup.cs" />
+    <Compile Include="SpaceCenter\EditorIntegration.cs" />
+    <Compile Include="SpaceCenter\VesselPlans.cs" />
     <Compile Include="Utilities\ECMHelper.cs" />
     <Compile Include="Utilities\LambertSolver.cs" />
     <Compile Include="SpaceCenter\Projects\ISpaceCenterProject.cs" />
@@ -284,16 +340,26 @@
     <Compile Include="UI\KCT\GUI_Settings.cs" />
     <Compile Include="SpaceCenter\LaunchComplex\LCSpaceCenter.cs" />
     <Compile Include="SpaceCenter\LaunchComplex\LCLaunchPad.cs" />
+    <Compile Include="SpaceCenter\LaunchComplex\LCActions.cs" />
+    <Compile Include="SpaceCenter\LaunchComplex\LCDesign.cs" />
+    <Compile Include="SpaceCenter\Staffing.cs" />
     <Compile Include="Utilities\KCTWarpController.cs" />
     <Compile Include="Utilities\Formula.cs" />
     <Compile Include="SpaceCenter\Projects\ReconRolloutProject.cs" />
+    <Compile Include="SpaceCenter\NextProjectInfo.cs" />
+    <Compile Include="SpaceCenter\ProjectListReports.cs" />
+    <Compile Include="SpaceCenter\ResearchQueue.cs" />
+    <Compile Include="SpaceCenter\VesselOptionsStatus.cs" />
+    <Compile Include="SpaceCenter\WarehouseVesselStatus.cs" />
     <Compile Include="Settings\KCTSettings.cs" />
     <Compile Include="Settings\SCMSaveSettings.cs" />
+    <Compile Include="Settings\KCTSettingsDraft.cs" />
     <Compile Include="SpaceCenter\Projects\ResearchProject.cs" />
     <Compile Include="SpaceCenter\Projects\FacilityUpgradeProject.cs" />
     <Compile Include="Utilities\CraftFileSanitizer.cs" />
     <Compile Include="Utilities\KCTUtilities.cs" />
     <Compile Include="SpaceCenter\SpaceCenterManagement.cs" />
+    <Compile Include="SpaceCenter\VesselCostBreakdown.cs" />
     <Compile Include="Utilities\ScienceUtils.cs" />
     <Compile Include="Utilities\TextureScale.cs" />
     <Compile Include="Persistence\KCTVesselTracker.cs" />
@@ -393,6 +459,10 @@
       <HintPath>$(ReferencePath)/UnityEngine.InputLegacyModule.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="$(KSPRoot)/KSP_x64_Data/Managed/UnityEngine.Physics2DModule.dll">
+      <HintPath>$(ReferencePath)/UnityEngine.Physics2DModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="$(KSPRoot)/KSP_x64_Data/Managed/UnityEngine.PhysicsModule.dll">
       <HintPath>$(ReferencePath)/UnityEngine.PhysicsModule.dll</HintPath>
       <Private>False</Private>
@@ -434,6 +504,8 @@
   <ItemGroup>
     <Publicize Include="Assembly-CSharp" />
     <DoNotPublicize Include="Assembly-CSharp:BaseField`1.OnValueModified" />
+    <!-- KodeUI overrides these protected members -->
+    <DoNotPublicize Include="Assembly-CSharp:TMPro.TMP_Dropdown.CreateDropdownList" />
   </ItemGroup>
   <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

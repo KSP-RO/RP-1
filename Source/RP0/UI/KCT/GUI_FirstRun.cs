@@ -12,11 +12,8 @@ namespace RP0
 
         public static void DrawFirstRun(int windowID)
         {
-            if (IsPrimarilyDisabled || SpaceCenterManagement.Instance.DontShowFirstRunAgain)
-            {
-                GUIStates.ShowFirstRun = false;
+            if (CloseFirstRunIfDismissed())
                 return;
-            }
 
             if(_lastSteps1 != _lastSteps2)
                 _firstRunWindowPosition.height = 50;
@@ -71,8 +68,7 @@ namespace RP0
                 GUILayout.Label($"{step++}) Assign your {SpaceCenterManagement.Instance.Applicants} starting Applicants");
                 if (GUILayout.Button($"Go to Staffing", HighLogic.Skin.button))
                 {
-                    GUIStates.ShowPersonnelWindow = true;
-                    _LCIndex = SpaceCenterManagement.Instance.ActiveSC.LCIndex;
+                    OpenStaffing();
                 }
                 GUILayout.Label("");
             }
@@ -80,11 +76,7 @@ namespace RP0
             _dontShowFirstRunAgain = GUILayout.Toggle(_dontShowFirstRunAgain, "Don't show again");
             if (GUILayout.Button("Understood", HighLogic.Skin.button))
             {
-                if (_dontShowFirstRunAgain)
-                {
-                    SpaceCenterManagement.Instance.DontShowFirstRunAgain = true;
-                }
-                GUIStates.ShowFirstRun = false;
+                CloseFirstRun();
             }
 
             if (_lastSteps1 < 0)
@@ -98,7 +90,38 @@ namespace RP0
                 GUI.DragWindow();
         }
 
-        private static void EnterVAB()
+        /// <summary>
+        /// The "Don't show again" choice of the setup window, applied when it is closed.
+        /// </summary>
+        public static bool DontShowFirstRunAgain
+        {
+            get => _dontShowFirstRunAgain;
+            set => _dontShowFirstRunAgain = value;
+        }
+
+        /// <summary>
+        /// Closes the setup window, for good when "Don't show again" is ticked.
+        /// </summary>
+        public static void CloseFirstRun()
+        {
+            if (_dontShowFirstRunAgain)
+                SpaceCenterManagement.Instance.DontShowFirstRunAgain = true;
+            GUIStates.ShowFirstRun = false;
+        }
+
+        /// <summary>
+        /// Closes the setup window when it should no longer show. Returns whether it did.
+        /// </summary>
+        public static bool CloseFirstRunIfDismissed()
+        {
+            if (!GUIStates.ShowFirstRun || !FirstRunChecklist.Dismissed)
+                return false;
+            GUIStates.ShowFirstRun = false;
+            return true;
+        }
+
+        /// <summary>Saves the game and opens the VAB.</summary>
+        public static void EnterVAB()
         {
             EditorFacility editorFacility = EditorFacility.None;
             if (ShipConstruction.ShipConfig != null)
@@ -119,21 +142,24 @@ namespace RP0
             EditorDriver.StartEditor(EditorFacility.VAB);
         }
 
-        private static void EnterAdmin()
+        /// <summary>Opens the Administration overlay and closes the setup window.</summary>
+        public static void EnterAdmin()
         {
             GameEvents.onGUIAdministrationFacilitySpawn.Fire();
             GameEvents.onGUIAdministrationFacilityDespawn.Add(SCMEvents.Instance.OnExitAdmin);
             GUIStates.ShowFirstRun = false;
         }
 
-        private static void EnterMC()
+        /// <summary>Opens the Mission Control overlay and closes the setup window.</summary>
+        public static void EnterMC()
         {
             GameEvents.onGUIMissionControlSpawn.Fire();
             GameEvents.onGUIMissionControlDespawn.Add(SCMEvents.Instance.OnExitMC);
             GUIStates.ShowFirstRun = false;
         }
 
-        private static void EnterTS()
+        /// <summary>Saves the game and opens the Tracking Station.</summary>
+        public static void EnterTS()
         {
             GamePersistence.SaveGame("persistent", HighLogic.SaveFolder, SaveMode.OVERWRITE);
             HighLogic.LoadScene(GameScenes.TRACKSTATION);

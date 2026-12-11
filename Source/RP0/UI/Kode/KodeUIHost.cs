@@ -39,9 +39,7 @@ namespace RP0.Views
         {
             // views that open on their own (the open state follows a legacy window) must exist before anything asks for them
             Get<RP1WindowView>();
-            Get<LaunchComplexView>();
             Get<NewLCView>();
-            Get<StaffingView>();
             Get<CrewSelectView>();
             Get<AirlaunchView>();
             Get<AirlaunchPrepView>();

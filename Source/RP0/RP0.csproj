@@ -82,9 +82,14 @@
     <Compile Include="Crew\CrewRosterReport.cs" />
     <Compile Include="Avionics\EditorAvionicsReport.cs" />
     <Compile Include="UI\Kode\KodeUIHost.cs" />
-    <Compile Include="UI\Kode\LaunchComplexView.cs" />
+    <Compile Include="UI\Kode\LaunchComplexesPage.cs" />
+    <Compile Include="UI\Kode\SpaceCenterPage.cs" />
+    <Compile Include="UI\Kode\ConstructionsPage.cs" />
+    <Compile Include="UI\Kode\ResearchPage.cs" />
+    <Compile Include="UI\Kode\AllProjectsPage.cs" />
+    <Compile Include="UI\Kode\AutoHireForm.cs" />
+    <Compile Include="UI\Kode\RateMark.cs" />
     <Compile Include="UI\Kode\NewLCView.cs" />
-    <Compile Include="UI\Kode\StaffingView.cs" />
     <Compile Include="UI\Kode\CrewSelectView.cs" />
     <Compile Include="UI\Kode\CarrierGridPanel.cs" />
     <Compile Include="UI\Kode\AirlaunchView.cs" />

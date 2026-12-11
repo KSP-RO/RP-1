@@ -37,6 +37,21 @@ namespace RP0
                 Create(null);
         }
 
+        /// <summary>Time can be warped ahead by a fixed time: outside the editor, while no warp runs.</summary>
+        public static bool CanWarpBy => !HighLogic.LoadedSceneIsEditor && !IsWarping && TimeWarp.fetch != null;
+
+        /// <summary>Warps ahead by <paramref name="seconds"/>, stopping any warp to a project first.</summary>
+        public static void WarpBy(double seconds)
+        {
+            if (!CanWarpBy)
+                return;
+            Instance?.StopWarp();
+            TimeWarp.fetch.WarpTo(Planetarium.GetUniversalTime() + seconds);
+        }
+
+        /// <summary>One day of the game's calendar, in seconds.</summary>
+        public static double Day => KSPUtil.dateTimeFormatter.Day;
+
         public static void Create(ISpaceCenterProject warpTarget)
         {
             if (go is GameObject)

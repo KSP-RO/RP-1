@@ -221,6 +221,55 @@ namespace RP0
         public bool IsEmpty => LCType == LaunchComplexType.Hangar && BuildList.Count == 0 && Warehouse.Count == 0 && Engineers == 0 && LCData.StartingHangar.Compare(this);
 
         public bool IsActive => BuildList.Count > 0 || GetAllLCOps().Any(op => !op.IsComplete() && op.KeepsLCActive);
+
+        public enum EfficiencyGainState { Gaining, NotOperational, AtMax, NoEngineers, Idle, Rushing, Hangar }
+
+        /// <summary>
+        /// Whether this LC's efficiency grows right now, or why not. Uses the same checks as the efficiency gain in
+        /// <see cref="SpaceCenterManagement"/>.
+        /// </summary>
+        internal EfficiencyGainState EfficiencyGain
+        {
+            get
+            {
+                if (LCType == LaunchComplexType.Hangar)
+                    return EfficiencyGainState.Hangar;
+                if (!IsOperational)
+                    return EfficiencyGainState.NotOperational;
+                if (Efficiency >= LCEfficiency.MaxEfficiency)
+                    return EfficiencyGainState.AtMax;
+                if (Engineers == 0)
+                    return EfficiencyGainState.NoEngineers;
+                if (!IsActive)
+                    return EfficiencyGainState.Idle;
+                if (IsRushing)
+                    return EfficiencyGainState.Rushing;
+                return EfficiencyGainState.Gaining;
+            }
+        }
+
+        /// <summary>Where efficiency is between the tech minimum (0) and the tech maximum (1).</summary>
+        internal double EfficiencyTowardMax
+        {
+            get
+            {
+                double range = LCEfficiency.MaxEfficiency - LCEfficiency.MinEfficiency;
+                if (range <= 0d)
+                    return 1d;
+                return UtilMath.Clamp01((Efficiency - LCEfficiency.MinEfficiency) / range);
+            }
+        }
+
+        /// <summary>
+        /// Efficiency after <paramref name="seconds"/> of work at the current engineer count, without rushing.
+        /// Ignores gain shared from other LCs, so it can come out a little low.
+        /// </summary>
+        internal double PredictEfficiencyAfterWork(double seconds)
+        {
+            if (EfficiencySource == null || MaxEngineers <= 0)
+                return Efficiency;
+            return EfficiencySource.PredictEfficiency(seconds, Engineers / (double)MaxEngineers);
+        }
         public bool CanDismantle => CanModifyButton;
         public bool CanModifyButton => BuildList.Count == 0 && Warehouse.Count == 0 &&
                                        !Recon_Rollout.Any(r => r.RRType != ReconRolloutProject.RolloutReconType.Reconditioning) &&
@@ -329,6 +378,22 @@ namespace RP0
                 BuildList.Insert(index + 1, b);
             }
             UpdateBuildListRates();
+        }
+
+        /// <summary>
+        /// Moves a vessel to place <paramref name="index"/> of the integration list, counted after it is taken out. False when it
+        /// isn't in the list any more or is already there.
+        /// </summary>
+        public bool MoveInBuildList(VesselProject vessel, int index)
+        {
+            int from = BuildList.IndexOf(vessel);
+            if (from < 0 || index < 0 || index >= BuildList.Count || index == from)
+                return false;
+
+            BuildList.RemoveAt(from);
+            BuildList.Insert(index, vessel);
+            UpdateBuildListRates();
+            return true;
         }
 
         private void UpdateBuildListRates()

@@ -1,5 +1,9 @@
 # Staffing window
 
+The new UI has no Staffing window. Engineers are hired, fired, assigned and auto hired in the Engineers tile of the Launch
+complexes tab of Space Center Management, researchers in the Researchers tile of its Research tab. The steps of 100 and
+Max are not in the new UI.
+
 Feature checklist for porting the Staffing (personnel) window. Taken from the IMGUI code in
 `Source/RP0/UI/KCT/GUI_Personnel.cs` (view), with the logic in `Source/RP0/SpaceCenter/Staffing.cs`.
 
@@ -16,6 +20,8 @@ Feature checklist for porting the Staffing (personnel) window. Taken from the IM
 - [x] The buttons act in steps: 1, Left Shift 10, Left Ctrl 100, the modifier key (`GameSettings.MODIFIER_KEY`) as
       many as possible (`Staffing.MaxStep`). The keys are read by the view each frame.
 - [x] Hint line "Hold LeftShift for x10, LeftCtrl for x100, and KEY for Max Possible".
+- KodeKit: no modifier keys. A "Step" picker (1 / 10 / 100 / Max, `Staffing.Steps`) in the Engineers and Researchers
+  tiles sets the step of the assign, hire and fire buttons. Both tiles share it for the game session.
 
 ## Header
 

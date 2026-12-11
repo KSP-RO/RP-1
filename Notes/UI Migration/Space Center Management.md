@@ -6,6 +6,22 @@ Launch Complexes (LC management), vessel Options and Select Site (launch site ch
 `ProjectListReports.cs`, `ResearchQueue.cs`, `WarehouseVesselStatus.cs`, `VesselOptionsStatus.cs` and the classes
 named below.
 
+## The KodeKit window
+
+One window with the layout of prototype 6 (`SpaceCenterView`, a page class per tab in `Source/RP0/UI/Kode/`):
+
+- Title bar: Compact/Expand and Settings (Space Center only); the date and funds are in KSP's own UI. Under it the
+  next project, "+1 day" (`KCTWarpController.WarpBy`) and "Warp to next".
+- Compact (`KCTSettings.CompactSpaceCenter`, saved in `KCT_Config.txt`): each tab shows only its left column, close
+  to the width of the IMGUI window. The right column's properties, hiring and work rate are only in the full window.
+- Launch complexes (`LaunchComplexesPage`): the former Launch Complexes window, with New LC, Staff and Plans under the
+  list, and the recover button in flight.
+- Constructions (`ConstructionsPage`, career): the list on the left, the selected one's progress, time left, work
+  rate, costs and cancel on the right.
+- Research (`ResearchPage`, games with science): the queue on the left, drag to reorder (`ResearchQueue.MoveTo` stops
+  a tech at its parents and children), the selected tech and the researchers on the right.
+- All projects (`AllProjectsPage`): the former Combined list and the storage of every LC. Not in the prototype.
+
 ## Where it shows
 
 - Window "Space Center Management", opened from the KCT toolbar button. Scenes: Space Center, Editor, Flight,

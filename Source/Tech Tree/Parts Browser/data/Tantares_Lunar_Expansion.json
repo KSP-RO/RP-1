@@ -1,0 +1,47 @@
+[
+    {
+        "name": "tle_lk_m_crew",
+        "title": "LK-M Crew Cabin",
+        "description": "",
+        "mod": "Tantares Lunar Expansion",
+        "cost": 4500,
+        "entry_cost": 0,
+        "category": "EDL",
+        "info": "Lander",
+        "year": "1970",
+        "technology": "improvedLandingEngines",
+        "era": "05-LUNAR",
+        "ro": true,
+        "orphan": false,
+        "rp0_conf": true,
+        "spacecraft": "LK Lander",
+        "upgrade": false,
+        "entry_cost_mods": "5000, lk-v2-crew-s0p5-1",
+        "identical_part_name": "",
+        "module_tags": [
+            "HumanRated",
+            "NoResourceCostMult"
+        ]
+    },
+    {
+        "name": "tle_lk_m_transfer",
+        "title": "LK-M Legacy Transfer Compartment",
+        "description": "",
+        "mod": "Tantares Lunar Expansion",
+        "cost": 50,
+        "entry_cost": 0,
+        "category": "EDL",
+        "info": "Adapter",
+        "year": "1970",
+        "technology": "improvedLandingEngines",
+        "era": "05-LUNAR",
+        "ro": true,
+        "orphan": false,
+        "rp0_conf": true,
+        "spacecraft": "LK Lander",
+        "upgrade": false,
+        "entry_cost_mods": "",
+        "identical_part_name": "",
+        "module_tags": []
+    }
+]

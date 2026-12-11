@@ -145,7 +145,7 @@ namespace RP0.Views
         }
 
         /// <summary>A row of columns, aligned at the top.</summary>
-        protected static Layout Columns(UIObject parent)
+        internal static Layout Columns(UIObject parent)
         {
             Layout l = parent.Add<Layout>("Columns");
             l.Horizontal().ControlChildSize(true, true).ChildForceExpand(false, false).Spacing(8).ChildAlignment(TextAnchor.UpperLeft);
@@ -155,7 +155,7 @@ namespace RP0.Views
         }
 
         /// <summary>One column of <see cref="Columns"/>.</summary>
-        protected static Layout Column(UIObject parent, float width)
+        internal static Layout Column(UIObject parent, float width)
         {
             Layout l = parent.Add<Layout>("Column");
             l.Vertical().ControlChildSize(true, true).ChildForceExpand(true, false).Spacing(4);
@@ -178,15 +178,42 @@ namespace RP0.Views
             return l;
         }
 
+        /// <summary>
+        /// The element takes only the width its row has left, so a long text can't push the cells after it out of line. Give
+        /// its text an ellipsis.
+        /// </summary>
+        public static void FillLeftover(GameObject go)
+        {
+            var le = go.GetComponent<UnityEngine.UI.LayoutElement>() ?? go.AddComponent<UnityEngine.UI.LayoutElement>();
+            le.minWidth = 0;
+            le.preferredWidth = 0;
+            le.flexibleWidth = 1;
+        }
+
+        /// <summary>A menu bar in a row keeps the width of its triggers, and leaves the rest of the row to the other elements.</summary>
+        public static void KeepMenuWidth(MenubarView bar)
+        {
+            var le = bar.GetComponent<UnityEngine.UI.LayoutElement>();
+            if (le != null)
+                le.flexibleWidth = -1;
+        }
+
         /// <summary>A progress pill: its fraction as a percent, with moving stripes while <paramref name="running"/>.</summary>
-        protected static void Pill(KodeWindow w, UIObject parent, Func<double> fraction, Func<bool> running)
+        internal static KodeWindow.MeterHandle Pill(KodeWindow w, UIObject parent, Func<double> fraction, Func<bool> running)
         {
             var model = new KodeKit.Headless.GaugeModel(fraction, null, null, null, null, null, (b, v) => b.Append(v * 100, 1).Append(" %")) { Label = "Progress" };
-            w.PillProgress(parent, model, "100.0 %", running);
+            return w.PillProgress(parent, model, "100.0 %", running);
+        }
+
+        /// <summary>A progress pill that keeps the width of its text and doesn't grow with the row.</summary>
+        internal static void FixedPill(KodeWindow w, UIObject parent, Func<double> fraction, Func<bool> running)
+        {
+            KodeWindow.MeterHandle pill = Pill(w, parent, fraction, running);
+            pill.gameObject.GetComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 0;
         }
 
         /// <summary>The tooltip of a button that warps to the end of <paramref name="p"/>.</summary>
-        protected static string WarpTip(ISpaceCenterProject p) =>
+        internal static string WarpTip(ISpaceCenterProject p) =>
             $"Warp to the end. Funds gain/loss until then: {Funds}{KCTWarpController.BudgetDeltaUntilDone(p):N0}";
 
         /// <summary>Turns a button on or off as <paramref name="enabled"/> says, checked every frame.</summary>

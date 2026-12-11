@@ -49,7 +49,8 @@ namespace RP0.Views
                 "With a contract accepted, now it's time to create and integrate a vessel to complete it. If it's a rocket, you'll need a launch complex to launch it. Go to the VAB and make your rocket, then click New in the Integration Info window. The LC properties will be set to support that vessel. Once you have LCs built you can also modify them the same way.",
                 "Go to VAB", KCT_GUI.EnterVAB, "goVAB");
             AddStep(w, root, Step.Applicants, () => $"Assign your {SpaceCenterManagement.Instance.Applicants} starting Applicants.",
-                null, "Go to Staffing", () => KCT_GUI.OpenStaffing(), "goStaffing");
+                "Hire and assign engineers in the Engineers tile of a launch complex, and researchers in the Research tab.",
+                "Open Space Center Management", () => SpaceCenterView.Show(SpaceCenterManagement.Instance.ActiveSC.ActiveLC), "goSpaceCenter");
 
             Layout bottom = KodeWindow.Row(root);
             w.CheckBox(bottom, "Don't show again", () => KCT_GUI.DontShowFirstRunAgain, v => KCT_GUI.DontShowFirstRunAgain = v);

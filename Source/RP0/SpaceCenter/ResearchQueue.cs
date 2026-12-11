@@ -190,6 +190,44 @@ namespace RP0
         }
 
         /// <summary>
+        /// Moves the tech towards place <paramref name="to"/> of the queue, counted after it is taken out. It stops below its
+        /// nearest parent or above its nearest child on the way. False when it isn't queued or can't move that way.
+        /// </summary>
+        public static bool MoveTo(string techID, int to)
+        {
+            var techList = TechList;
+            int from = techList.FindIndex(t => t.techID == techID);
+            if (from < 0 || to < 0 || to >= techList.Count || to == from)
+                return false;
+
+            ResearchProject t = techList[from];
+            int target = from;
+            if (to < from)
+            {
+                List<string> parentList = Database.TechNameToParents[t.techID];
+                while (target > to && (parentList == null || !parentList.Contains(techList[target - 1].techID)))
+                    --target;
+            }
+            else
+            {
+                while (target < to)
+                {
+                    List<string> nextParentList = Database.TechNameToParents[techList[target + 1].techID];
+                    if (nextParentList != null && nextParentList.Contains(t.techID))
+                        break;
+                    ++target;
+                }
+            }
+            if (target == from)
+                return false;
+
+            techList.RemoveAt(from);
+            techList.Insert(target, t);
+            SpaceCenterManagement.Instance.UpdateTechTimes();
+            return true;
+        }
+
+        /// <summary>
         /// Sets the work rate of all queued techs, in steps of 5%.
         /// </summary>
         /// <param name="rate">0 to 1</param>

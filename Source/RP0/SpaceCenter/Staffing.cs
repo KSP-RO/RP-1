@@ -12,6 +12,11 @@ namespace RP0
         public const int MaxStep = int.MaxValue;
 
         /// <summary>
+        /// The steps the player can pick for hiring, firing and assigning, smallest first.
+        /// </summary>
+        public static readonly int[] Steps = { 1, 10, 100, MaxStep };
+
+        /// <summary>
         /// Yearly salary and facility costs of all engineers, after currency modifiers.
         /// </summary>
         public static double EngineerSalaryPerYear => -CurrencyUtils.Funds(TransactionReasonsRP0.SalaryEngineers, -MaintenanceHandler.Instance.IntegrationSalaryPerDay * 365.25d);

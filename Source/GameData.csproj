@@ -86,6 +86,36 @@
     <Content Include="..\GameData\RP-1\Contracts\TestSubjectRemove.cfg">
       <Link>Contracts\TestSubjectRemove.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Asteroid Crewed\BeltMarsFlybyCrewed.cfg">
+      <Link>Contracts\Asteroid Crewed\BeltMarsFlybyCrewed.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Asteroid Crewed\Ceres_ESR.cfg">
+      <Link>Contracts\Asteroid Crewed\Ceres_ESR.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Asteroid Crewed\Ceres_ESR_Rep.cfg">
+      <Link>Contracts\Asteroid Crewed\Ceres_ESR_Rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Asteroid Crewed\CrewedCeresLanding.cfg">
+      <Link>Contracts\Asteroid Crewed\CrewedCeresLanding.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Asteroid Crewed\CrewedCeresLandingRepeat.cfg">
+      <Link>Contracts\Asteroid Crewed\CrewedCeresLandingRepeat.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Asteroid Crewed\CrewedVestaLanding.cfg">
+      <Link>Contracts\Asteroid Crewed\CrewedVestaLanding.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Asteroid Crewed\CrewedVestaLandingRepeat.cfg">
+      <Link>Contracts\Asteroid Crewed\CrewedVestaLandingRepeat.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Asteroid Crewed\FirstCrewedBeltOrbit.cfg">
+      <Link>Contracts\Asteroid Crewed\FirstCrewedBeltOrbit.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Asteroid Crewed\Vesta_ESR.cfg">
+      <Link>Contracts\Asteroid Crewed\Vesta_ESR.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Asteroid Crewed\Vesta_ESR_Rep.cfg">
+      <Link>Contracts\Asteroid Crewed\Vesta_ESR_Rep.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Asteroid Exploration\Ceres Landing.cfg">
       <Link>Contracts\Asteroid Exploration\Ceres Landing.cfg</Link>
     </Content>

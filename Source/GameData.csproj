@@ -704,45 +704,6 @@
     <Content Include="..\GameData\RP-1\Contracts\Jupiter Observation\Jupiter Probe.cfg">
       <Link>Contracts\Jupiter Observation\Jupiter Probe.cfg</Link>
     </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Mars\Deimos Flyby.cfg">
-      <Link>Contracts\Mars\Deimos Flyby.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Mars\Deimos Landing.cfg">
-      <Link>Contracts\Mars\Deimos Landing.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Mars\Mars Landing.cfg">
-      <Link>Contracts\Mars\Mars Landing.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Mars\Mars LandingRepeat.cfg">
-      <Link>Contracts\Mars\Mars LandingRepeat.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Mars\Mars Probe.cfg">
-      <Link>Contracts\Mars\Mars Probe.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Mars\Mars Rover.cfg">
-      <Link>Contracts\Mars\Mars Rover.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Mars\Mars RoverRepeat.cfg">
-      <Link>Contracts\Mars\Mars RoverRepeat.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Mars\MarsFlyby.cfg">
-      <Link>Contracts\Mars\MarsFlyby.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Mars\MarsOrbit.cfg">
-      <Link>Contracts\Mars\MarsOrbit.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Mars\MarsOrbitRepeat.cfg">
-      <Link>Contracts\Mars\MarsOrbitRepeat.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Mars\Phobos Flyby.cfg">
-      <Link>Contracts\Mars\Phobos Flyby.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Mars\Phobos Landing.cfg">
-      <Link>Contracts\Mars\Phobos Landing.cfg</Link>
-    </Content>
-    <Content Include="..\GameData\RP-1\Contracts\Mars\Phobos Sample Return.cfg">
-      <Link>Contracts\Mars\Phobos Sample Return.cfg</Link>
-    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Mars Crewed\CrewedMarsLandingRepeat.cfg">
       <Link>Contracts\Mars Crewed\CrewedMarsLandingRepeat.cfg</Link>
     </Content>
@@ -772,6 +733,57 @@
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Mars Crewed\PhobosLandingCrew.cfg">
       <Link>Contracts\Mars Crewed\PhobosLandingCrew.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface\Deimos Flyby.cfg">
+      <Link>Contracts\Mars Surface\Deimos Flyby.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface\Deimos Landing.cfg">
+      <Link>Contracts\Mars Surface\Deimos Landing.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface\Mars Landing.cfg">
+      <Link>Contracts\Mars Surface\Mars Landing.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface\Mars LandingRepeat.cfg">
+      <Link>Contracts\Mars Surface\Mars LandingRepeat.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface\Mars Probe.cfg">
+      <Link>Contracts\Mars Surface\Mars Probe.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface\Mars Rover.cfg">
+      <Link>Contracts\Mars Surface\Mars Rover.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface\Mars RoverRepeat.cfg">
+      <Link>Contracts\Mars Surface\Mars RoverRepeat.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface\MarsFlyby.cfg">
+      <Link>Contracts\Mars Surface\MarsFlyby.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface\MarsOrbit.cfg">
+      <Link>Contracts\Mars Surface\MarsOrbit.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface\MarsOrbitRepeat.cfg">
+      <Link>Contracts\Mars Surface\MarsOrbitRepeat.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface\Phobos Flyby.cfg">
+      <Link>Contracts\Mars Surface\Phobos Flyby.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface\Phobos Landing.cfg">
+      <Link>Contracts\Mars Surface\Phobos Landing.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface\Phobos Sample Return.cfg">
+      <Link>Contracts\Mars Surface\Phobos Sample Return.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface Advanced\landingDeimosAdv.cfg">
+      <Link>Contracts\Mars Surface Advanced\landingDeimosAdv.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface Advanced\landingMarsPolar.cfg">
+      <Link>Contracts\Mars Surface Advanced\landingMarsPolar.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface Advanced\landingPhobosAdv.cfg">
+      <Link>Contracts\Mars Surface Advanced\landingPhobosAdv.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Mars Surface Advanced\samplesMars.cfg">
+      <Link>Contracts\Mars Surface Advanced\samplesMars.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Mercury Exploration\Mercury Landing.cfg">
       <Link>Contracts\Mercury Exploration\Mercury Landing.cfg</Link>

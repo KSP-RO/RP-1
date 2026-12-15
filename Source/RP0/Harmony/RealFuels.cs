@@ -119,6 +119,12 @@ namespace RP0.Harmony
                     return false;
                 }
 
+                // CanAfford ignores funds when Funding doesn't exist (Science mode), so credit has to cover the full cost
+                if (Funding.Instance == null && credit < postCMQcost)
+                {
+                    return false;
+                }
+
                 double excessCost = UnlockCreditHandler.Instance.SpendCredit(postCMQcost, TransactionReasonsRP0.PartOrUpgradeUnlock);
                 if (excessCost > 0d)
                 {

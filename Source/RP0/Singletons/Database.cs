@@ -46,6 +46,7 @@ namespace RP0
         public static readonly List<SpaceCenterFacility> LockedFacilities = new List<SpaceCenterFacility>();
         public static readonly Dictionary<SpaceCenterFacility, List<int>> FacilityLevelCosts = new Dictionary<SpaceCenterFacility, List<int>>();
         public static int GetFacilityLevelCount(SpaceCenterFacility fac) { return FacilityLevelCosts.ValueOrDefault(fac)?.Count ?? 1; }
+        public static readonly Dictionary<SpaceCenterFacility, List<double>> FacilityYearlyMaintenance = new Dictionary<SpaceCenterFacility, List<double>>();
 
         public static readonly Dictionary<string, string> TechNameToTitle = new Dictionary<string, string>();
         public static readonly Dictionary<string, List<string>> TechNameToParents = new Dictionary<string, List<string>>();
@@ -53,6 +54,7 @@ namespace RP0
         public static readonly PersistentDictionaryValueTypes<string, NodeType> NodeTypes = new PersistentDictionaryValueTypes<string, NodeType>();
         public static readonly Dictionary<string, Dictionary<string, HashSet<ExperimentSituations>>> StartCompletedExperiments = new Dictionary<string, Dictionary<string, HashSet<ExperimentSituations>>>();
         public static Dictionary<string, Scenario> CustomScenarios = new Dictionary<string, Scenario>();
+        public static readonly List<AirlaunchTechLevel> AirlaunchCarriers = new List<AirlaunchTechLevel>();
 
         public static readonly SpaceCenterSettings SettingsSC = new SpaceCenterSettings();
         public static readonly CrewSettings SettingsCrew = new CrewSettings();
@@ -118,7 +120,7 @@ namespace RP0
 
     public class KCTDataLoader : LoadingSystem
     {
-        private const int NumLoaders = 8;
+        private const int NumLoaders = 9;
 
         private IEnumerator LoadRoutine()
         {
@@ -147,7 +149,10 @@ namespace RP0
             
             yield return StartCoroutine(LoadConfigurableStartPresets());
             _progress = ++idx;
-            
+
+            yield return StartCoroutine(LoadAirlaunchCarriers());
+            _progress = ++idx;
+
             yield return null;
 
             isReady = true;
@@ -193,6 +198,7 @@ namespace RP0
         private IEnumerator LoadFacilityData()
         {
             Database.LockedFacilities.Clear();
+            Database.FacilityYearlyMaintenance.Clear();
 
             var rootNode = GameDatabase.Instance.GetConfigNodes("CUSTOMBARNKIT")?.FirstOrDefault();
             if (rootNode == null)
@@ -226,6 +232,17 @@ namespace RP0
                 List<int> costList = new List<int>();
                 costList.FromCommaString(costs);
                 Database.FacilityLevelCosts[fac] = costList;
+
+                string maint = string.Empty;
+                if (node.TryGetValue("yearlyMaintenance", ref maint))
+                {
+                    List<double> maintList = new List<double>();
+                    maintList.FromCommaString(maint);
+                    if (maintList.Count == costList.Count)
+                        Database.FacilityYearlyMaintenance[fac] = maintList;
+                    else
+                        RP0Debug.LogError($"yearlyMaintenance for {fac} has {maintList.Count} entries but facility has {costList.Count} levels, falling back to cost-based maintenance");
+                }
             }
         }
 
@@ -317,6 +334,17 @@ namespace RP0
 
             int actualCount = scenarioDict.Count - 1;
             RP0Debug.Log($"Found {actualCount} scenario{(actualCount > 1 ? "s" : "")}");
+        }
+
+        private IEnumerator LoadAirlaunchCarriers()
+        {
+            Database.AirlaunchCarriers.Clear();
+            foreach (ConfigNode parentNode in GameDatabase.Instance.GetConfigNodes("KCTAIRLAUNCHTECHS"))
+            {
+                foreach (ConfigNode n in parentNode.GetNodes("AIRLAUNCHTECHLEVEL"))
+                    Database.AirlaunchCarriers.Add(new AirlaunchTechLevel(n));
+            }
+            yield return null;
         }
 
         private bool isReady = false;

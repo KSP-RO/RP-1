@@ -76,6 +76,15 @@ namespace RP0
         [Persistent]
         public int SimAutostageTarget = -1;
 
+        // RealAntennas ground station tech level. -1 uses the level from the current Tracking Station.
+        [Persistent]
+        public int SimGroundStationTechLevel = -1;
+
+        [Persistent]
+        public double VesselMass; // tons
+        [Persistent]
+        public UnityEngine.Vector3 VesselSize; // size of sim vessel in editor
+
         public void Reset()
         {
             IsVesselMoved = false;

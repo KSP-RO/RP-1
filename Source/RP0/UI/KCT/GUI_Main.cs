@@ -35,8 +35,8 @@ namespace RP0
         /// </summary>
         private const int _MaxNameChars = 40;
 
-        public static bool IsPrimarilyDisabled => PresetManager.PresetLoaded() && (!PresetManager.Instance.ActivePreset.GeneralSettings.Enabled ||
-                                                                                   !PresetManager.Instance.ActivePreset.GeneralSettings.BuildTimes);
+        public static bool IsPrimarilyDisabled => SCMSaveSettings.IsLoaded && (!SCMSaveSettings.Instance.Enabled ||
+                                                                               !SCMSaveSettings.Instance.BuildTimes);
 
         public static void SetGUIPositions()
         {
@@ -48,8 +48,8 @@ namespace RP0
             if (_validScenes.Contains(HighLogic.LoadedScene) && SpaceCenterManagement.Instance != null)
             {
                 if (GUIStates.ShowSettings)
-                    _presetPosition = DrawWindowWithTooltipSupport(_presetPosition, "DrawPresetWindow", "Settings", DrawPresetWindow);
-                if (!PresetManager.Instance.ActivePreset.GeneralSettings.Enabled)
+                    _settingsPosition = DrawWindowWithTooltipSupport(_settingsPosition, "DrawSettingsWindow", "Settings", DrawSettingsWindow);
+                if (!SCMSaveSettings.Instance.Enabled)
                     return;
 
                 if (Milestones.NewspaperUI.IsOpen)
@@ -100,8 +100,6 @@ namespace RP0
                     _lcResourcesPosition = DrawWindowWithTooltipSupport(_lcResourcesPosition, "DrawLCResourcesWindow", "Resources", DrawLCResourcesWindow);
                 if (GUIStates.ShowFirstRun)
                     _firstRunWindowPosition = DrawWindowWithTooltipSupport(_firstRunWindowPosition, "DrawFirstRun", "Space Center Setup", DrawFirstRun);
-                if (GUIStates.ShowPresetSaver)
-                    _presetNamingWindowPosition = DrawWindowWithTooltipSupport(_presetNamingWindowPosition, "DrawPresetSaveWindow", "Save as New Preset", DrawPresetSaveWindow);
                 if (GUIStates.ShowLaunchSiteSelector)
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawLaunchSiteChooser", "Select Site", DrawLaunchSiteChooser);
 
@@ -113,6 +111,10 @@ namespace RP0
                 // both flags can be true when it's necessary to first show ClearLaunch and then Airlaunch right after that
                 if (GUIStates.ShowAirlaunch && !GUIStates.ShowClearLaunch)
                     _airlaunchWindowPosition = DrawWindowWithTooltipSupport(_airlaunchWindowPosition, "DrawAirlaunchWindow", "Airlaunch", DrawAirlaunchWindow);
+                if (GUIStates.ShowAirlaunchPrep)
+                    _airlaunchPrepWindowPosition = DrawWindowWithTooltipSupport(_airlaunchPrepWindowPosition, "DrawAirlaunchPrepWindow", "Prep for Airlaunch", DrawAirlaunchPrepWindow);
+                if (GUIStates.ShowAirlaunchCapability && HighLogic.LoadedSceneIsEditor)
+                    _airlaunchCapabilityWindowPosition = DrawWindowWithTooltipSupport(_airlaunchCapabilityWindowPosition, "DrawAirlaunchCapabilityWindow", "Airlaunch Capability", DrawAirlaunchCapabilityWindow);
 
                 if (_unlockEditor)
                 {
@@ -127,7 +129,7 @@ namespace RP0
             }
 
             //Disable KSC things when certain windows are shown.
-            if (GUIStates.ShowFirstRun || GUIStates.ShowRename || GUIStates.ShowNewPad || GUIStates.ShowNewLC || GUIStates.ShowModifyLC || GUIStates.ShowLCResources || GUIStates.ShowDismantleLC || GUIStates.ShowDismantlePad || GUIStates.ShowUpgradeWindow || GUIStates.ShowSettings || GUIStates.ShowCrewSelect || GUIStates.ShowShipRoster || GUIStates.ShowClearLaunch || GUIStates.ShowAirlaunch || GUIStates.ShowLaunchSiteSelector)
+            if (GUIStates.ShowFirstRun || GUIStates.ShowRename || GUIStates.ShowNewPad || GUIStates.ShowNewLC || GUIStates.ShowModifyLC || GUIStates.ShowLCResources || GUIStates.ShowDismantleLC || GUIStates.ShowDismantlePad || GUIStates.ShowUpgradeWindow || GUIStates.ShowSettings || GUIStates.ShowCrewSelect || GUIStates.ShowShipRoster || GUIStates.ShowClearLaunch || GUIStates.ShowAirlaunch || GUIStates.ShowAirlaunchPrep || GUIStates.ShowLaunchSiteSelector)
             {
                 if (!_isKSCLocked)
                 {
@@ -164,7 +166,7 @@ namespace RP0
                     ResetBLWindow();
                 }
 
-                if (SpaceCenterManagement.Instance.IsSimulatedFlight && (AirlaunchTechLevel.AnyUnlocked() || AirlaunchTechLevel.AnyUnderResearch()))
+                if (SpaceCenterManagement.Instance.IsSimulatedFlight && (AirlaunchTechLevel.AnyTechResearched() || AirlaunchTechLevel.AnyUnderResearch()))
                 {
                     GUIStates.ShowAirlaunch = isVisible;
                 }
@@ -242,7 +244,7 @@ namespace RP0
 
         public static void OnRightClick()
         {
-            if (HighLogic.LoadedScene == GameScenes.SPACECENTER && PresetManager.PresetLoaded() && !GUIStates.ShowFirstRun)
+            if (HighLogic.LoadedScene == GameScenes.SPACECENTER && SCMSaveSettings.IsLoaded && !GUIStates.ShowFirstRun)
             {
                 if (!GUIStates.ShowSettings)
                 {
@@ -274,9 +276,10 @@ namespace RP0
             GUIStates.ShowNewPad = false;
             GUIStates.ShowModifyLC = false;
             GUIStates.ShowFirstRun = false;
-            GUIStates.ShowPresetSaver = false;
             GUIStates.ShowLaunchSiteSelector = false;
             GUIStates.ShowAirlaunch = false;
+            GUIStates.ShowAirlaunchPrep = false;
+            GUIStates.ShowAirlaunchCapability = false;
             GUIStates.ShowLCManagement = false;
             GUIStates.ShowSimulationGUI = false;
             GUIStates.ShowSimConfig = false;

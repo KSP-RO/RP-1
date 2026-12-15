@@ -105,7 +105,7 @@
         "engine_config": "Zefiro23",
         "upgrade": false,
         "entry_cost_mods": "Zefiro23",
-        "identical_part_name": "",
+        "identical_part_name": "Zefiro 23",
         "module_tags": [
             "EngineSolid"
         ]
@@ -128,7 +128,7 @@
         "engine_config": "P80",
         "upgrade": false,
         "entry_cost_mods": "P80",
-        "identical_part_name": "",
+        "identical_part_name": "P80",
         "module_tags": [
             "EngineSolid"
         ]
@@ -1587,8 +1587,8 @@
         "entry_cost": 1000,
         "category": "SOLID",
         "info": "",
-        "year": "2019",
-        "technology": "solids2019",
+        "year": "1976",
+        "technology": "solids1976",
         "ro": true,
         "orphan": false,
         "rp0_conf": true,
@@ -1610,8 +1610,8 @@
         "entry_cost": 1000,
         "category": "SOLID",
         "info": "",
-        "year": "2019",
-        "technology": "solids2019",
+        "year": "1976",
+        "technology": "solids1976",
         "ro": true,
         "orphan": false,
         "rp0_conf": true,
@@ -1633,8 +1633,8 @@
         "entry_cost": 60000,
         "category": "SOLID",
         "info": "",
-        "year": "2019",
-        "technology": "solids2019",
+        "year": "1992",
+        "technology": "solids1992",
         "ro": true,
         "orphan": false,
         "rp0_conf": true,
@@ -1656,8 +1656,8 @@
         "entry_cost": 20000,
         "category": "SOLID",
         "info": "",
-        "year": "2019",
-        "technology": "solids2019",
+        "year": "1998",
+        "technology": "solids1998",
         "ro": true,
         "orphan": false,
         "rp0_conf": true,
@@ -1711,7 +1711,7 @@
         "engine_config": "PAP",
         "upgrade": false,
         "entry_cost_mods": "PAP",
-        "identical_part_name": "",
+        "identical_part_name": "PAP",
         "module_tags": [
             "EngineSolid"
         ]

@@ -1536,25 +1536,37 @@ namespace RP0
 
         private static void RenderMountUnmountAirlaunch(VesselProject b, ReconRolloutProject airlaunchPrep, int listIdx)
         {
-            if (airlaunchPrep == null && AirlaunchTechLevel.AnyUnlocked())
+            const float prepButtonWidth = 125f;
+            if (airlaunchPrep == null && AirlaunchTechLevel.AnyTechResearched())
             {
                 string vpID = b.shipID.ToString();
-                var tmpPrep = new ReconRolloutProject(b, ReconRolloutProject.RolloutReconType.AirlaunchMount, vpID);
-                if (tmpPrep.cost > 0d)
-                    GUILayout.Label($"√{-CurrencyUtils.Funds(TransactionReasonsRP0.AirLaunchRollout, -tmpPrep.cost):N0}");
-                GUIContent airlaunchText = listIdx == _mouseOnAirlaunchButton ? RP0DTUtils.GetColonFormattedTimeWithTooltip(tmpPrep.GetTimeLeft(), "airlaunch" + vpID) : new GUIContent("Prep for airlaunch");
-                if (GUILayout.Button(airlaunchText, GUILayout.ExpandWidth(false)))
+                AirlaunchTechLevel cheapestFit = GetCheapestFittingCarrier(b);
+                if (cheapestFit == null)
                 {
-                    AirlaunchTechLevel lvl = AirlaunchTechLevel.GetCurrentLevel();
-                    if (!lvl.CanLaunchVessel(b, out string failedReason))
+                    // No owned carrier fits, but the prep window can buy one that does
+                    bool canBuy = AirlaunchTechLevel.GetPurchasable().Any(c => c.CheckFit(b) == AirlaunchTechLevel.FitResult.Fits);
+                    string tooltip = "No purchased carrier can lift this vessel.";
+                    if (!canBuy)
                     {
-                        ScreenMessages.PostScreenMessage($"Vessel failed validation: {failedReason}", 6f, ScreenMessageStyle.UPPER_CENTER);
+                        AirlaunchTechLevel needed = AirlaunchTechLevel.GetFirstFittingConfig(b);
+                        tooltip = needed != null ? $"No current carrier aircraft can lift this vessel. Needs {needed.UnlockHint}."
+                                                 : "No carrier aircraft can lift this vessel.";
                     }
-                    else
-                    {
-                        LaunchComplex vesselLC = b.LC;
-                        vesselLC.Recon_Rollout.Add(tmpPrep);
-                    }
+                    GUI.enabled = canBuy;
+                    if (GUILayout.Button(new GUIContent("Prep for airlaunch", tooltip), GUILayout.Width(prepButtonWidth)))
+                        OpenAirlaunchPrepWindow(b);
+                    GUI.enabled = true;
+                    return;
+                }
+
+                // Show the cost and time of the cheapest carrier that fits; the prep window shows all of them.
+                var tmpPrep = new ReconRolloutProject(b, ReconRolloutProject.RolloutReconType.AirlaunchMount, vpID, carrier: cheapestFit);
+                if (tmpPrep.cost > 0d)
+                    GUILayout.Label($"√{-CurrencyUtils.Funds(TransactionReasonsRP0.AirLaunchRollout, -tmpPrep.cost):N0}", GUILayout.ExpandWidth(false));
+                GUIContent airlaunchText = listIdx == _mouseOnAirlaunchButton ? RP0DTUtils.GetColonFormattedTimeWithTooltip(tmpPrep.GetTimeLeft(), "airlaunch" + vpID) : new GUIContent("Prep for airlaunch");
+                if (GUILayout.Button(airlaunchText, GUILayout.Width(prepButtonWidth)))
+                {
+                    OpenAirlaunchPrepWindow(b);
                 }
                 if (Event.current.type == EventType.Repaint)
                     if (GUILayoutUtility.GetLastRect().Contains(Event.current.mousePosition))

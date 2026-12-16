@@ -332,6 +332,21 @@
     <Content Include="..\GameData\RP-1\Contracts\Earth Satellites\FirstWeatherSat.cfg">
       <Link>Contracts\Earth Satellites\FirstWeatherSat.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Reusable Spacecraft\RSD_CislunarShuttle.cfg">
+      <Link>Contracts\Earth Reusable Spacecraft\RSD_CislunarShuttle.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Reusable Spacecraft\RSD_InterplanetaryRoundTrip.cfg">
+      <Link>Contracts\Earth Reusable Spacecraft\RSD_InterplanetaryRoundTrip.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Reusable Spacecraft\RSD_LunarCrewTransport.cfg">
+      <Link>Contracts\Earth Reusable Spacecraft\RSD_LunarCrewTransport.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Reusable Spacecraft\RSD_MarsCrewTransport.cfg">
+      <Link>Contracts\Earth Reusable Spacecraft\RSD_MarsCrewTransport.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Reusable Spacecraft\RSD_OrbitalTug.cfg">
+      <Link>Contracts\Earth Reusable Spacecraft\RSD_OrbitalTug.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Earth Satellites Early (Heavy)\Downrange6000-Heavy.cfg">
       <Link>Contracts\Earth Satellites Early (Heavy)\Downrange6000-Heavy.cfg</Link>
     </Content>

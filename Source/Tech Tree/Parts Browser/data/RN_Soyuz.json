@@ -19,7 +19,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "70000,solarFolding",
-        "identical_part_name": "",
+        "identical_part_name": "Soyuz 7K Solar Left",
         "module_tags": []
     },
     {
@@ -42,7 +42,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "7k-ok-lsolar",
-        "identical_part_name": "",
+        "identical_part_name": "Soyuz 7K Solar Right",
         "module_tags": []
     },
     {
@@ -139,7 +139,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "capsulesSoyuz",
-        "identical_part_name": "",
+        "identical_part_name": "Soyuz 7K Decoupler",
         "module_tags": []
     },
     {
@@ -212,7 +212,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "capsulesSoyuz",
-        "identical_part_name": "",
+        "identical_part_name": "Soyuz 7K Parachute",
         "module_tags": [
             "Reentry"
         ]
@@ -264,7 +264,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "25000, SoyuzSM",
-        "identical_part_name": "7KOKFuelTank",
+        "identical_part_name": "",
         "module_tags": []
     },
     {
@@ -310,7 +310,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "5000,rn-7k-zond-lsolar",
-        "identical_part_name": "",
+        "identical_part_name": "Soyuz 7K-TM Solar Left",
         "module_tags": []
     },
     {
@@ -332,7 +332,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "rn-7k-astp-lsolar",
-        "identical_part_name": "",
+        "identical_part_name": "Soyuz 7K-TM Solar Right",
         "module_tags": []
     },
     {
@@ -423,7 +423,7 @@
         "engine_config": "RD858",
         "upgrade": false,
         "entry_cost_mods": "20000,throttlingTP",
-        "identical_part_name": "",
+        "identical_part_name": "RD-858",
         "module_tags": [
             "EngineLiquidTurbo"
         ]
@@ -978,7 +978,7 @@
         "engine_config": "",
         "upgrade": false,
         "entry_cost_mods": "capsulesVostok",
-        "identical_part_name": "Vostok Decoupler",
+        "identical_part_name": "",
         "module_tags": []
     },
     {

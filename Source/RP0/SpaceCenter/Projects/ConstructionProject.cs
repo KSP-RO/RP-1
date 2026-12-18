@@ -59,6 +59,7 @@ namespace RP0
 
         public virtual string GetItemName() => name;
         public double GetFractionComplete() => progress / BP;
+        public double GetFractionSpent() => cost == 0d ? 0d : spentCost / cost;
 
         public double GetTimeLeft()
         {

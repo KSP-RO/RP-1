@@ -1506,6 +1506,11 @@ namespace RP0
                 GUIStates.ShowBLPlus = false;
                 SpaceCenterManagement.Instance.LaunchedVessel = b;
 
+                // A regular runway launch: drop any airlaunch that was configured earlier but never performed
+                // (e.g. crew selection cancelled, then the vessel was unmounted), otherwise it would be applied on flight ready.
+                if (airlaunchPrep == null)
+                    SpaceCenterManagement.Instance.AirlaunchParams.KCTVesselId = Guid.Empty;
+
                 if (ShipConstruction.FindVesselsLandedAt(HighLogic.CurrentGame.flightState, "Runway").Count == 0)
                 {
                     if (airlaunchPrep != null)

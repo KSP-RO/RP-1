@@ -37,6 +37,19 @@ namespace RP0
                 return _cachedRolloutRateLeader;
             }
         }
+
+        private static void DrawAirlaunchCapabilityButton(VesselProject vessel)
+        {
+            if (vessel == null || Database.AirlaunchCarriers.Count == 0)
+                return;
+
+            if (GUILayout.Button("Airlaunch Capability"))
+            {
+                _airlaunchCapabilityWindowPosition.height = 1;
+                GUIStates.ShowAirlaunchCapability = !GUIStates.ShowAirlaunchCapability;
+            }
+        }
+
         public static void DrawEditorGUI(int windowID)
         {
             if (EditorLogic.fetch == null)
@@ -131,7 +144,7 @@ namespace RP0
             if (SpaceCenterManagement.EditorRolloutCost > 0)
             {
                 double rolloutCost = -CurrencyUtils.Funds(TransactionReasonsRP0.RocketRollout, -SpaceCenterManagement.EditorRolloutCost);
-                double recondCost = -CurrencyUtils.Funds(TransactionReasonsRP0.RocketRollout, -SpaceCenterManagement.EditorReconditionCost);
+                double recondCost = -CurrencyUtils.Funds(TransactionReasonsRP0.StructureRepair, -SpaceCenterManagement.EditorReconditionCost);
                 GUILayout.Label(new GUIContent($"Launch Cost: √{rolloutCost:N1} + √{recondCost:N1}", "Launch costs consist of rollout + pad reconditioning"));
             }
 
@@ -191,6 +204,9 @@ namespace RP0
                         + (isHangar ? "\nModify Hangar" : "\nModify LC or select another LC"),
                         _yellowText);
                 }
+
+                if (isHangar)
+                    DrawAirlaunchCapabilityButton(SpaceCenterManagement.Instance.EditorVessel);
             }
 
             GUILayout.BeginHorizontal();
@@ -369,7 +385,7 @@ namespace RP0
             double fullVesselBP = SpaceCenterManagement.Instance.EditorVessel.buildPoints;
             double bpLeaderEffect = SpaceCenterManagement.Instance.EditorVessel.LeaderEffect * editedVessel.LC.StrategyRateMultiplier;
             double effic = editedVessel.LC.Efficiency;
-            KCTUtilities.GetShipEditProgress(editedVessel, out double newProgressBP, out double originalCompletionPercent, out double newCompletionPercent);
+            KCTUtilities.GetShipEditProgress(editedVessel, fullVesselBP, out double newProgressBP, out double originalCompletionPercent, out double newCompletionPercent);
             GUILayout.Label($"Original: {Math.Max(0, originalCompletionPercent):P2}");
             GUILayout.Label($"Edited: {newCompletionPercent:P2}");
             
@@ -482,6 +498,7 @@ namespace RP0
                         }
                     }
                 }
+                GameEvents.onEditorShipModified.Fire(EditorLogic.fetch.ship);
             }
 
             //RenderMergeSection(ship);

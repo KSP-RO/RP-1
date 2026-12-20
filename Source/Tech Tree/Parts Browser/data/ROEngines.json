@@ -5092,7 +5092,7 @@
     {
         "name": "ROE-RD0124",
         "title": "RD-0124",
-        "description": "",
+        "description": "An upper stage Kerosene/LOX engine used by newer versions of the Soyuz-2 and by Angara family. A special modification for Soyuz-5 uses two independent powerheads each feeding two diagonal chambers.",
         "mod": "ROEngines",
         "cost": 521,
         "entry_cost": 0,

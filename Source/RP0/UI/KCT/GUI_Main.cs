@@ -212,12 +212,26 @@ namespace RP0
         {
             if (GUIStates.IsMainGuiVisible)
             {
-                SpaceCenterManagement.ToolbarControl.SetTrue(false);
+                SpaceCenterManagement.ToolbarControl?.SetTrue(false);
             }
             else
             {
-                SpaceCenterManagement.ToolbarControl.SetFalse(false);
+                SpaceCenterManagement.ToolbarControl?.SetFalse(false);
             }
+        }
+
+        /// <summary>
+        /// A window of the toolbar button was opened or closed without the button, e.g. by its own close button. Puts the
+        /// button and the remembered window visibility in step with it.
+        /// </summary>
+        public static void OnMainGuiVisibilityChanged()
+        {
+            if (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedScene == GameScenes.TRACKSTATION)
+                SpaceCenterManagement.ShowWindows[0] = GUIStates.ShowBuildList;
+            else if (HighLogic.LoadedSceneIsEditor && !SCMSaveSettings.IsPrimarilyDisabled)
+                SpaceCenterManagement.ShowWindows[1] = GUIStates.ShowEditorGUI;
+
+            RefreshToolbarState();
         }
 
         public static void RestorePrevUIState()

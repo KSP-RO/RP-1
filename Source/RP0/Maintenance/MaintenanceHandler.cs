@@ -321,6 +321,15 @@ namespace RP0
         /// </summary>
         public double LCUpkeepFunds(LaunchComplex lc, double days) => CurrencyUtils.Funds(TransactionReasonsRP0.StructureRepairLC, -LCUpkeep(lc) * days);
 
+        /// <summary>
+        /// Salaries of the LC's engineers over a number of days as a change of funds after currency modifiers: below 0 is a cost.
+        /// </summary>
+        public double LCEngineerSalaryFunds(LaunchComplex lc, double days)
+        {
+            double engineers = SpaceCenterManagement.Instance.GetEffectiveEngineersForSalary(lc);
+            return CurrencyUtils.Funds(TransactionReasonsRP0.SalaryEngineers, -GetIntegrationSalaryPerDay(engineers) * days);
+        }
+
         private bool TryGetFacilityDailyMaintenance(SpaceCenterFacility facility, int level, out double cost)
         {
             if (Database.FacilityYearlyMaintenance.TryGetValue(facility, out List<double> yearlyMaint))

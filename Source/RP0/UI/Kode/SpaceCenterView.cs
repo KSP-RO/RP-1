@@ -62,6 +62,7 @@ namespace RP0.Views
                 KCT_GUI.GUIStates.ShowBuildList = value;
                 if (!value)
                     KCT_GUI.GUIStates.ShowBLPlus = false;
+                KCT_GUI.OnMainGuiVisibilityChanged();
             }
         }
 

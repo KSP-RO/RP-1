@@ -48,7 +48,11 @@ namespace RP0.Views
         public override bool IsOpen
         {
             get => KCTSettings.UseNewUI && KCT_GUI.GUIStates.ShowEditorGUI;
-            set => KCT_GUI.GUIStates.ShowEditorGUI = value;
+            set
+            {
+                KCT_GUI.GUIStates.ShowEditorGUI = value;
+                KCT_GUI.OnMainGuiVisibilityChanged();
+            }
         }
 
         public override bool AvailableInScene =>

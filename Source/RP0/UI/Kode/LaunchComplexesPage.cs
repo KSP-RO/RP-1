@@ -122,6 +122,8 @@ namespace RP0.Views
         private string _constructionTime = "";
         private double _constructionFraction;
         private readonly string[] _upkeep = { "", "", "" };
+        private readonly string[] _lcSalaries = { "", "", "" };
+        private readonly string[] _lcCosts = { "", "", "" };
         private string _hire = "", _fire = "", _assign = "", _unassign = "";
         private HireFireQuote _quote;
         private int _assignAmount, _unassignAmount;
@@ -790,10 +792,45 @@ namespace RP0.Views
 
         private void UpkeepTile(KodeWindow w, UIObject parent, LaunchComplex lc)
         {
-            KodeWindow.StatTileHandle tile = w.StatTile(parent, "Operating costs", () => _upkeep[0], "(000,000.0)", "per day", null, 2f);
-            tile.Foot("per month", () => _upkeep[1], "(0,000,000)");
-            tile.Foot("per year", () => _upkeep[2], "(00,000,000)");
-            Note(w, tile.Panel, lc.IsOperational ? "LC upkeep, without salaries." : "Upkeep grows with the construction.");
+            LayoutPanel tile = KodeWindow.Box(parent);
+            KodeWindow.ToneText(KodeWindow.Label(tile, "Operating costs"), Tone.Dim);
+            KodeWindow.PropertyGrid g = w.Properties(tile);
+            g.FlexibleColumn = 0;
+            Layout head = g.Row();
+            KodeWindow.Label(head, "");
+            foreach (string period in new[] { "per day", "per month", "per year" })
+            {
+                UIText t = KodeWindow.Label(head, period);
+                t.tmpText.alignment = TextAlignmentOptions.Right;
+                KodeWindow.ToneText(t, Tone.Dim);
+            }
+            CostRow(w, g, "Upkeep", _upkeep, "Upkeep of the launch complex and its pads, without salaries");
+            if (lc.IsOperational)
+            {
+                CostRow(w, g, "Engineer salaries", _lcSalaries, "Salaries of the engineers assigned to this launch complex. Idle engineers cost less, rushing costs more.");
+                CostRow(w, g, "Total", _lcCosts, "Upkeep and engineer salaries together");
+            }
+            else
+            {
+                Note(w, tile, "Upkeep grows with the construction.");
+            }
+        }
+
+        private static readonly MaintenancePeriod[] CostPeriods = { MaintenancePeriod.Day, MaintenancePeriod.Month, MaintenancePeriod.Year };
+        private static readonly string[] CostTemplates ={ "(000,000.0)", "(0,000,000)", "(00,000,000)" };
+
+        private static void CostRow(KodeWindow w, KodeWindow.PropertyGrid g, string label, string[] values, string tooltip)
+        {
+            Layout row = g.Row();
+            UIText l = KodeWindow.Label(row, label);
+            l.tmpText.raycastTarget = true;
+            Tooltips.Add(l.gameObject, tooltip);
+            for (int i = 0; i < values.Length; i++)
+            {
+                int k = i;
+                UIText v = w.BoundLabel(row, CostTemplates[k], () => values[k]);
+                v.tmpText.alignment = TextAlignmentOptions.Right;
+            }
         }
 
         private void PadsTile(KodeWindow w, UIObject parent, Entry e)
@@ -1137,9 +1174,22 @@ namespace RP0.Views
             _constructionTime = c == null ? string.Empty : RP0DTUtils.GetColonFormattedTime(c.GetTimeLeft());
 
             MaintenanceHandler mh = MaintenanceHandler.Instance;
-            _upkeep[0] = mh == null ? "-" : Money(mh.LCUpkeepFunds(lc, MaintenancePeriod.Day.Days()), "N1");
-            _upkeep[1] = mh == null ? "-" : Money(mh.LCUpkeepFunds(lc, MaintenancePeriod.Month.Days()), "N0");
-            _upkeep[2] = mh == null ? "-" : Money(mh.LCUpkeepFunds(lc, MaintenancePeriod.Year.Days()), "N0");
+            MaintenancePeriod[] periods = CostPeriods;
+            for (int i = 0; i < periods.Length; i++)
+            {
+                if (mh == null)
+                {
+                    _upkeep[i] = _lcSalaries[i] = _lcCosts[i] = "-";
+                    continue;
+                }
+                string format = i == 0 ? "N1" : "N0";
+                double days = periods[i].Days();
+                double upkeep = mh.LCUpkeepFunds(lc, days);
+                double salaries = mh.LCEngineerSalaryFunds(lc, days);
+                _upkeep[i] = Money(upkeep, format);
+                _lcSalaries[i] = Money(salaries, format);
+                _lcCosts[i] = Money(upkeep + salaries, format);
+            }
 
             if (IsCareer)
             {

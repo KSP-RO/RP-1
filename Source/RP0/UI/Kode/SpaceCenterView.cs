@@ -198,6 +198,14 @@ namespace RP0.Views
                 RequestRebuild();
         }
 
+        public override void OnSceneEnd()
+        {
+            _lcs.OnSceneEnd();
+            _constructions.OnSceneEnd();
+            _research.OnSceneEnd();
+            _all.OnSceneEnd();
+        }
+
         /// <summary>Refreshes at the next frame, after an action changed what the window shows.</summary>
         internal void RefreshSoon() => _nextRefresh = 0;
 

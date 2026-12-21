@@ -158,15 +158,19 @@ namespace RP0
         /// <returns>Whether a matching alarm was found</returns>
         public static bool RefreshKacWindow(SimulationParams simParams)
         {
-            _kacLookup.Refresh(simParams.SimulationBody, simParams.SimOriginBody);
+            if (_kacLookup.Refresh(simParams.SimulationBody, simParams.SimOriginBody))
+            {
+                double t = _kacLookup.TimeToDeparture;
+                KacDepartsIn = double.IsNaN(t) ? "?" : RP0DTUtils.PrintDateDeltaCompact(t, true, false);
+            }
             return _kacLookup.HasWindow;
         }
 
         /// <summary>The alarm found by <see cref="RefreshKacWindow"/>. Only valid while it returns true.</summary>
         public static ModIntegrations.KacTransferWindow KacWindow => _kacLookup.Window;
 
-        /// <summary>Seconds from the last scan to the alarm's departure. NaN when unknown.</summary>
-        public static double KacTimeToDeparture => _kacLookup.TimeToDeparture;
+        /// <summary>Time from the last scan to the alarm's departure, as text. "?" when unknown.</summary>
+        public static string KacDepartsIn { get; private set; } = "?";
 
         /// <summary>
         /// Looks for the alarm again, then fills the origin, departure, transfer time, insertion ΔV and periapsis from it. A

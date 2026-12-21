@@ -193,7 +193,8 @@ namespace RP0
                 KCTUtilities.ScrapVessel(lc.Warehouse[i]);
             }
             LCSpaceCenter ksc = lc.KSC;
-            ksc.SwitchToPrevLaunchComplex();
+            if (lc == ksc.ActiveLC)
+                ksc.SwitchToPrevLaunchComplex();
             lc.Delete();
 
             try

@@ -449,11 +449,14 @@ namespace RP0
         }
 
         /// <summary>
-        /// Starts the airlaunch with <see cref="AirlaunchParams.PrepareLaunch"/>. Once the parameters are taken for a
-        /// real launch they are dropped here.
+        /// Starts the airlaunch with <see cref="AirlaunchParams.PrepareLaunch"/>. A simulation launches with the carrier,
+        /// speed and altitude <see cref="SimGrid"/> has now. Once the parameters are taken for a real launch they are
+        /// dropped here.
         /// </summary>
         public AirlaunchParams.LaunchResult PrepareLaunch(out string errorMsg)
         {
+            if (IsSim)
+                ApplySimCarrier();
             AirlaunchParams.LaunchResult result = Params.PrepareLaunch(out errorMsg);
             if (result == AirlaunchParams.LaunchResult.ReadyForLaunch)
                 Params = null;

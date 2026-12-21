@@ -1367,6 +1367,13 @@ namespace RP0
             _blPlusPosition.yMin = parentPos.yMin;
             _blPlusPosition.height = 225;
             VesselProject b = KCTUtilities.FindVPByID(SpaceCenterManagement.Instance.ActiveSC.ActiveLC, _selectedVesselId);
+            // The vessel can be gone, e.g. scrapped in the new UI's window
+            if (b == null)
+            {
+                GUIStates.ShowBLPlus = false;
+                return;
+            }
+
             GUILayout.BeginVertical();
             var options = new VesselOptionsStatus(b);
 

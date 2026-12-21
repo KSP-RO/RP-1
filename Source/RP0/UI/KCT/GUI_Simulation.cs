@@ -8,8 +8,6 @@ namespace RP0
         private static Rect _simulationConfigPosition = new Rect((Screen.width / 2) - 150, (Screen.height / 4), 300, 1);
         private static Vector2 _bodyChooserScrollPos;
         private static bool _bodyChooserForOrigin;
-        private static string _kacDepartsLabel;            // "departs in …" text for the load button, made on each scan
-        private static string _kacAlarmName;
 
         public static void DrawSimulationWindow(int windowID)
         {
@@ -129,10 +127,10 @@ namespace RP0
                 }
                 else // Hyperbolic
                 {
-                    if (RefreshKacLabel(simParams))
+                    if (SimulationForm.RefreshKacWindow(simParams))
                     {
                         GUILayout.BeginHorizontal();
-                        if (GUILayout.Button(new GUIContent($"⟳ Load from KAC alarm: {_kacAlarmName} (in {_kacDepartsLabel})",
+                        if (GUILayout.Button(new GUIContent($"⟳ Load from KAC alarm: {SimulationForm.KacWindow.AlarmName} (in {SimulationForm.KacDepartsIn})",
                             "Fill origin, departure date, transfer time, insertion ΔV and periapsis from the matching Kerbal Alarm Clock transfer-window alarm.")))
                         {
                             if (!SimulationForm.LoadKacWindow(simParams))
@@ -294,22 +292,6 @@ namespace RP0
                 SimulationForm.SetOrbitMode(simParams, (SimOrbitMode)sel);
                 _simulationConfigPosition.height = 1;
             }
-        }
-
-        // The lookup is cached, so this is cheap every frame. The label is made again only when it scanned.
-        private static bool RefreshKacLabel(SimulationParams simParams)
-        {
-            if (!SimulationForm.RefreshKacWindow(simParams))
-                return false;
-            if (_kacAlarmName != SimulationForm.KacWindow.AlarmName || _kacDepartsLabel == null)
-            {
-                _kacAlarmName = SimulationForm.KacWindow.AlarmName;
-                double timeToDeparture = SimulationForm.KacTimeToDeparture;
-                _kacDepartsLabel = !double.IsNaN(timeToDeparture)
-                    ? RP0DTUtils.PrintDateDeltaCompact(timeToDeparture, true, false)
-                    : "?";
-            }
-            return true;
         }
 
         public static void DrawBodyChooser(int windowID)

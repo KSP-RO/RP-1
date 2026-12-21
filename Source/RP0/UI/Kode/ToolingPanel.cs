@@ -56,6 +56,8 @@ namespace RP0.Views
         private TableGrid _grid;
         private VirtualList<LineRow> _list;
         private Parameter[] _parameters;
+        // the tooling database's generation the lines were read at
+        private int _toolingsGeneration;
         private Part _rowPaw;
         private float _nextRefresh;
         private long _version;
@@ -167,8 +169,7 @@ namespace RP0.Views
             KodeWindow.Header(head, $"Toolings for type {ToolingBuckets.GetTitle(_bucket)}", true);
 
             _parameters = Parameters.GetParametersForToolingType(_bucket);
-            _toolingLines.Clear();
-            Flatten(ToolingBuckets.GetEntries(_bucket), 0, new float[_parameters.Length]);
+            LoadToolings();
 
             Layout headings = KodeWindow.Row(page);
             foreach (Parameter p in _parameters)
@@ -178,8 +179,14 @@ namespace RP0.Views
             bool refit = _parameters.Length == 2;
             _rowPaw = ToolingPartResizer.PawTarget();
             _list = new VirtualList<LineRow>(w, page, 300, _toolingLines.Count, content => CreateRow(content, refit), r => (RectTransform)r.Root.transform, BindRow);
-            if (_toolingLines.Count == 0)
-                _list.EmptyLabel("Nothing is tooled for this type yet.");
+            _list.EmptyLabel("Nothing is tooled for this type yet.");
+        }
+
+        private void LoadToolings()
+        {
+            _toolingsGeneration = ToolingDatabase.Generation;
+            _toolingLines.Clear();
+            Flatten(ToolingBuckets.GetEntries(_bucket), 0, new float[_parameters.Length]);
         }
 
         private LineRow CreateRow(UIObject content, bool refit)
@@ -301,6 +308,12 @@ namespace RP0.Views
 
             if (_list != null)
             {
+                if (_toolingsGeneration != ToolingDatabase.Generation)
+                {
+                    LoadToolings();
+                    _list.SetCount(_toolingLines.Count);
+                    _list.Rebind();
+                }
                 Part paw = ToolingPartResizer.PawTarget();
                 if (paw != _rowPaw)
                 {

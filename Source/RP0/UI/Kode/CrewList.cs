@@ -34,7 +34,7 @@ namespace RP0.Views
 
         public IReadOnlyList<CrewRosterRow> Rows => _report.Rows;
 
-        /// <summary>Whether the rows or their states changed since the list was built.</summary>
+        /// <summary>Whether the rows, their states or their courses changed since the list was built.</summary>
         public bool ShapeChanged => Shape() != _builtShape;
 
         /// <param name="course">The new course the list picks students for, or null.</param>
@@ -70,7 +70,11 @@ namespace RP0.Views
         {
             int h = _report.Rows.Count;
             foreach (CrewRosterRow row in _report.Rows)
+            {
                 h = h * 31 + (row.Naut.name.GetHashCode() ^ ((int)row.State + 1) * 7919);
+                // the row's buttons act on the course it was built with
+                h = h * 31 + (row.Course?.GetHashCode() ?? 0);
+            }
             return h;
         }
 

@@ -27,6 +27,13 @@ namespace RP0.Views
 
         public AutoHireForm(bool research) => _research = research;
 
+        /// <summary>The fields start over from the current count and funds at the next <see cref="Refresh"/>.</summary>
+        public void Reset()
+        {
+            _filled = false;
+            _lc = null;
+        }
+
         /// <summary>
         /// Checks the fields against <paramref name="lc"/> (null for researchers). The fields start over from the current count
         /// and funds when the launch complex changes.

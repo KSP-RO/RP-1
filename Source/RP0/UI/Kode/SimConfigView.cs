@@ -24,7 +24,7 @@ namespace RP0.Views
         private string[] _bodyNames, _bodyGroups, _originNames;
         private int _builtShape;
         private string _problem = "";
-        private string _kacText = "", _kacAlarm;
+        private string _kacText = "", _kacAlarm, _kacDeparts;
 
         // texts shown, made again only when their numbers change
         private string _altitudes = "", _level = "", _facilityLevel = "";
@@ -302,11 +302,12 @@ namespace RP0.Views
                 SimulationForm.ClearAutostagePreview();
             RefreshTexts(p);
 
-            if (p.SimOrbitMode == SimOrbitMode.Hyperbolic && SimulationForm.RefreshKacWindow(p) && SimulationForm.KacWindow.AlarmName != _kacAlarm)
+            if (p.SimOrbitMode == SimOrbitMode.Hyperbolic && SimulationForm.RefreshKacWindow(p) &&
+                (SimulationForm.KacWindow.AlarmName != _kacAlarm || SimulationForm.KacDepartsIn != _kacDeparts))
             {
                 _kacAlarm = SimulationForm.KacWindow.AlarmName;
-                double t = SimulationForm.KacTimeToDeparture;
-                _kacText = $"Load from KAC alarm: {_kacAlarm} (in {(double.IsNaN(t) ? "?" : RP0DTUtils.PrintDateDeltaCompact(t, true, false))})";
+                _kacDeparts = SimulationForm.KacDepartsIn;
+                _kacText = $"Load from KAC alarm: {_kacAlarm} (in {_kacDeparts})";
             }
         }
 

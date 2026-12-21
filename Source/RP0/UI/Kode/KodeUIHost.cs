@@ -69,6 +69,7 @@ namespace RP0.Views
             foreach (RP1View v in _views.Values)
             {
                 v.Destroy();
+                v.OnSceneEnd();
                 // a scene change closes stock dialogs without their callbacks
                 v.Suspended = false;
             }
@@ -139,7 +140,7 @@ namespace RP0.Views
                 _failedBuild.Add(v);
                 // Closing a view can cancel what it was open for (a launch, an LC design). Only do that when no legacy
                 // window can show it instead, so the player isn't left with a locked KSC and no window.
-                if (!KCTSettings.UseLegacyUI)
+                if (!v.HasLegacyWindow)
                     v.IsOpen = false;
                 RP0Debug.LogError($"The {v.GetType().Name} window could not be built:");
                 Debug.LogException(e);

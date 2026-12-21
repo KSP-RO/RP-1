@@ -55,6 +55,9 @@ namespace RP0.Views
             }
         }
 
+        /// <summary>The legacy window isn't drawn while the new UI is on.</summary>
+        public override bool HasLegacyWindow => false;
+
         public override bool AvailableInScene =>
             SpaceCenterManagement.Instance?.ActiveSC != null && SCMSaveSettings.Instance?.Enabled == true && !Milestones.NewspaperUI.IsOpen &&
             (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedSceneIsEditor || HighLogic.LoadedSceneIsFlight ||

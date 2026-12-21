@@ -33,6 +33,9 @@ namespace RP0.Views
         /// </summary>
         public abstract int Shape();
 
+        /// <summary>The scene is ending: forget objects and values of the current game. See <see cref="RP1View.OnSceneEnd"/>.</summary>
+        public virtual void OnSceneEnd() { }
+
         /// <summary>Refreshes at the next frame, after an action changed what the window shows.</summary>
         protected void RefreshSoon() => View.RefreshSoon();
 

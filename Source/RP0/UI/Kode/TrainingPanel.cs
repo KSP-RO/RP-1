@@ -189,6 +189,8 @@ namespace RP0.Views
             _showAstronauts();
         }
 
+        public override void OnSceneEnd() => _course = null;
+
         // ---- per frame ----
 
         public override void Update()

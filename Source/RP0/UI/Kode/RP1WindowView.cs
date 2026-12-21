@@ -150,5 +150,11 @@ namespace RP0.Views
             _shown?.Panel.Hide();
             _shown = null;
         }
+
+        public override void OnSceneEnd()
+        {
+            foreach (Tab t in _all)
+                t.Panel.OnSceneEnd();
+        }
     }
 }

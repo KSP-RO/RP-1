@@ -49,5 +49,8 @@ namespace RP0.Views
             KodeWindow.NameButton(cancel, "cancel");
             Tooltips.Add(cancel.gameObject, "Don't launch, back to Space Center Management");
         }
+
+        // the vessels in the way are read when the window is built, and the next launch can be at another site
+        protected override void OnHidden() => RequestRebuild();
     }
 }

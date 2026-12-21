@@ -19,5 +19,8 @@ namespace RP0.Views
 
         /// <summary>The tab was left, or the window hidden or destroyed.</summary>
         public virtual void Hide() { }
+
+        /// <summary>The scene is ending: forget objects and values of the current game. See <see cref="RP1View.OnSceneEnd"/>.</summary>
+        public virtual void OnSceneEnd() { }
     }
 }

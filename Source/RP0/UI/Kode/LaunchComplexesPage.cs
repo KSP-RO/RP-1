@@ -1078,6 +1078,8 @@ namespace RP0.Views
                 RefreshVessel(_selected);
         }
 
+        public override void OnSceneEnd() => _autoHire.Reset();
+
         public override void Refresh()
         {
             LCSpaceCenter ksc = SpaceCenterManagement.Instance?.ActiveSC;

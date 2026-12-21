@@ -39,6 +39,14 @@ namespace RP0.Views
             w.Wrap(w.BoundLabel(page, () => _webStatus, true));
         }
 
+        public override void OnSceneEnd()
+        {
+            _serverUrl = null;
+            _token = null;
+            _fileStatus = "";
+            _webStatus = "";
+        }
+
         private void ExportCsv()
         {
             try

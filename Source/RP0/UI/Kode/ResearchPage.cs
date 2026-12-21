@@ -334,6 +334,8 @@ namespace RP0.Views
 
         // ---- refresh ----
 
+        public override void OnSceneEnd() => _autoHire.Reset();
+
         public override void Refresh()
         {
             _report.Update();

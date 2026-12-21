@@ -73,6 +73,8 @@ namespace RP0.Views
         private static TrainingCourse CurrentCourse(ProtoCrewMember pcm) =>
             CrewHandler.Instance.GetTrainingState(pcm, out TrainingCourse c) == CrewHandler.NautTrainingState.Training ? c : null;
 
+        public override void OnSceneEnd() => _naut = null;
+
         public override void Update()
         {
             if (!Available || Time.unscaledTime < _nextRefresh)

@@ -28,6 +28,11 @@ namespace RP0.Views
         /// <summary>The player wants the window open. The host shows it when the scene and the UI allow.</summary>
         public virtual bool IsOpen { get; set; }
 
+        /// <summary>
+        /// A legacy window shows the same thing now, so the player isn't stuck when this window can't be built.
+        /// </summary>
+        public virtual bool HasLegacyWindow => KCTSettings.UseLegacyUI;
+
         /// <summary>Hides an open window for a while, e.g. while a stock dialog it opened is shown.</summary>
         public bool Suspended { get; set; }
 
@@ -95,6 +100,12 @@ namespace RP0.Views
 
         /// <summary>The window was hidden or destroyed: undo what only holds while it is seen (a held preview, part highlights).</summary>
         protected virtual void OnHidden() { }
+
+        /// <summary>
+        /// The scene is ending, and the next one can have another game loaded: forget objects and values of the current game.
+        /// KSP makes new crew objects in each scene, even in the same game.
+        /// </summary>
+        public virtual void OnSceneEnd() { }
 
         /// <summary>Asks the host to destroy and build the window again.</summary>
         public void RequestRebuild() => RebuildRequested = true;

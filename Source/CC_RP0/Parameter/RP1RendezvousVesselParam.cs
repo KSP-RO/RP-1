@@ -111,12 +111,12 @@ namespace ContractConfigurator.RP0
                 }
             }
 
-            string id1 = v1.GetKCTVesselId();
+            string id1 = v1.GetVesselLaunchId();
             bool forceStateChange = false;
             bool rendezvous = false;
             foreach (Vessel v2 in FlightGlobals.VesselsLoaded)
             {
-                if (v2 != v1 && (target == null || v2 == target) && IsValidVessel(v2) && id1 != v2.GetKCTVesselId())
+                if (v2 != v1 && (target == null || v2 == target) && IsValidVessel(v2) && id1 != v2.GetVesselLaunchId())
                 {
                     float distance = Vector3.Distance(v1.transform.position, v2.transform.position);
                     double relSpeed = (v1.obt_velocity - v2.obt_velocity).magnitude;

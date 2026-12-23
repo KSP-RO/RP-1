@@ -169,8 +169,9 @@ namespace RP0
         private void EnterSCSubsceneAndHide()
         {
             EnterSCSubscene();
-            HideAllGUIs();
+            // first: hiding the other windows also closes this one, and it must be remembered as open
             UIHolder.Instance.HideIfShowing();
+            HideAllGUIs();
         }
 
         private void ExitSCSubsceneAndShow()

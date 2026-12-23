@@ -3,7 +3,7 @@ using KodeUI;
 
 namespace RP0.Views
 {
-    /// <summary>One tab of the RP-1 window. Its view state lives as long as the window's view, across rebuilds and scenes.</summary>
+    /// <summary>One tab of a <see cref="PanelView"/>, or all of it. Its view state lives as long as the window's view, across rebuilds and scenes.</summary>
     public abstract class RP1Panel
     {
         /// <summary>The window the panel is in.</summary>

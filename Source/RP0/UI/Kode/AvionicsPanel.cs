@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace RP0.Views
 {
-    /// <summary>The RP-1 window's Avionics tab (editor): whether the vessel's avionics can control it.</summary>
+    /// <summary>The Vessel window's Avionics tab, in saves without Integration Info: whether the vessel's avionics can control it.</summary>
     public class AvionicsPanel : RP1Panel
     {
         private const float RefreshInterval = 0.25f;

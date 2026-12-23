@@ -6,6 +6,10 @@ Feature checklist for porting the Settings and Career Log tabs of the RP-1 windo
 
 Both tabs: career games only. Scenes: Space Center, Editor, Flight.
 
+In the new UI both are in the Settings window (`SettingsView`), in the Space Center only. The payloads and the newspaper
+are part of the settings draft (`KCTSettingsDraft`), so they change on Save, not while they are edited. The Career Log is a
+tab of that window.
+
 ## Settings
 
 - [x] "Use this tab to set the required payload amount for contracts."

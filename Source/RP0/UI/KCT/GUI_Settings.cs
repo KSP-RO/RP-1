@@ -60,8 +60,8 @@ namespace RP0
             _settingsDraft.CleanUpKSCDebris = GUILayout.Toggle(_settingsDraft.CleanUpKSCDebris, "Autoclean KSC Debris", HighLogic.Skin.button);
             _settingsDraft.UseDates = GUILayout.Toggle(_settingsDraft.UseDates, "Use Dates Not +Days", HighLogic.Skin.button);
             _settingsDraft.InPlaceEdit = GUILayout.Toggle(_settingsDraft.InPlaceEdit, "Edit Keeps Buildorder", HighLogic.Skin.button);
-            _settingsDraft.LegacyUI = GUILayout.Toggle(_settingsDraft.LegacyUI, new GUIContent("Legacy UI", "Show the windows of the old UI"), HighLogic.Skin.button);
-            _settingsDraft.NewUI = GUILayout.Toggle(_settingsDraft.NewUI, new GUIContent("New UI (preview)", "Show the windows of the new UI, for those that have one. With both UIs on, both windows show side by side."), HighLogic.Skin.button);
+            _settingsDraft.LegacyUI = GUILayout.Toggle(_settingsDraft.LegacyUI, new GUIContent("Legacy UI", "Show the windows of the old UI, and its KCT toolbar button"), HighLogic.Skin.button);
+            _settingsDraft.NewUI = GUILayout.Toggle(_settingsDraft.NewUI, new GUIContent("New UI (preview)", "Show the windows of the new UI, for those that have one. The RP-1 toolbar button opens it. With both UIs on, both windows show side by side."), HighLogic.Skin.button);
             GUILayout.EndVertical();
             GUILayout.EndVertical();
 
@@ -88,14 +88,15 @@ namespace RP0
         public static void SaveSettings()
         {
             _settingsDraft.Apply();
+            SpaceCenterManagement.UpdateToolbarControl();
 
             GUIStates.ShowSettings = false;
             if (!SCMSaveSettings.IsPrimarilyDisabled && !GUIStates.ShowFirstRun)
             {
                 ResetBLWindow();
                 GUIStates.ShowBuildList = true;
-                RefreshToolbarState();
             }
+            RefreshToolbarState();
             if (!SCMSaveSettings.Instance.Enabled) InputLockManager.RemoveControlLock(SpaceCenterManagement.SCMKSCLock);
 
             SpaceCenterManagement.Instance.RecalculateBuildRates();

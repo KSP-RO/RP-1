@@ -1,10 +1,15 @@
 ﻿using UnityEngine;
 using KSP.UI.Screens;
+using ROUtils;
 using System.Collections.Generic;
 
 namespace RP0
 {
-    [KSPAddon(KSPAddon.Startup.FlightEditorAndKSC, false)]
+    /// <summary>
+    /// The RP-1 toolbar button and the old UI's RP-1 window. With the new UI on, the button shows and hides the windows of the
+    /// new UI, and the old window with them if the old UI is on too.
+    /// </summary>
+    [KSPAddon(KSPAddon.Startup.AllGameScenes, false)]
     public class UIHolder : MonoBehaviour
     {
         private bool _isGuiEnabled = false;
@@ -14,8 +19,10 @@ namespace RP0
 
         public static UIHolder Instance { get; protected set; }
 
-        /// <summary>The RP-1 window is shown.</summary>
-        public bool IsShowing => _isGuiEnabled;
+        // the parts of RP-1 that the new UI shows don't run in missions
+        private static bool ControlsNewUI => KCTSettings.UseNewUI && !KSPUtils.CurrentGameIsMission();
+
+        private static bool HasOldWindow => KCTSettings.UseLegacyUI && HighLogic.LoadedScene != GameScenes.TRACKSTATION;
 
         protected void Awake()
         {
@@ -53,31 +60,27 @@ namespace RP0
 
         protected void OnGUI()
         {
-            if (_isGuiEnabled && !Milestones.NewspaperUI.IsOpen && KCTSettings.UseLegacyUI)
+            if (_isGuiEnabled && !Milestones.NewspaperUI.IsOpen)
                 _tw.OnGUI();
         }
 
-        /// <summary>Hides the window as the toolbar button does, and turns the button off.</summary>
-        public void Close()
+        protected void Update()
         {
-            if (_button != null)
-                _button.SetFalse();
-            else
-                HideWindow();
+            UpdateButton();
         }
 
         public void HideIfShowing()
         {
             _wasGuiEnabled.Push(_isGuiEnabled);
-            if (_isGuiEnabled)
-                _button.toggleButton.Value = false;
+            HideWindow();
+            RefreshButton();
         }
 
         public void ShowIfWasHidden()
         {
-            var oldVal = _wasGuiEnabled.Pop();
-            if (oldVal && !_isGuiEnabled)
-                _button.toggleButton.Value = true;
+            if (_wasGuiEnabled.Pop())
+                ShowWindow();
+            RefreshButton();
         }
 
         public void ShowWindow()
@@ -98,15 +101,74 @@ namespace RP0
 
         private void OnGuiAppLauncherReady()
         {
+            UpdateButton();
+        }
+
+        private void OnLeftClick()
+        {
+            if (!ControlsNewUI)
+            {
+                _isGuiEnabled = !_isGuiEnabled;
+            }
+            else if (SpaceCenterManagement.Instance != null)
+            {
+                KCT_GUI.ClickToggle();
+                _isGuiEnabled = KCT_GUI.IsToolbarWindowOpen;
+            }
+            RefreshButton();
+        }
+
+        private void OnRightClick()
+        {
+            if (ControlsNewUI)
+                KCT_GUI.OnRightClick();
+        }
+
+        /// <summary>
+        /// Makes the button look pressed while its windows are shown. The old window has no close button, so it closes when the
+        /// button goes off.
+        /// </summary>
+        public void RefreshButton()
+        {
+            if (!HasOldWindow || (ControlsNewUI && !KCT_GUI.IsToolbarWindowOpen))
+                HideWindow();
+            if (_button == null)
+                return;
+
+            if (ControlsNewUI ? KCT_GUI.IsToolbarWindowOpen : _isGuiEnabled)
+                _button.SetTrue(false);
+            else
+                _button.SetFalse(false);
+        }
+
+        /// <summary>
+        /// Adds the button while it has a window to open, and removes it otherwise. The player can switch the UI while the scene is loaded.
+        /// </summary>
+        private void UpdateButton()
+        {
+            if (!ApplicationLauncher.Ready || (ControlsNewUI || HasOldWindow) == (_button != null))
+                return;
+
+            if (_button != null)
+            {
+                ApplicationLauncher.Instance.RemoveModApplication(_button);
+                _button = null;
+                HideWindow();
+                return;
+            }
+
             _button = ApplicationLauncher.Instance.AddModApplication(
-                ShowWindow,
-                HideWindow,
+                null,
+                null,
                 null,
                 null,
                 null,
                 null,
                 ApplicationLauncher.AppScenes.ALWAYS & ~ApplicationLauncher.AppScenes.MAINMENU,
                 GameDatabase.Instance.GetTexture("RP-1/maintecost", false));
+            _button.onLeftClick = OnLeftClick;
+            _button.onRightClick = OnRightClick;
+            RefreshButton();
         }
     }
 }

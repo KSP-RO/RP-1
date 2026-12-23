@@ -204,24 +204,49 @@ namespace RP0
 
             SCMSaveSettings.LoadForCurrentSave();
 
-            if (HighLogic.LoadedScene == GameScenes.SPACECENTER || SCMSaveSettings.Instance?.Enabled == true)
-            {
-                var obj = new GameObject("KCTToolbarControl");
-                ToolbarControl = obj.AddComponent<ToolbarControl>();
-                ToolbarControl.AddToAllToolbars(null, null,
-                    null, null, null, null,
-                    ApplicationLauncher.AppScenes.FLIGHT | ApplicationLauncher.AppScenes.MAPVIEW | ApplicationLauncher.AppScenes.SPACECENTER | ApplicationLauncher.AppScenes.SPH | ApplicationLauncher.AppScenes.TRACKSTATION | ApplicationLauncher.AppScenes.VAB,
-                    _modId,
-                    "MainButton",
-                    KCTUtilities._icon_KCT_On_38,
-                    KCTUtilities._icon_KCT_Off_38,
-                    KCTUtilities._icon_KCT_On_24,
-                    KCTUtilities._icon_KCT_Off_24,
-                    _modName
-                    );
+            UpdateToolbarControl();
+        }
 
-                ToolbarControl.AddLeftRightClickCallbacks(KCT_GUI.ClickToggle, KCT_GUI.OnRightClick);
+        /// <summary>
+        /// Adds or removes the KCT toolbar button. Only the old UI has it: the RP-1 button (<see cref="UIHolder"/>) opens the new one.
+        /// </summary>
+        public static void UpdateToolbarControl()
+        {
+            bool show = KCTSettings.UseLegacyUI && (HighLogic.LoadedScene == GameScenes.SPACECENTER || SCMSaveSettings.Instance?.Enabled == true);
+            if (show == (ToolbarControl != null))
+                return;
+
+            if (!show)
+            {
+                RemoveToolbarControl();
+                return;
             }
+
+            var obj = new GameObject("KCTToolbarControl");
+            ToolbarControl = obj.AddComponent<ToolbarControl>();
+            ToolbarControl.AddToAllToolbars(null, null,
+                null, null, null, null,
+                ApplicationLauncher.AppScenes.FLIGHT | ApplicationLauncher.AppScenes.MAPVIEW | ApplicationLauncher.AppScenes.SPACECENTER | ApplicationLauncher.AppScenes.SPH | ApplicationLauncher.AppScenes.TRACKSTATION | ApplicationLauncher.AppScenes.VAB,
+                _modId,
+                "MainButton",
+                KCTUtilities._icon_KCT_On_38,
+                KCTUtilities._icon_KCT_Off_38,
+                KCTUtilities._icon_KCT_On_24,
+                KCTUtilities._icon_KCT_Off_24,
+                _modName
+                );
+
+            ToolbarControl.AddLeftRightClickCallbacks(KCT_GUI.ClickToggle, KCT_GUI.OnRightClick);
+        }
+
+        private static void RemoveToolbarControl()
+        {
+            if (ToolbarControl != null)
+            {
+                ToolbarControl.OnDestroy();
+                Destroy(ToolbarControl);
+            }
+            ToolbarControl = null;
         }
 
         public void Start()
@@ -528,11 +553,7 @@ namespace RP0
             GameEvents.onFlightReady.Remove(OnFlightReady);
             _simWatermark?.DestroyGameObject();
 
-            if (ToolbarControl != null)
-            {
-                ToolbarControl.OnDestroy();
-                Destroy(ToolbarControl);
-            }
+            RemoveToolbarControl();
             KCT_GUI.ClearTooltips();
             KCT_GUI.OnDestroy();
 
@@ -2250,6 +2271,7 @@ namespace RP0
             if (IsSimulatedFlight)
             {
                 KCT_GUI.GUIStates.ShowSimulationGUI = true;
+                KCT_GUI.OnMainGuiVisibilityChanged();
                 return;
             }
 

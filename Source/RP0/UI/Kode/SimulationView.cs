@@ -19,7 +19,11 @@ namespace RP0.Views
         public override bool IsOpen
         {
             get => KCTSettings.UseNewUI && KCT_GUI.GUIStates.ShowSimulationGUI;
-            set => KCT_GUI.GUIStates.ShowSimulationGUI = value;
+            set
+            {
+                KCT_GUI.GUIStates.ShowSimulationGUI = value;
+                KCT_GUI.OnMainGuiVisibilityChanged();
+            }
         }
 
         public override bool AvailableInScene =>

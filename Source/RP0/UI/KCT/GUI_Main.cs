@@ -18,6 +18,9 @@ namespace RP0
         private static GUISkin _windowSkin;
         private static GUIStyle _orangeText;
 
+        // the detail windows the toolbar button hid, opened again by its next press
+        private static DetailWindows _hiddenDetails;
+
         private static bool _unlockEditor;
         private static bool _isKSCLocked = false;
         private static bool _inSCSubscene = false;
@@ -150,9 +153,48 @@ namespace RP0
             GUI.skin = oldSkin;
         }
 
+        /// <summary>
+        /// The window the toolbar button opens in a save that has Space Center Management turned off, and so no main window.
+        /// </summary>
+        private static DetailWindows FallbackWindow
+        {
+            get
+            {
+                if (!KCTSettings.UseNewUI || !SCMSaveSettings.IsPrimarilyDisabled || SpaceCenterManagement.Instance?.IsSimulatedFlight == true)
+                    return DetailWindows.None;
+                return HighLogic.LoadedSceneIsEditor ? DetailWindows.Vessel : DetailWindows.Crew;
+            }
+        }
+
+        public static bool IsDetailOpen(DetailWindows window) => (GUIStates.OpenDetails & window) != 0;
+
+        public static void SetDetailOpen(DetailWindows window, bool open)
+        {
+            if (open)
+                GUIStates.OpenDetails |= window;
+            else
+                GUIStates.OpenDetails &= ~window;
+            RefreshToolbarState();
+        }
+
+        /// <summary>
+        /// The toolbar button: hides the main window of the scene with the detail windows, and shows the same windows again.
+        /// </summary>
         public static void ClickToggle()
         {
-            ToggleVisibility(!GUIStates.IsMainGuiVisible && !GUIStates.ShowSimConfig && !GUIStates.ShowSimulationGUI);
+            DetailWindows fallback = FallbackWindow;
+            bool show = !GUIStates.IsMainGuiVisible && !GUIStates.ShowSimConfig && !GUIStates.ShowSimulationGUI &&
+                (fallback == DetailWindows.None || GUIStates.OpenDetails == DetailWindows.None);
+            if (show)
+            {
+                GUIStates.OpenDetails |= _hiddenDetails != DetailWindows.None ? _hiddenDetails : fallback;
+                _hiddenDetails = DetailWindows.None;
+            }
+            else
+            {
+                _hiddenDetails = GUIStates.OpenDetails;
+            }
+            ToggleVisibility(show);
         }
 
         public static void ToggleVisibility(bool isVisible)
@@ -160,12 +202,16 @@ namespace RP0
             if (SCMEvents.Instance.KCTButtonStockImportant)
                 SCMEvents.Instance.KCTButtonStockImportant = false;
 
+            if (!isVisible)
+                GUIStates.OpenDetails = DetailWindows.None;
+
             if (HighLogic.LoadedScene == GameScenes.FLIGHT)
             {
                 if (!SCMSaveSettings.IsPrimarilyDisabled)
                 {
                     BuildListWindowPosition.height = 1;
-                    GUIStates.ShowBuildList = isVisible;
+                    // in a simulation the new UI shows only the Simulation window
+                    GUIStates.ShowBuildList = isVisible && (KCTSettings.UseLegacyUI || !SpaceCenterManagement.Instance.IsSimulatedFlight);
                     GUIStates.ShowBLPlus = false;
                     ResetBLWindow();
                 }
@@ -190,7 +236,7 @@ namespace RP0
                         GUIStates.ShowBuildList = false;
                     SpaceCenterManagement.ShowWindows[1] = isVisible;
                 }
-                else
+                else if (SCMSaveSettings.Instance.Enabled)
                 {
                     GUIStates.ShowSimConfig = isVisible;
                 }
@@ -208,16 +254,18 @@ namespace RP0
             RefreshToolbarState();
         }
 
+        /// <summary>A window that <see cref="ClickToggle"/> opens is shown.</summary>
+        public static bool IsToolbarWindowOpen => GUIStates.IsMainGuiVisible || GUIStates.ShowSimulationGUI ||
+            (FallbackWindow != DetailWindows.None && GUIStates.OpenDetails != DetailWindows.None);
+
+        /// <summary>Makes the toolbar buttons look pressed while a window they open is shown.</summary>
         private static void RefreshToolbarState()
         {
-            if (GUIStates.IsMainGuiVisible)
-            {
+            if (IsToolbarWindowOpen)
                 SpaceCenterManagement.ToolbarControl?.SetTrue(false);
-            }
             else
-            {
                 SpaceCenterManagement.ToolbarControl?.SetFalse(false);
-            }
+            UIHolder.Instance?.RefreshButton();
         }
 
         /// <summary>
@@ -302,6 +350,7 @@ namespace RP0
             GUIStates.ShowSimulationGUI = false;
             GUIStates.ShowSimConfig = false;
             GUIStates.ShowSimBodyChooser = false;
+            GUIStates.OpenDetails = DetailWindows.None;
 
             ResetBLWindow();
         }
@@ -424,6 +473,7 @@ namespace RP0
         {
             _wasShowBuildList = false;
             _overrideShowBuildPlans = false;
+            _hiddenDetails = DetailWindows.None;
         }
     }
 }

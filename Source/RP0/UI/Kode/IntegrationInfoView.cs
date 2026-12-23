@@ -18,17 +18,21 @@ namespace RP0.Views
     public class IntegrationInfoView : RP1View
     {
         private const float RefreshInterval = 0.1f;
+        private const float AvionicsRefreshInterval = 0.25f;
         private const float Width = 320;
         private const string TimeTemplate = "000y 000d 00h at 100 %";
         private const string FundsTemplate = Funds + "000,000,000.0";
+        private const string AvionicsTemplate = "Insufficient: 0,000.0 / 0,000.0 t";
         private const int MaxFailedChecks = 5;
 
         private readonly EditorBuildReport _build = new EditorBuildReport();
         private readonly EditorEditReport _edit = new EditorEditReport();
+        private readonly EditorAvionicsReport _avionics = new EditorAvionicsReport();
         private readonly List<string> _checks = new List<string>();
 
         private bool _builtEditMode;
         private float _nextRefresh;
+        private float _nextAvionicsRefresh;
         private EditorLCState _lcState;
         private bool _canModify = true;
         private bool _canFillTanks;
@@ -36,8 +40,9 @@ namespace RP0.Views
         // texts shown, refreshed by Refresh
         private string _integrationTime = "", _rolloutTime = "", _leader = "", _engineerCap = "", _salary = "", _launchCost = "";
         private string _unlockCost = "", _toolingCost = "", _unlockCredit = "", _bp = "", _ec = "", _techs = "", _warning = "";
-        private string _lcName = "", _lcTip = "", _lcProblem = "", _lcProblemTip = "", _modifyTip = "";
+        private string _lcName = "", _lcTip = "", _lcProblem = "", _lcProblemTip = "", _lcSummary = "", _modifyTip = "";
         private string _original = "", _edited = "", _remaining = "", _remainingTip = "";
+        private string _avionicsText = "";
 
         protected override string Title => "Integration Info";
         protected override float MinWidth => Width;
@@ -65,6 +70,8 @@ namespace RP0.Views
         {
             _builtEditMode = Editing;
             Refresh();
+            WindowLinks.Detail<VesselView>(w);
+            WindowLinks.Window(w, WindowIcons.SpaceCenter, "management", "Space Center Management", () => KCT_GUI.GUIStates.ShowBuildList, KCT_GUI.ToggleBuildListFromEditor);
             if (_builtEditMode)
                 EditMode(w, w.Root);
             else
@@ -105,6 +112,7 @@ namespace RP0.Views
             w.Visible(bp.gameObject, () => EditorIntegration.ShowDebugFigures);
             Layout ec = g.Value("Effective cost", () => _ec, null, "000,000,000");
             w.Visible(ec.gameObject, () => EditorIntegration.ShowDebugFigures);
+            AvionicsRow(w, g);
 
             UIText techs = Note(w, root, () => _techs);
             w.Visible(KodeWindow.CellOf(techs), () => _build.RequiredTechTitles.Count > 0);
@@ -130,18 +138,23 @@ namespace RP0.Views
             Tooltips.Add(integrate.gameObject, "Add this vessel to the integration list of the active launch complex");
             w.Visible(integrate.gameObject, () => EditorIntegration.ShowIntegrate);
 
-            UIButton management = KodeWindow.Button(root, "Space Center Management", KCT_GUI.ToggleBuildListFromEditor, true);
-            KodeWindow.NameButton(management, "management");
-            Tooltips.Add(management.gameObject, "Show or hide Space Center Management");
-
-            LCBox(w, root);
+            Layout lc = w.Section(root, "Launch complex", true, box => LCControls(w, box), "RP0.IntegrationInfo/LC", () => _lcSummary);
+            ShowSummary(lc);
         }
 
-        private void LCBox(KodeWindow w, UIObject root)
+        /// <summary>
+        /// Makes the line at the end of a section's header visible. It has the title's margins, which leave too little height
+        /// for its bigger font, so the text is cut away as a whole.
+        /// </summary>
+        private static void ShowSummary(Layout section)
         {
-            LayoutPanel box = KodeWindow.Box(root);
-            KodeWindow.Header(box, "Launch complex", true);
+            Transform header = section.transform.parent.GetChild(section.transform.GetSiblingIndex() - 1);
+            TMP_Text[] texts = header.GetComponentsInChildren<TMP_Text>(true);
+            texts[texts.Length - 1].margin = Vector4.zero;
+        }
 
+        private void LCControls(KodeWindow w, UIObject box)
+        {
             Layout r = KodeWindow.Row(box);
             UIButton prev = KodeWindow.Button(r, "<", () => Cycle(false));
             KodeWindow.NameButton(prev, "lc.prev");
@@ -226,6 +239,7 @@ namespace RP0.Views
             Layout cap = rate.Value("Engineer cap", () => _engineerCap, null, "00,000");
             Tooltips.Add(cap.gameObject, "The most engineers that can work on this vessel");
             w.Visible(cap.gameObject, () => _edit.ShowEngineerCap);
+            AvionicsRow(w, rate);
 
             Layout actions = KodeWindow.Row(root);
             UIButton save = KodeWindow.Button(actions, "Save edits", () => KCTUtilities.TrySaveShipEdits(SpaceCenterManagement.Instance.EditedVessel), ButtonRole.Primary, true);
@@ -285,6 +299,19 @@ namespace RP0.Views
             return w.Properties(root);
         }
 
+        /// <summary>The mass the avionics can control next to the mass of the vessel, red while the avionics aren't enough.</summary>
+        private void AvionicsRow(KodeWindow w, KodeWindow.PropertyGrid g)
+        {
+            Layout row = g.Row();
+            KodeWindow.Space(row, 0);
+            KodeWindow.Label(row, "Avionics");
+            UIText value = w.BoundLabel(row, AvionicsTemplate, () => _avionicsText);
+            value.tmpText.alignment = TextAlignmentOptions.Right;
+            w.ToneText(value, () => _avionics.Sufficient ? Tone.Normal : Tone.Bad);
+            Tooltips.Add(row.gameObject, "The mass the avionics can control / the mass of the vessel");
+            w.Visible(row.gameObject, () => _avionics.HasParts);
+        }
+
         private static UIText Note(KodeWindow w, UIObject parent, System.Func<string> text)
         {
             UIText t = w.Wrap(w.BoundLabel(parent, text, true));
@@ -312,11 +339,24 @@ namespace RP0.Views
 
         private void Refresh()
         {
+            RefreshAvionics();
             if (Editing)
                 RefreshEdit();
             else
                 RefreshBuild();
         }
+
+        private void RefreshAvionics()
+        {
+            if (Time.unscaledTime < _nextAvionicsRefresh)
+                return;
+            _nextAvionicsRefresh = Time.unscaledTime + AvionicsRefreshInterval;
+            _avionics.Update();
+            string masses = $"{Tonnes(_avionics.SupportedMass)} / {Tonnes(_avionics.VesselMass)} t";
+            _avionicsText = _avionics.Sufficient ? masses : "Insufficient: " + masses;
+        }
+
+        private static string Tonnes(float mass) => mass.ToString(mass < 100 ? "N2" : "N1");
 
         private void RefreshBuild()
         {
@@ -364,6 +404,7 @@ namespace RP0.Views
                     _lcProblem = _lcProblemTip = "";
                     break;
             }
+            _lcSummary = _lcProblem.Length > 0 ? _lcProblem : lc.Name;
         }
 
         private string Warning(EditorBuildReport r)

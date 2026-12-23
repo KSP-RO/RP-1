@@ -38,7 +38,6 @@ namespace RP0.Views
         private void Start()
         {
             // views that open on their own (the open state follows a legacy window) must exist before anything asks for them
-            Get<RP1WindowView>();
             Get<NewLCView>();
             Get<CrewSelectView>();
             Get<AirlaunchView>();
@@ -49,6 +48,10 @@ namespace RP0.Views
             Get<SpaceCenterView>();
             Get<PlansView>();
             Get<IntegrationInfoView>();
+            // after the main windows: windows shown in the same frame stack in this order
+            Get<VesselView>();
+            Get<CrewView>();
+            Get<BudgetView>();
             Get<SimConfigView>();
             Get<SimulationView>();
             Get<SettingsView>();

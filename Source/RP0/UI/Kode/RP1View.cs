@@ -73,14 +73,14 @@ namespace RP0.Views
         }
 
         /// <summary>The built window's width in screen pixels, which grows with the UI scale.</summary>
-        protected float ScreenWidth
+        protected float ScreenWidth => ScreenWidthOf(Window);
+
+        /// <summary>The width of a built window in screen pixels.</summary>
+        protected static float ScreenWidthOf(KodeWindow window)
         {
-            get
-            {
-                RectTransform rt = Window.Root.rectTransform;
-                Canvas c = rt.GetComponentInParent<Canvas>();
-                return rt.rect.width * (c != null ? c.scaleFactor : 1f);
-            }
+            RectTransform rt = window.Root.rectTransform;
+            Canvas c = rt.GetComponentInParent<Canvas>();
+            return rt.rect.width * (c != null ? c.scaleFactor : 1f);
         }
 
         // moves a top-left corner left as far as needed for the whole window to fit the screen's width

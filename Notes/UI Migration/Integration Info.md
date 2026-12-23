@@ -14,6 +14,9 @@ Feature checklist for porting the Integration Info window of the editor. Taken f
 - The leader effect on the rollout rate is read once per opening of the window (`EditorIntegration.RolloutRateLeader`,
   reset by `ResetRolloutRateLeader` while the window is closed).
 
+In the new UI icons in the title bar open the Vessel and Space Center Management windows, a row shows the avionics (both
+modes), and the launch complex controls are a section that can be folded.
+
 ## Integration rate row (both modes)
 
 - [x] "Integration at [text field] BP/s:" with buttons "C" (tooltip "Display integration rate for current engineers")

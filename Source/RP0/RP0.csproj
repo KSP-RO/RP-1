@@ -74,9 +74,15 @@
     <Compile Include="UI\Kode\CostBreakdownPanel.cs" />
     <Compile Include="UI\Kode\CrewList.cs" />
     <Compile Include="UI\Kode\EditorHelpers.cs" />
-    <Compile Include="UI\Kode\GameSettingsPanel.cs" />
+    <Compile Include="UI\Kode\SettingsPanel.cs" />
+    <Compile Include="UI\Kode\PanelView.cs" />
+    <Compile Include="UI\Kode\DetailView.cs" />
+    <Compile Include="UI\Kode\WindowLinks.cs" />
+    <Compile Include="UI\Kode\WindowIcons.cs" />
     <Compile Include="UI\Kode\RP1Panel.cs" />
-    <Compile Include="UI\Kode\RP1WindowView.cs" />
+    <Compile Include="UI\Kode\VesselView.cs" />
+    <Compile Include="UI\Kode\CrewView.cs" />
+    <Compile Include="UI\Kode\BudgetView.cs" />
     <Compile Include="UI\Kode\ToolingPanel.cs" />
     <Compile Include="UI\Kode\TrainingPanel.cs" />
     <Compile Include="Crew\CrewRosterReport.cs" />

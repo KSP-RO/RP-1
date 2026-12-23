@@ -1057,7 +1057,7 @@ namespace RP0
         public static void ShowCrewAssignment()
         {
             GUIStates.ShowBuildList = false;
-            SpaceCenterManagement.ToolbarControl?.SetFalse();
+            RefreshToolbarState();
             _centralWindowPosition.height = 1;
             AssignInitialCrew();
             GUIStates.ShowShipRoster = true;

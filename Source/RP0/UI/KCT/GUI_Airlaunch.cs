@@ -555,7 +555,7 @@ namespace RP0
                     else
                     {
                         GUIStates.ShowAirlaunch = false;
-                        SpaceCenterManagement.ToolbarControl?.SetFalse();
+                        RefreshToolbarState();
                         _centralWindowPosition.height = 1;
                         AssignInitialCrew();
                         GUIStates.ShowShipRoster = true;

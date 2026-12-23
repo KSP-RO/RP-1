@@ -1,5 +1,17 @@
-﻿namespace RP0
+﻿using System;
+
+namespace RP0
 {
+    /// <summary>The windows of the new UI that open from a button in the scene's main window.</summary>
+    [Flags]
+    public enum DetailWindows
+    {
+        None = 0,
+        Vessel = 1,
+        Crew = 2,
+        Budget = 4
+    }
+
     public class GUIStates
     {
         public bool ShowEditorGUI;
@@ -28,6 +40,7 @@
         public bool ShowAirlaunchPrep;
         public bool ShowAirlaunchCapability;
         public bool ShowLCManagement;
+        public DetailWindows OpenDetails;
 
         public bool IsMainGuiVisible => ShowBuildList || ShowEditorGUI;
 

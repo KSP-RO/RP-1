@@ -8,7 +8,7 @@ using UnityEngine;
 namespace RP0.Views
 {
     /// <summary>
-    /// The RP-1 window's Tooling tab: the tooling types, the untooled parts of the vessel in the editor, and a page per tooling
+    /// The Vessel window's Tooling tab: the tooling types, the untooled parts of the vessel in the editor, and a page per tooling
     /// type with what is tooled.
     /// </summary>
     public class ToolingPanel : RP1Panel
@@ -105,9 +105,6 @@ namespace RP0.Views
                 });
                 KodeWindow.NameButton(b, "type:" + key);
             }
-
-            if (!HighLogic.LoadedSceneIsEditor)
-                return;
 
             Refresh();
             Layout untooled = KodeWindow.Panel(body);
@@ -323,8 +320,6 @@ namespace RP0.Views
                 return;
             }
 
-            if (!HighLogic.LoadedSceneIsEditor)
-                return;
             if (Time.unscaledTime >= _nextRefresh)
                 Refresh();
 

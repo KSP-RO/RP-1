@@ -12,6 +12,8 @@ Feature checklist for porting the Tooling tab of the RP-1 window and its bucket 
 - A bucket page ("Toolings for type X"), opened by a bucket button or by opening a part's PAW. No back button; the
   player goes back with the Tooling tab button.
 
+In the new UI the tab is in the Vessel window (`VesselView`), in the editor only.
+
 ## Tooling tab
 
 - [x] "Part tooling is disabled" and nothing else when tooling is off (`ToolingManager.toolingEnabled`), except while the

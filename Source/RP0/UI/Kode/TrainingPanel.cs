@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace RP0.Views
 {
-    /// <summary>The RP-1 window's Training tab: the courses the player can start, and the page that sets up a new course.</summary>
+    /// <summary>The Crew window's Training tab: the courses the player can start, and the page that sets up a new course.</summary>
     public class TrainingPanel : RP1Panel
     {
         private const float RefreshInterval = 0.5f;

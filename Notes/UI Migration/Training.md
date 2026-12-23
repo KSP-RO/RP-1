@@ -10,6 +10,8 @@ IMGUI code in `Source/RP0/UI/TrainingGUI.cs` (view), with the logic in `Source/R
 - Pages without a tab button: New course (from Training), Naut (from Astronauts). The player goes back with a tab
   button.
 
+In the new UI the tabs are in the Crew window (`CrewView`), also in the Tracking Station.
+
 ## Crew list (Astronauts tab and New course page)
 
 - [x] Crew of type Crew that are available; the Astronauts tab also lists crew in flight.

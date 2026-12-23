@@ -51,7 +51,7 @@ namespace RP0
             Withdraw(_weatherSatContracts);
         }
 
-        private static int Round(float payload) => Mathf.RoundToInt(payload / Step) * Step;
+        internal static int Round(float payload) => Mathf.RoundToInt(payload / Step) * Step;
 
         private static void Withdraw(string[] contractNames)
         {

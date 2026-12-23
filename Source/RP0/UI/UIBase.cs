@@ -63,7 +63,7 @@ namespace RP0
 
         protected bool ShouldShowTab(UITab tab) => IsTabAvailable(tab);
 
-        /// <summary>Whether the RP-1 window has the tab in the current scene and game mode.</summary>
+        /// <summary>Whether the UI has the tab in the current scene and game mode.</summary>
         public static bool IsTabAvailable(UITab tab)
         {
             switch (tab)

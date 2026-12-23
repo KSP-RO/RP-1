@@ -133,28 +133,20 @@ namespace RP0.Views
 
         // ---- header ----
 
-        /// <summary>The compact switch and the settings in the title bar. The date and the funds are in KSP's own UI.</summary>
+        /// <summary>The icons of the title bar. The date and the funds are in KSP's own UI.</summary>
         private void TitleBar(KodeWindow w)
         {
-            // a text button: TitleButton is sized for an icon
-            UIButton compact = KodeWindow.Button(w.TitleRow, IsCompact ? "Expand" : "Compact", () =>
-            {
-                KCTSettings.SetSpaceCenterCompact(!IsCompact);
-                RequestRebuild();
-            });
-            compact.transform.SetSiblingIndex(w.CloseButton.transform.GetSiblingIndex());
-            KodeWindow.NameButton(compact, "compact");
-            Tooltips.Add(compact.gameObject, IsCompact
-                ? "Show the properties of the selected item beside each list"
-                : "Show only the lists, in a narrower window");
-
-            if (HighLogic.LoadedScene != GameScenes.SPACECENTER)
-                return;
-            // a text button: TitleButton is sized for an icon
-            UIButton settings = KodeWindow.Button(w.TitleRow, "Settings", KCT_GUI.OpenSettingsFromBuildList);
-            settings.transform.SetSiblingIndex(w.CloseButton.transform.GetSiblingIndex());
-            KodeWindow.NameButton(settings, "settings");
-            Tooltips.Add(settings.gameObject, "Open the space center settings in place of this window");
+            WindowLinks.Detail<CrewView>(w);
+            WindowLinks.Detail<BudgetView>(w);
+            if (HighLogic.LoadedScene == GameScenes.SPACECENTER)
+                WindowLinks.Icon(w, WindowIcons.Settings, "settings", "Settings, in place of this window", KCT_GUI.OpenSettingsFromBuildList);
+            WindowLinks.Icon(w, IsCompact ? WindowIcons.Expand : WindowIcons.Compact, "compact",
+                IsCompact ? "Expand: show the properties of the selected item beside each list" : "Compact: show only the lists, in a narrower window",
+                () =>
+                {
+                    KCTSettings.SetSpaceCenterCompact(!IsCompact);
+                    RequestRebuild();
+                });
         }
 
         private void NextRow(KodeWindow w, UIObject parent)

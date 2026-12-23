@@ -4,6 +4,9 @@ Feature checklist for porting the editor-only tabs of the RP-1 window. Taken fro
 `Source/RP0/UI/CostBreakdownGUI.cs` and `Source/RP0/UI/AvionicsGUI.cs`, with the logic in
 `Source/RP0/SpaceCenter/VesselCostBreakdown.cs` and `ControlLockerUtils`.
 
+In the new UI the Cost Breakdown is a tab of the Vessel window (`VesselView`). The avionics are a row in Integration Info;
+the Avionics tab is only in saves with Space Center Management turned off, which have no Integration Info.
+
 ## Cost Breakdown
 
 Editor, career games only. Model: `VesselCostBreakdown`, recomputed one frame after each ship change.

@@ -12,6 +12,13 @@ namespace RP0
         /// </summary>
         public SCMSaveSettings SaveSettings;
 
+        // Settings of the current save, from RP0Settings, and their values when they were loaded
+        public string NewspaperTitle = "";
+        public bool UseLastScreenshot;
+        private int _loadedCommsPayload, _loadedWeatherPayload;
+        private string _loadedNewspaperTitle = "";
+        private bool _loadedUseLastScreenshot;
+
         // Settings of every save, from KCTSettings
         public int MaxTimeWarp;
         public bool DisableAllMessages;
@@ -24,6 +31,14 @@ namespace RP0
         public bool DebugLogging;
         private bool _legacyUI = true;
         private bool _newUI;
+
+        /// <summary>The payload the repeatable CommSat contracts ask for.</summary>
+        public int CommsPayload { get; private set; }
+
+        /// <summary>The payload the repeatable WeatherSat contracts ask for.</summary>
+        public int WeatherPayload { get; private set; }
+
+        private static RP0Settings GameSettings => HighLogic.CurrentGame?.Parameters.CustomParams<RP0Settings>();
 
         /// <summary>
         /// Show the windows drawn with IMGUI. One of the two UIs is always on: turning off the only one turns the other on.
@@ -73,6 +88,38 @@ namespace RP0
         public void LoadSaveSettings()
         {
             SaveSettings = new SCMSaveSettings(SCMSaveSettings.Instance);
+            CommsPayload = _loadedCommsPayload = ContractPayloads.CommsPayload;
+            WeatherPayload = _loadedWeatherPayload = ContractPayloads.WeatherPayload;
+            NewspaperTitle = _loadedNewspaperTitle = GameSettings?.NewspaperTitle ?? "";
+            UseLastScreenshot = _loadedUseLastScreenshot = GameSettings?.UseLastScreenshot ?? false;
+        }
+
+        public void SetCommsPayload(float payload)
+        {
+            CommsPayload = ContractPayloads.Round(payload);
+        }
+
+        public void SetWeatherPayload(float payload)
+        {
+            WeatherPayload = ContractPayloads.Round(payload);
+        }
+
+        /// <summary>
+        /// Writes the changed ones only: the old UI's RP-1 window can change the others while the draft is open.
+        /// </summary>
+        private void ApplyGameSettings()
+        {
+            RP0Settings settings = GameSettings;
+            if (settings == null)
+                return;
+            if (CommsPayload != _loadedCommsPayload)
+                ContractPayloads.SetCommsPayload(CommsPayload);
+            if (WeatherPayload != _loadedWeatherPayload)
+                ContractPayloads.SetWeatherPayload(WeatherPayload);
+            if (NewspaperTitle != _loadedNewspaperTitle)
+                settings.NewspaperTitle = NewspaperTitle;
+            if (UseLastScreenshot != _loadedUseLastScreenshot)
+                settings.UseLastScreenshot = UseLastScreenshot;
         }
 
         /// <summary>
@@ -117,6 +164,7 @@ namespace RP0
             SCMSaveSettings.SetActive(SaveSettings);
             SCMSaveSettings.Instance.Save();
             SaveSettings = null;
+            ApplyGameSettings();
 
             if (!SCMSaveSettings.Instance.Enabled)
                 KCTUtilities.DisableModFunctionality();

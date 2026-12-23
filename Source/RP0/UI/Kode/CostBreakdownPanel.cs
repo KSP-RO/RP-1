@@ -7,7 +7,7 @@ using Entry = RP0.VesselCostBreakdown.Entry;
 
 namespace RP0.Views
 {
-    /// <summary>The RP-1 window's Cost Breakdown tab (editor): the effective cost of each part of the vessel.</summary>
+    /// <summary>The Vessel window's Cost Breakdown tab: the effective cost of each part of the vessel.</summary>
     public class CostBreakdownPanel : RP1Panel
     {
         private const float PartColumnWidth = 312;

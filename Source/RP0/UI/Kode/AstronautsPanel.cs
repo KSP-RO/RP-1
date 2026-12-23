@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace RP0.Views
 {
-    /// <summary>The RP-1 window's Astronauts tab: the crew list, and a page per naut.</summary>
+    /// <summary>The Crew window's Astronauts tab: the crew list, and a page per naut.</summary>
     public class AstronautsPanel : RP1Panel
     {
         private const float RefreshInterval = 0.5f;

@@ -9,7 +9,7 @@ using UnityEngine;
 namespace RP0.Views
 {
     /// <summary>
-    /// The RP-1 window's Budget tab: the summary and its five detail views, as pages.
+    /// The contents of the Budget window: the summary and its five detail views, as pages.
     /// </summary>
     public class BudgetPanel : RP1Panel
     {

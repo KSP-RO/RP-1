@@ -5,7 +5,7 @@ using KodeUI;
 
 namespace RP0.Views
 {
-    /// <summary>The RP-1 window's Career Log tab: exports the career log to a file or a web server.</summary>
+    /// <summary>The Settings window's Career Log tab: exports the career log to a file or a web server.</summary>
     public class CareerLogPanel : RP1Panel
     {
         private string _fileStatus = "";

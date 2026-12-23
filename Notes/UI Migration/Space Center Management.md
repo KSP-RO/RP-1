@@ -22,6 +22,34 @@ One window with the layout of prototype 6 (`SpaceCenterView`, a page class per t
   a tech at its parents and children), the selected tech and the researchers on the right.
 - All projects (`AllProjectsPage`): the former Combined list and the storage of every LC. Not in the prototype.
 
+## Windows and the toolbar button in the new UI
+
+The new UI has one toolbar button, the one with the RP-1 logo (`UIHolder`). Right-click opens the settings. The KCT button
+(`SpaceCenterManagement.UpdateToolbarControl`) is there only while the legacy UI is on.
+
+With both UIs on, both buttons open and close the main window of the scene, since the two UIs share its open state. The RP-1
+button then also opens the RP-1 window of the legacy UI (`TopWindow`). With only the legacy UI on, each button opens its own
+windows as before.
+
+| Scene | The button opens | Title bar icons for other windows |
+|---|---|---|
+| Space Center, Tracking Station, Flight | Space Center Management | Crew, Budget, Settings (Space Center only) |
+| Editor | Integration Info | Vessel, Space Center Management, which has Crew and Budget |
+| Flight, in a simulation | Simulation | |
+
+- Detail windows (`DetailView`, open state `GUIStates.OpenDetails`), made of the tabs of the old RP-1 window:
+  - Vessel (`VesselView`, editor only): Tooling, Cost Breakdown.
+  - Crew (`CrewView`): Astronauts, Training.
+  - Budget (`BudgetView`).
+- The toolbar button hides the main window with the detail windows, and its next press shows the same ones again
+  (`KCT_GUI.ClickToggle`). Closing only the main window leaves the detail windows open. A scene change closes them.
+- The Avionics tab became a row in Integration Info. Settings and Career Log are in the Settings window.
+- Saves with Space Center Management turned off (sandbox by default) have no main window. There the button opens Vessel
+  in the editor, with an Avionics tab, and Crew in the other scenes. The detail windows then have the icons of each
+  other.
+- The icons (`WindowIcons`, `WindowLinks`) are green while their window is open. A right-click on a title bar lists them by
+  name.
+
 ## Where it shows
 
 - Window "Space Center Management", opened from the KCT toolbar button. Scenes: Space Center, Editor, Flight,

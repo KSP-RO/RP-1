@@ -10,6 +10,8 @@ Feature checklist for porting the Budget tab of the RP-1 window and its detail v
 - Five detail views, opened by the ⓘ buttons on the Budget tab: Facilities, Integration, Construction, Programs,
   Astronaut costs. They have no tab button of their own and no back button; the player goes back with the Budget tab.
 
+In the new UI it is a window of its own (`BudgetView`), also in the Tracking Station.
+
 ## Shared by every view
 
 - [x] Period selector Day / Month / Year, in each view's header ("Budget (per [Day|Month|Year])").

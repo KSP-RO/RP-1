@@ -28,5 +28,22 @@ namespace RP0.Harmony
 
             return false;
         }
+
+        [HarmonyPostfix]
+        [HarmonyPatch("UnlockTech")]
+        internal static void Postfix_UnlockTech(RDTech __instance)
+        {
+            if (!ScienceMode.IsActive)
+                return;
+
+            ScienceMode.UnlockResearched();
+
+            // The R&D building shows the parts from this list
+            foreach (AvailablePart ap in __instance.partsAssigned)
+            {
+                if (!__instance.partsPurchased.Contains(ap))
+                    __instance.partsPurchased.Add(ap);
+            }
+        }
     }
 }

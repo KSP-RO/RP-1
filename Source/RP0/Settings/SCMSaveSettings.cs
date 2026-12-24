@@ -44,6 +44,10 @@ namespace RP0
                 settings.Enabled = false;
             }
 
+            // SCM runs on funds, so it can't be used in science saves at all
+            if (ScienceMode.IsActive)
+                settings.Enabled = false;
+
             SetActive(settings);
         }
 

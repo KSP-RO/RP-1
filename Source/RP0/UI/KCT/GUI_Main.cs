@@ -206,6 +206,9 @@ namespace RP0
 
         private static void RefreshToolbarState()
         {
+            // Doesn't exist in Science games
+            if (SpaceCenterManagement.ToolbarControl == null) return;
+
             if (GUIStates.IsMainGuiVisible)
             {
                 SpaceCenterManagement.ToolbarControl.SetTrue(false);

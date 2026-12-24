@@ -164,7 +164,8 @@ namespace RP0.ConfigurableStart
 
         /// <summary>
         /// Validates the scenario and applies every defined field.
-        /// In Science mode, fields that need funds, reputation, confidence, programs or contracts are skipped.
+        /// In Science mode, everything that needs funds, unlock credit, reputation, confidence, programs, contracts,
+        /// facility levels or launch complexes is skipped.
         /// </summary>
         /// <param name="scn"></param>
         public void ApplyScenarioToCareer(Scenario scn)
@@ -183,17 +184,17 @@ namespace RP0.ConfigurableStart
 
         private IEnumerator CheckKSPIntializationAndSetParameters(Scenario scn)
         {
-            // Science mode has no funds, reputation, confidence, contracts, maintenance or programs
+            // Science mode has no funds, reputation, confidence, contracts, maintenance, programs or facility levels
             bool isCareer = HighLogic.CurrentGame.Mode == Game.Modes.CAREER;
 
             // make sure that everything has initialized properly first
-            yield return WaitForInitialization(() => ScenarioUpgradeableFacilities.Instance);
             yield return WaitForInitialization(() => ResearchAndDevelopment.Instance);
             yield return WaitForInitialization(() => UnlockCreditHandler.Instance);
             yield return WaitForInitialization(() => PartLoader.Instance);
             yield return WaitForInitialization(() => SpaceCenterManagement.Instance);
             if (isCareer)
             {
+                yield return WaitForInitialization(() => ScenarioUpgradeableFacilities.Instance);
                 yield return WaitForInitialization(() => Reputation.Instance);
                 yield return WaitForInitialization(() => Funding.Instance);
                 yield return WaitForInitialization(() => Confidence.Instance);
@@ -254,9 +255,11 @@ namespace RP0.ConfigurableStart
                         null : Utilities.DictionaryFromCommaSeparatedString<string>(scn.PartUnlockFilters, defaultValue: null);
 
                     UnlockTechnologies(techIDs, unlockFilters, scn.UnlockPartUpgrades, scn.UnlockPartsInParentNodes);
+                    // Scenarios can leave out parts that have to be bought, which isn't possible in Science games
+                    ScienceMode.UnlockResearched();
                 }
 
-                if (!string.IsNullOrEmpty(scn.FacilityUpgrades))
+                if (isCareer && !string.IsNullOrEmpty(scn.FacilityUpgrades))
                 {
                     Dictionary<string, int> facilities = Utilities.DictionaryFromCommaSeparatedString<int>(scn.FacilityUpgrades);
                     SetFacilityLevels(facilities);
@@ -285,11 +288,14 @@ namespace RP0.ConfigurableStart
 
                 ApplySelectedKSC();
 
-                foreach (LCData lcData in scn.LCs)
+                if (isCareer)
                 {
-                    var lc = new LaunchComplex(lcData, SpaceCenterManagement.Instance.ActiveSC);
-                    lc.IsOperational = true;
-                    SpaceCenterManagement.Instance.ActiveSC.LaunchComplexes.Add(lc);
+                    foreach (LCData lcData in scn.LCs)
+                    {
+                        var lc = new LaunchComplex(lcData, SpaceCenterManagement.Instance.ActiveSC);
+                        lc.IsOperational = true;
+                        SpaceCenterManagement.Instance.ActiveSC.LaunchComplexes.Add(lc);
+                    }
                 }
 
                 if (isCareer && scn.StartingRep != null)
@@ -312,7 +318,7 @@ namespace RP0.ConfigurableStart
                     SetFunds(scn.StartingFunds.GetValueOrDefault(HighLogic.CurrentGame.Parameters.Career.StartingFunds));
                 }
 
-                if (scn.UnlockCredit != null)
+                if (isCareer && scn.UnlockCredit != null)
                 {
                     UnlockCreditHandler.Instance.SetCredit(scn.UnlockCredit.Value);
                 }
@@ -372,7 +378,7 @@ namespace RP0.ConfigurableStart
             for (int i = 0; i < 3; i++)
                 yield return null;
 
-            if (scn.Applicants != null)
+            if (KSPUtils.CurrentGameIsCareer() && scn.Applicants != null)
             {
                 SpaceCenterManagement.Instance.Applicants = scn.Applicants.Value;
                 RP0Debug.Log($"Set applicants: {scn.Applicants.Value}");

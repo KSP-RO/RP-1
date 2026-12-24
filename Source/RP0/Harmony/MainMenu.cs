@@ -1,8 +1,5 @@
 ﻿using HarmonyLib;
-using KSP.Localization;
 using RP0.ConfigurableStart;
-using UnityEngine;
-using UnityEngine.UI;
 
 namespace RP0.Harmony
 {

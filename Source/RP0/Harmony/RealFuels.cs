@@ -1,5 +1,6 @@
 ﻿using HarmonyLib;
 using System;
+using System.Collections.Generic;
 using UniLinq;
 using System.Reflection;
 
@@ -91,6 +92,27 @@ namespace RP0.Harmony
         }
     }
 
+    /// <summary>
+    /// Nothing has to be bought in Science games, so configs are unlocked as soon as they are researched.
+    /// </summary>
+    [HarmonyPatch]
+    internal class RFUnlockedConfigPatcher
+    {
+        // The method was moved to EngineConfigTechLevels in RealFuels 15.13
+        internal static MethodBase TargetMethod() =>
+            AccessTools.Method(AccessTools.TypeByName("RealFuels.EngineConfigTechLevels") ?? typeof(RealFuels.ModuleEngineConfigsBase), "UnlockedConfig");
+
+        [HarmonyPostfix]
+        internal static void Postfix_UnlockedConfig(ConfigNode config, ref bool __result)
+        {
+            if (!ScienceMode.IsActive || config == null)
+                return;
+
+            string techRequired = config.GetValue("techRequired");
+            __result = techRequired == null || ResearchAndDevelopment.GetTechnologyState(techRequired) == RDTech.State.Available;
+        }
+    }
+
     [HarmonyPatch(typeof(RealFuels.EntryCostManager))]
     internal class RFECMPatcher
     {
@@ -99,7 +121,9 @@ namespace RP0.Harmony
 
         internal static bool PatchedPurchaseConfig(RealFuels.EntryCostManager __instance, string cfgName)
         {
-            if (__instance.ConfigUnlocked(cfgName))
+            // RealFuels buys free configs when switching to them, even if they haven't been researched.
+            // Everything is free in Science games, so don't let it.
+            if (ScienceMode.IsActive || __instance.ConfigUnlocked(cfgName))
             {
                 return false;
             }
@@ -115,12 +139,6 @@ namespace RP0.Harmony
                 // we don't bother with Min() because we're never touching this cmq again.
                 cmq.AddPostDelta(CurrencyRP0.Funds, credit, true);
                 if (!cmq.CanAfford())
-                {
-                    return false;
-                }
-
-                // CanAfford ignores funds when Funding doesn't exist (Science mode), so credit has to cover the full cost
-                if (Funding.Instance == null && credit < postCMQcost)
                 {
                     return false;
                 }
@@ -164,6 +182,33 @@ namespace RP0.Harmony
 
             __result = PatchedPurchaseConfig(__instance, cfgName);
             return false;
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch("TLUnlocked")]
+        internal static void Postfix_TLUnlocked(ref int __result)
+        {
+            // Tech levels don't have to be bought in Science games. RealFuels itself makes sure that they are researched.
+            if (ScienceMode.IsActive)
+                __result = int.MaxValue;
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch("ConfigEntryCost")]
+        [HarmonyPatch(new Type[] { typeof(string) })]
+        internal static void Postfix_ConfigEntryCost(ref double __result)
+        {
+            if (ScienceMode.IsActive)
+                __result = 0d;
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch("ConfigEntryCost")]
+        [HarmonyPatch(new Type[] { typeof(IEnumerable<string>) })]
+        internal static void Postfix_ConfigEntryCostSum(ref double __result)
+        {
+            if (ScienceMode.IsActive)
+                __result = 0d;
         }
     }
 }

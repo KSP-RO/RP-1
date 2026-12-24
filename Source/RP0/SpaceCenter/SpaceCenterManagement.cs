@@ -203,7 +203,9 @@ namespace RP0
 
             SCMSaveSettings.LoadForCurrentSave();
 
-            if (HighLogic.LoadedScene == GameScenes.SPACECENTER || SCMSaveSettings.Instance?.Enabled == true)
+            // The button is there at the space center even if SCM is off, because it opens the settings to turn it on.
+            // That's not possible in Science games.
+            if ((HighLogic.LoadedScene == GameScenes.SPACECENTER && !ScienceMode.IsActive) || SCMSaveSettings.Instance?.Enabled == true)
             {
                 var obj = new GameObject("KCTToolbarControl");
                 ToolbarControl = obj.AddComponent<ToolbarControl>();

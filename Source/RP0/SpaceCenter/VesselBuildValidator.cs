@@ -53,6 +53,21 @@ namespace RP0
             SpaceCenterManagement.Instance.StartCoroutine(_routine);
         }
 
+        /// <summary>
+        /// Science games launch straight from the editor instead of using the build list, and everything is free there.
+        /// So this only looks for configs that haven't been researched yet.
+        /// Shows them to the player and returns false if there are any.
+        /// </summary>
+        public bool CheckResearch(ShipConstruct ship)
+        {
+            Dictionary<Part, List<PartConfigValidationError>> dict = GetConfigErrorsDict(ship.parts);
+            if (dict.Count == 0)
+                return true;
+
+            ShowPartConfigErrors(dict, "Vessel cannot be launched!");
+            return false;
+        }
+
         private IEnumerator RunValidationRoutine(VesselProject vp)
         {
             _validationResult = ProcessFacilityChecks(vp);
@@ -231,13 +246,18 @@ namespace RP0
                 return;
             }
 
-            DialogGUIBase[] controls = ConstructPartConfigErrorsUI(dict);
+            ShowPartConfigErrors(dict, "Vessel cannot be built!");
+        }
+
+        private void ShowPartConfigErrors(Dictionary<Part, List<PartConfigValidationError>> errorDict, string title)
+        {
+            DialogGUIBase[] controls = ConstructPartConfigErrorsUI(errorDict);
             var dlgRect = new Rect(0.5f, 0.5f, 400, 100);
 
             PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new MultiOptionDialog("partConfigValidationFailedPopup",
                     null,
-                    "Vessel cannot be built!",
+                    title,
                     HighLogic.UISkin,
                     dlgRect,
                     controls),
@@ -365,16 +385,22 @@ namespace RP0
         private Dictionary<Part, List<PartConfigValidationError>> GetConfigErrorsDict(VesselProject vp)
         {
             ShipConstruct sc = vp.GetShip();
-            if (sc == null)
-                return null;
+            return sc == null ? null : GetConfigErrorsDict(sc.parts);
+        }
 
+        private Dictionary<Part, List<PartConfigValidationError>> GetConfigErrorsDict(List<Part> parts)
+        {
             var dict = new Dictionary<Part, List<PartConfigValidationError>>();
-            foreach (Part part in sc.parts)
+            foreach (Part part in parts)
             {
                 foreach (PartModule pm in part.Modules)
                 {
                     foreach (PartConfigValidationError validationError in GetConfigErrors(part, pm))
                     {
+                        // Resolving means buying something that's already researched, which Science games don't need
+                        if (validationError.CanBeResolved && ScienceMode.IsActive)
+                            continue;
+
                         // Try to autoresolve issues that cost next to nothing
                         if (validationError.CanBeResolved && validationError.CostToResolve <= 1.1 &&
                             validationError.Resolve())

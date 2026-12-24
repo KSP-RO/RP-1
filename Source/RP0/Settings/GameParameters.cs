@@ -35,7 +35,7 @@ namespace RP0
         [GameParameters.CustomParameterUI("Crews require mission training", toolTip = "Crews also require shorter mission-specific training prior to each launch.", gameMode = GameParameters.GameMode.SANDBOX | GameParameters.GameMode.CAREER)]
         public bool IsMissionTrainingEnabled = true;
 
-        [GameParameters.CustomParameterUI("Enable crew retirement", toolTip = "Re-enabling this option can cause some of the older crewmembers to instantly retire.")]
+        [GameParameters.CustomParameterUI("Enable crew retirement", toolTip = "Re-enabling this option can cause some of the older crewmembers to instantly retire.", gameMode = GameParameters.GameMode.SANDBOX | GameParameters.GameMode.CAREER)]
         public bool IsRetirementEnabled = true;
 
         [GameParameters.CustomParameterUI("Downtime post mission", toolTip = "Enable crew downtime post mission, crew will be unavailable for flight/training.")]
@@ -77,23 +77,23 @@ namespace RP0
         [GameParameters.CustomParameterUI("Procedural avionics window auto opens", toolTip = "When enabled, the Procedural Avionics configuration window is automatically opened when you right click on a part with Proc Avionics.")]
         public bool IsProcAvionicsAutoShown = true;
 
-        [GameParameters.CustomParameterUI("Show tooling reminders", toolTip = "When enabled, a warning is shown on integration when the vessel has untooled parts.")]
+        [GameParameters.CustomParameterUI("Show tooling reminders", toolTip = "When enabled, a warning is shown on integration when the vessel has untooled parts.", gameMode = GameParameters.GameMode.CAREER)]
         public bool ShowToolingReminders = true;
 
-        [GameParameters.CustomParameterUI("Make firing cooldown alarm", toolTip = "When enabled, an alarm will be automatically created when a leader is recruited that shows when that leader can be removed with a penalty.")]
+        [GameParameters.CustomParameterUI("Make firing cooldown alarm", toolTip = "When enabled, an alarm will be automatically created when a leader is recruited that shows when that leader can be removed with a penalty.", gameMode = GameParameters.GameMode.CAREER)]
         public bool MakeAlarmCooldownOver = false; // TODO this should be changed to MakeFiringCooldownOver on a save breaking update
 
-        [GameParameters.CustomParameterUI("Make hiring cooldown alarm", toolTip = "When enabled, an alarm will be automatically created when a leader is removed that shows when the leader can be re-hired.")]
+        [GameParameters.CustomParameterUI("Make hiring cooldown alarm", toolTip = "When enabled, an alarm will be automatically created when a leader is removed that shows when the leader can be re-hired.", gameMode = GameParameters.GameMode.CAREER)]
         public bool MakeAlarmHiringCooldownOver = true;
 
-        [GameParameters.CustomParameterUI("Make free to remove alarm", toolTip = "When enabled, an alarm will be automatically created when a leader is recruited that shows when that leader can be removed without penalties.")]
+        [GameParameters.CustomParameterUI("Make free to remove alarm", toolTip = "When enabled, an alarm will be automatically created when a leader is recruited that shows when that leader can be removed without penalties.", gameMode = GameParameters.GameMode.CAREER)]
         public bool MakeAlarmFreeRemove = true;
 
         //[GameParameters.CustomParameterUI("Make retirement alarm", toolTip = "When enabled, an alarm will be automatically created when a leader is recruited that shows when that leader will retire on their own.")]
         // retirement of leaders is not used anymore, uncomment this if it is added back
         public bool MakeAlarmRetirement = true;
 
-        [GameParameters.CustomParameterUI("Make program complete alarm", toolTip = "When enabled, an alarm will be automatically created when a program is activated that shows when that program must be completed by to avoid penalties.")]
+        [GameParameters.CustomParameterUI("Make program complete alarm", toolTip = "When enabled, an alarm will be automatically created when a program is activated that shows when that program must be completed by to avoid penalties.", gameMode = GameParameters.GameMode.CAREER)]
         public bool MakeAlarmProgramComplete = true;
 
         [GameParameters.CustomParameterUI("Enable no active contract warning", toolTip = "When enabled, a warning will be shown when launching a craft while you have no active contracts (excluding auto-accepted contracts).", gameMode = GameParameters.GameMode.CAREER)]

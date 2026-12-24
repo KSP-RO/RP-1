@@ -38,11 +38,15 @@ namespace RP0
                 ConfigNode.LoadObjectFromConfig(settings, legacy ?? root);
                 RP0Debug.Log("Loaded SCM save settings.");
             }
-            else if (HighLogic.CurrentGame?.Mode == Game.Modes.SANDBOX || HighLogic.CurrentGame?.Mode == Game.Modes.SCIENCE_SANDBOX)
+            else if (HighLogic.CurrentGame?.Mode == Game.Modes.SANDBOX)
             {
-                // Start sandbox and science saves with SCM disabled
+                // Start sandbox saves with SCM disabled
                 settings.Enabled = false;
             }
+
+            // SCM runs on funds, so it can't be used in science saves at all
+            if (ScienceMode.IsActive)
+                settings.Enabled = false;
 
             SetActive(settings);
         }

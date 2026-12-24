@@ -26,8 +26,12 @@ namespace RP0
                 if (HighLogic.CurrentGame.Parameters.Difficulty.BypassEntryPurchaseAfterResearch)
                 {
                     HighLogic.CurrentGame.Parameters.Difficulty.BypassEntryPurchaseAfterResearch = false;
-                    string msg = "'Bypass Entry Purchase' difficulty setting was automatically changed to false because RP-1 doesn't work correctly in this state.";
-                    PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "", "Difficulty settings changed", msg, "Understood", false, HighLogic.UISkin);
+                    // Makes no difference to the player in Science games, see ScienceMode.UnlockResearched
+                    if (!ScienceMode.IsActive)
+                    {
+                        string msg = "'Bypass Entry Purchase' difficulty setting was automatically changed to false because RP-1 doesn't work correctly in this state.";
+                        PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "", "Difficulty settings changed", msg, "Understood", false, HighLogic.UISkin);
+                    }
                 }
 
                 var advParams = HighLogic.CurrentGame.Parameters.CustomParams<AdvancedParams>();
@@ -40,10 +44,14 @@ namespace RP0
 
                 ScienceUtils.MarkExperimentsAsDone(Database.StartCompletedExperiments);
                 CopyCraftFiles();
-                UnlockCreditHandler.Instance.IncrementCredit(HighLogic.CurrentGame.Parameters.CustomParams<RP0Settings>().StartingUnlockCredit);
+                if (!ScienceMode.IsActive)
+                    UnlockCreditHandler.Instance.IncrementCredit(HighLogic.CurrentGame.Parameters.CustomParams<RP0Settings>().StartingUnlockCredit);
 
                 HighLogic.CurrentGame.CrewRoster.Update(Planetarium.GetUniversalTime());
             }
+
+            // Needed on every load because mod updates can add parts to techs that are already researched
+            ScienceMode.UnlockResearched();
         }
 
         private static void UnlockStartingPartsTechNode()

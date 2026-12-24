@@ -9,7 +9,7 @@ namespace RP0.Harmony
         [HarmonyPatch("GenerateInitialCrewRoster")]
         internal static bool Prefix_GenerateInitialCrewRoster(Game.Modes mode, ref KerbalRoster __result)
         {
-            if (mode != Game.Modes.CAREER)
+            if (mode != Game.Modes.CAREER && mode != Game.Modes.SCIENCE_SANDBOX)
                 return true;
 
             // Short-circuit: just create the roster, don't add any crew

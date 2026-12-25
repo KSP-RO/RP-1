@@ -363,8 +363,9 @@ namespace RP0
 
         public void OnPartUpgradePurchased(PartUpgradeHandler.Upgrade up)
         {
-            // Recovery/refurbishment tiers are gated on their upgrade being purchased
-            Database.SettingsRecovery.RecalculateAndApply();
+            // Recovery and refurbishment tiers only count once their upgrade is bought. Recalculate all
+            // the rates, since recoveries already on their way have their speed cached.
+            SpaceCenterManagement.Instance?.RecalculateBuildRates();
         }
     }
 }

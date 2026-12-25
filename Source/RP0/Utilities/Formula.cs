@@ -6,9 +6,8 @@ namespace RP0
 {
     /// <summary>
     /// The KSP-facing half of Formula. The arithmetic lives in FormulaCore.cs, which is
-    /// free of KSP/Unity references so it can be compiled directly by Source/RP0.Tests;
-    /// the methods here flatten a VesselProject (and its LaunchComplex) into FormulaInputs
-    /// and delegate. Keep new math in FormulaCore.cs, not here.
+    /// free of KSP/Unity references. The methods here flatten a VesselProject (and its
+    /// LaunchComplex) into FormulaInputs and delegate. Keep new math in FormulaCore.cs, not here.
     /// </summary>
     public partial class Formula
     {
@@ -92,7 +91,8 @@ namespace RP0
                                         rec.RecoveryCostMult,
                                         rec.RefurbishmentRateMult,
                                         rec.RefurbishmentCostMult,
-                                        rec.SplashdownPenaltyMult);
+                                        rec.SplashdownPenaltyMult,
+                                        rec.VABCostSurcharge);
         }
 
         /// <summary>
@@ -166,7 +166,7 @@ namespace RP0
 
         /// <summary>
         /// Refurbishment BP: a fraction of the vessel's build BP. See Formula.RefurbishmentBP
-        /// in FormulaCore.cs for the math and the design anchors it targets.
+        /// in FormulaCore.cs for the math and the design rule behind it.
         /// </summary>
         public static double GetRefurbishmentBP(VesselProject vessel)
         {
@@ -186,7 +186,7 @@ namespace RP0
         }
 
         /// <summary>
-        /// Recovery cost scales with distance from KSC, as well as mass of the vessel. 
+        /// Recovery cost scales with distance from KSC, as well as mass of the vessel.
         /// (We cannot easily check for volume here, so mass acts as a proxy.)
         /// Does not subsidise with engineers, since this is a non-engineer step.
         /// </summary>

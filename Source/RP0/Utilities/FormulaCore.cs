@@ -1,17 +1,16 @@
 using System;
 
 // The arithmetic half of Formula, kept free of KSP, Unity, ROUtils and RP-1 singleton
-// references so RP0.Tests can exercise the recovery/refurbishment math against the plain
-// FormulaInputs struct rather than a fully-constructed VesselProject. Compiled into RP0.dll
-// as part of the Formula partial class. Keep it dependency-free: the VesselProject-facing
-// wrappers in Formula.cs are where singleton and KSP-type access belongs.
+// references. It works on the plain FormulaInputs struct instead of a VesselProject.
+// The VesselProject-facing wrappers in Formula.cs are where singleton and KSP-type
+// access belongs.
 
 namespace RP0
 {
     /// <summary>
     /// The tech- and settings-driven multipliers that the recovery/refurbishment formulas read.
-    /// In game these come from Database.SettingsSC and Database.SettingsRecovery; see
-    /// Formula.CurrentSettings(). Tests build them by parsing the shipped SCMData cfgs.
+    /// They come from Database.SettingsSC and Database.SettingsRecovery, see
+    /// Formula.CurrentSettings().
     /// </summary>
     public readonly struct RecoverySettings
     {
@@ -23,17 +22,20 @@ namespace RP0
         public readonly double RecoveryCostMult;
         /// <summary>Higher = faster refurbishment. Divides refurbishment BP.</summary>
         public readonly double RefurbishmentRateMult;
-        /// <summary>Scales refurbishment cost before the engineer subsidy is applied.</summary>
+        /// <summary>Scales refurbishment cost. The engineers' salary is not part of that cost.</summary>
         public readonly double RefurbishmentCostMult;
         /// <summary>Refurbishment BP multiplier for splashed-down vessels: 1.5 with no tech, reduced by tech.</summary>
         public readonly double SplashdownPenaltyMult;
+        /// <summary>Extra refurbishment cost for rockets, as a share of the normal cost. At 2 they pay three times as much.</summary>
+        public readonly double VABCostSurcharge;
 
         public RecoverySettings(double salaryEngineers,
                                 double recoveryRateMult,
                                 double recoveryCostMult,
                                 double refurbishmentRateMult,
                                 double refurbishmentCostMult,
-                                double splashdownPenaltyMult)
+                                double splashdownPenaltyMult,
+                                double vabCostSurcharge = 0d)
         {
             SalaryEngineers = salaryEngineers;
             RecoveryRateMult = recoveryRateMult;
@@ -41,28 +43,13 @@ namespace RP0
             RefurbishmentRateMult = refurbishmentRateMult;
             RefurbishmentCostMult = refurbishmentCostMult;
             SplashdownPenaltyMult = splashdownPenaltyMult;
-        }
-
-        public RecoverySettings With(double? salaryEngineers = null,
-                                     double? recoveryRateMult = null,
-                                     double? recoveryCostMult = null,
-                                     double? refurbishmentRateMult = null,
-                                     double? refurbishmentCostMult = null,
-                                     double? splashdownPenaltyMult = null)
-        {
-            return new RecoverySettings(
-                salaryEngineers ?? SalaryEngineers,
-                recoveryRateMult ?? RecoveryRateMult,
-                recoveryCostMult ?? RecoveryCostMult,
-                refurbishmentRateMult ?? RefurbishmentRateMult,
-                refurbishmentCostMult ?? RefurbishmentCostMult,
-                splashdownPenaltyMult ?? SplashdownPenaltyMult);
+            VABCostSurcharge = vabCostSurcharge;
         }
     }
 
     /// <summary>
     /// Everything the vessel-cost formulas read off a VesselProject and its LaunchComplex,
-    /// flattened to scalars. Built in game by VesselProject.inputs.
+    /// flattened to scalars. Built by VesselProject.inputs.
     ///
     /// Field types deliberately mirror VesselProject/LCData exactly (cost, mass, kscDistance
     /// and massMax are float there, effectiveCost and buildPoints are double). Widening a
@@ -84,8 +71,10 @@ namespace RP0
         public readonly bool IsSPH;
         /// <summary>Vessel.Splashed at the time of recovery.</summary>
         public readonly bool Splashed;
-        /// <summary>LandedAt contains "Runway" or "Launchpad".</summary>
+        /// <summary>LandedAt contains "Runway" or "LaunchPad".</summary>
         public readonly bool AtKSC;
+        /// <summary>Recovered before launching, e.g. after a scrub. It never flew, so it doesn't pay the surcharge.</summary>
+        public readonly bool NeverLaunched;
         /// <summary>
         /// Effective cost of wear on engines that have already fired, summed over engines as
         /// Formula.EngineRefurbishmentWear times each engine's effective cost. Not part of
@@ -115,7 +104,8 @@ namespace RP0
                              bool lcIsPad,
                              float lcMassMax,
                              RecoverySettings settings,
-                             double engineWearEC = 0d)
+                             double engineWearEC = 0d,
+                             bool neverLaunched = false)
         {
             EffectiveCost = effectiveCost;
             Cost = cost;
@@ -131,11 +121,11 @@ namespace RP0
             LCMassMax = lcMassMax;
             Settings = settings;
             EngineWearEC = engineWearEC;
+            NeverLaunched = neverLaunched;
         }
 
         /// <summary>
-        /// Copy with individual fields replaced. Exists so tests can vary exactly one input
-        /// at a time (the monotonicity and structural-multiplier assertions depend on that).
+        /// Copy with individual fields replaced.
         /// </summary>
         public FormulaInputs With(double? effectiveCost = null,
                                   float? cost = null,
@@ -150,7 +140,8 @@ namespace RP0
                                   bool? lcIsPad = null,
                                   float? lcMassMax = null,
                                   RecoverySettings? settings = null,
-                                  double? engineWearEC = null)
+                                  double? engineWearEC = null,
+                                  bool? neverLaunched = null)
         {
             return new FormulaInputs(
                 effectiveCost ?? EffectiveCost,
@@ -166,7 +157,8 @@ namespace RP0
                 lcIsPad ?? LCIsPad,
                 lcMassMax ?? LCMassMax,
                 settings ?? Settings,
-                engineWearEC ?? EngineWearEC);
+                engineWearEC ?? EngineWearEC,
+                neverLaunched ?? NeverLaunched);
         }
     }
 
@@ -269,9 +261,9 @@ namespace RP0
         /// Penalises splashdown recoveries and human-rated craft.
         /// Tech progression reduces BP via RefurbishmentRateMult (higher = faster).
         ///
-        /// Design anchors:
-        ///   STS orbiter (human-rated, reentry, runway): ~6 months early, ~3 months mature.
-        ///   F9 booster (non-human, propulsive landing): ~3 months 2016, ~30 days 2020+.
+        /// Reusing a vessel should always be faster than building a new one. RP-1 builds them much
+        /// faster than real life did, so don't balance this around real turnaround times. A Shuttle
+        /// orbiter took months, and here that would be slower than just building another one.
         /// </summary>
         public static double RefurbishmentBP(in FormulaInputs v)
         {
@@ -288,8 +280,9 @@ namespace RP0
             if (v.Splashed)
                 bp *= v.Settings.SplashdownPenaltyMult;
 
+            // Landing at KSC saves the transit overhead
             if (v.AtKSC)
-                bp *= 0.8d; // Discount for skipping "transit overhead"?
+                bp *= 0.8d;
 
             // Apply tech-driven rate base: higher value = less BP = faster refurbishment
             bp /= v.Settings.RefurbishmentRateMult;
@@ -300,12 +293,20 @@ namespace RP0
         /// <summary>
         /// Refurbishment cost: replacement parts and consumables, as a fraction of effective
         /// cost plus engine wear. Not subsidised: the engineer labour is paid through the
-        /// refurbishment BP, and makes up roughly three quarters of the total (see RefurbishmentBP).
+        /// refurbishment BP, and makes up most of the total (see RefurbishmentBP).
         /// Reduced by tech via RefurbishmentCostMult.
+        ///
+        /// Rockets pay VABCostSurcharge on top of that until tech gets rid of it. They can be
+        /// reused from the start, it's just expensive early on.
         /// </summary>
         public static double RefurbishmentCost(in FormulaInputs v)
         {
-            return (v.EffectiveCost + v.EngineWearEC) * _RefurbishmentEffectiveCostFraction * v.Settings.RefurbishmentCostMult;
+            double cost = (v.EffectiveCost + v.EngineWearEC) * _RefurbishmentEffectiveCostFraction * v.Settings.RefurbishmentCostMult;
+
+            if (!v.IsSPH && !v.NeverLaunched)
+                cost *= 1d + v.Settings.VABCostSurcharge;
+
+            return cost;
         }
 
         /// <summary>

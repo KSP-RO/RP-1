@@ -38,11 +38,19 @@ namespace RP0
                         {
                             vessel.RecalculateFromNode();
                             ShipConstruct mergedShip = vessel.CreateShipConstructAndRelease();
-                            EditorLogic.fetch.SpawnConstruct(mergedShip);
+                            if (mergedShip == null || mergedShip.parts.Count == 0)
+                            {
+                                RP0Debug.LogError($"Could not load {vessel.shipName} for merging");
+                                ScreenMessages.PostScreenMessage($"{vessel.shipName} could not be loaded, so it was not merged.", 4f, ScreenMessageStyle.UPPER_CENTER);
+                            }
+                            else
+                            {
+                                EditorLogic.fetch.SpawnConstruct(mergedShip);
 
-                            SpaceCenterManagement.Instance.MergedVessels.Add(vessel);
-                            SpaceCenterManagement.Instance.MergedRootParts[vessel.shipID] = mergedShip.parts[0].persistentId;
-                            flagRecompute = true;
+                                SpaceCenterManagement.Instance.MergedVessels.Add(vessel);
+                                SpaceCenterManagement.Instance.MergedRootParts[vessel.shipID] = mergedShip.parts[0].persistentId;
+                                flagRecompute = true;
+                            }
                         }
                         else if (index != -1)
                         {
@@ -54,6 +62,7 @@ namespace RP0
                             {
                                 EditorLogic.fetch.DestroySelectedPart();
                                 SpaceCenterManagement.Instance.MergedVessels.RemoveAt(index);
+                                SpaceCenterManagement.Instance.MergedRootParts.Remove(vessel.shipID);
                                 flagRecompute = true;
                             }
                             else if (!isHeld)

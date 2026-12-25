@@ -772,6 +772,24 @@ namespace RP0.ProceduralAvionics
             return controllableMass;
         }
 
+        /// <summary>
+        /// Whether a saved copy of this part has the same avionics type, tech level and controllable mass.
+        /// </summary>
+        /// <param name="savedPart">PART node from a saved craft</param>
+        internal bool HasSameAvionics(ConfigNode savedPart)
+        {
+            ConfigNode saved = savedPart.GetNodes("MODULE").FirstOrDefault(n => n.GetValue("name") == nameof(ModuleProceduralAvionics));
+            if (saved == null)
+                return false;
+
+            float savedMass = 0f;
+            saved.TryGetValue(nameof(controllableMass), ref savedMass);
+
+            return saved.GetValue(nameof(avionicsConfigName)) == avionicsConfigName
+                && saved.GetValue(nameof(avionicsTechLevel)) == avionicsTechLevel
+                && (IsScienceCore || Math.Abs(controllableMass - savedMass) <= savedMass * 0.001f);
+        }
+
         internal void UpdateInSymmetry(Action<ModuleProceduralAvionics> updateAction)
         {
             updateAction(this);

@@ -119,6 +119,9 @@ namespace RP0
         public string LandedAt = "";
         [Persistent]
         public bool Splashed = false;
+        /// <summary>Recovered before launching, e.g. after a scrub</summary>
+        [Persistent]
+        public bool NeverLaunched = false;
         /// <summary>Went through refurbishment after recovery; edits use the reflight edit penalty.</summary>
         [Persistent]
         public bool refurbished = false;
@@ -234,12 +237,13 @@ namespace RP0
                     humanRated: humanRated,
                     isSPH: Type == ProjectType.SPH,
                     splashed: Splashed,
-                    atKSC: LandedAt != null && (LandedAt.Contains("Runway") || LandedAt.Contains("Launchpad")),
+                    atKSC: LandedAt != null && (LandedAt.Contains("Runway") || LandedAt.Contains("LaunchPad")),
                     lcIsHumanRated: LC != null ? LC.IsHumanRated : false,
                     lcIsPad: LC != null ? (LC.LCType == LaunchComplexType.Pad) : false,
                     lcMassMax: LC != null ? LC.MassMax : 0,
                     settings: Formula.CurrentSettings(),
-                    engineWearEC: engineWearEC);
+                    engineWearEC: engineWearEC,
+                    neverLaunched: NeverLaunched);
             }
         }
 
@@ -349,14 +353,19 @@ namespace RP0
         /// </summary>
         /// <param name="vessel"></param>
         /// <param name="listType"></param>
-        public VesselProject(Vessel vessel, ProjectType listType)
+        /// <param name="storeCraft">Should be false if you only want an estimate, since saving the craft moves and rotates the live vessel</param>
+        public VesselProject(Vessel vessel, ProjectType listType, bool storeCraft = true)
         {
             shipID = Guid.NewGuid();
             KCTPersistentID = Guid.NewGuid().ToString("N");
             shipName = vessel.vesselName;
             StorePartNames(vessel.parts);
-            ShipNodeCompressed.Node = FromInFlightVessel(vessel, listType);
             // don't compress and release, we need to make later changes
+            if (storeCraft)
+                ShipNodeCompressed.Node = FromInFlightVessel(vessel, listType);
+            LandedAt = vessel.landedAt;
+            Splashed = vessel.Splashed;
+            NeverLaunched = vessel.situation == Vessel.Situations.PRELAUNCH;
             Type = listType;
             FacilityBuiltIn = listType == ProjectType.SPH ? EditorFacility.SPH : EditorFacility.VAB;
 

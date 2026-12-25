@@ -5,7 +5,8 @@ namespace RP0
     public static class CurrencyUtils
     {
         public static TransactionReasons Stock(this TransactionReasonsRP0 reason) => (long)reason <= uint.MaxValue ? (TransactionReasons)reason : TransactionReasons.None;
-        public static TransactionReasonsRP0 RP0(this TransactionReasons reason) => (TransactionReasonsRP0)reason;
+        // The stock enum is signed, so without the uint bit 31 would drag all the rate and time reasons along
+        public static TransactionReasonsRP0 RP0(this TransactionReasons reason) => (TransactionReasonsRP0)(uint)reason;
 
         public static Currency Stock(this CurrencyRP0 c) => (Currency)c;
         public static CurrencyRP0 RP0(this Currency c) => (CurrencyRP0)c;

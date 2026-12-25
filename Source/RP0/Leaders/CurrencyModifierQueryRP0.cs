@@ -505,7 +505,7 @@ namespace RP0
 
         VesselPurchase     = 1L << 4, // VesselRollout
         VesselRecovery     = 1L << 5,
-        VesselRefurbishment = 1L << 48, // post-recovery refurbishment phase; separate from VesselRecovery for independent financial tracking
+        VesselRefurbishment = 1L << 31, // post-recovery refurbishment phase. Has to fit into 32 bits like the other funds reasons, or Stock() turns it into None
 
         //used by ModuleExperienceManagement only
         //Vessels = VesselRollout | VesselRecovery,

@@ -8,12 +8,14 @@ namespace RP0
     /// </summary>
     public class RecoveryTechSettings
     {
+        // Used when a cfg value is missing. Keep these equal to the BASE nodes in SCMData.
         public double RefurbishmentRateBase { get; private set; } = 1.0d;
         public double RefurbishmentCostBase { get; private set; } = 1.0d;
-        public double SplashdownPenaltyMultBase { get; private set; } = 1.0d;
+        public double VABCostSurchargeBase { get; private set; } = 2.0d;
+        public double SplashdownPenaltyMultBase { get; private set; } = 1.5d;
         public double ReflightEditPenaltyBase { get; private set; } = 0.10d;
-        public double RecoveryRateBase { get; private set; } = 1.0d;
-        public double RecoveryCostBase { get; private set; } = 1.0d;
+        public double RecoveryRateBase { get; private set; } = 10d;
+        public double RecoveryCostBase { get; private set; } = 0.000001d;
 
         public struct RefurbTechEntry
         {
@@ -22,6 +24,7 @@ namespace RP0
             public string upgrade;
             public double rateRefurbishment;
             public double costRefurbishment;
+            public double vabCostSurcharge;
             public double splashdownPenaltyMult;
             public double reflightEditPenalty;
         }
@@ -38,13 +41,20 @@ namespace RP0
         public readonly List<RefurbTechEntry> RefurbEntries = new List<RefurbTechEntry>();
         public readonly List<RecoveryTechEntry> RecoveryEntries = new List<RecoveryTechEntry>();
 
-        public double RecoveryRateMult { get; private set; } = 1.0d;
-        public double RecoveryCostMult { get; private set; } = 1.0d;
-        public double RefurbishmentRateMult { get; private set; } = 1.0d;
-        public double RefurbishmentCostMult { get; private set; } = 1.0d;
-        public double SplashdownPenaltyMult { get; private set; } = 1.0d;
+        public double RecoveryRateMult { get; private set; }
+        public double RecoveryCostMult { get; private set; }
+        public double RefurbishmentRateMult { get; private set; }
+        public double RefurbishmentCostMult { get; private set; }
+        /// <summary>Extra refurbishment cost for rockets, as a share of the normal cost. Later tiers bring it down to 0.</summary>
+        public double VABCostSurcharge { get; private set; }
+        public double SplashdownPenaltyMult { get; private set; }
         /// <summary>Replaces PartAdditionTimePenalty when editing a vessel that went through refurbishment.</summary>
-        public double ReflightEditPenalty { get; private set; } = 0.10d;
+        public double ReflightEditPenalty { get; private set; }
+
+        public RecoveryTechSettings()
+        {
+            ResetToBase();
+        }
 
         public void LoadRefurb(ConfigNode refurbNode)
         {
@@ -59,6 +69,8 @@ namespace RP0
                     RefurbishmentRateBase = tempBase;
                 if (b.TryGetValue("CostRefurbishment", ref tempBase))
                     RefurbishmentCostBase = tempBase;
+                if (b.TryGetValue("VABCostSurcharge", ref tempBase))
+                    VABCostSurchargeBase = tempBase;
                 if (b.TryGetValue("SplashdownPenaltyMult", ref tempBase))
                     SplashdownPenaltyMultBase = tempBase;
                 if (b.TryGetValue("ReflightEditPenalty", ref tempBase))
@@ -73,16 +85,19 @@ namespace RP0
 
                 double tRate = 1.0d;
                 double tCost = 1.0d;
+                double tSurcharge = 1.0d;
                 double tSplash = 1.0d;
                 double tEdit = 1.0d;
 
                 tech.TryGetValue("RateRefurbishment", ref tRate);
                 tech.TryGetValue("CostRefurbishment", ref tCost);
+                tech.TryGetValue("VABCostSurcharge", ref tSurcharge);
                 tech.TryGetValue("SplashdownPenaltyMult", ref tSplash);
                 tech.TryGetValue("ReflightEditPenalty", ref tEdit);
 
                 e.rateRefurbishment = tRate;
                 e.costRefurbishment = tCost;
+                e.vabCostSurcharge = tSurcharge;
                 e.splashdownPenaltyMult = tSplash;
                 e.reflightEditPenalty = tEdit;
 
@@ -101,10 +116,10 @@ namespace RP0
                 var b = recNode.GetNode("BASE");
                 double tRate = RecoveryRateBase;
                 double tCost = RecoveryCostBase;
-                
+
                 b.TryGetValue("RateRecovery", ref tRate);
                 b.TryGetValue("CostRecovery", ref tCost);
-                
+
                 RecoveryRateBase = tRate;
                 RecoveryCostBase = tCost;
             }
@@ -117,10 +132,10 @@ namespace RP0
 
                 double tRate = 1.0d;
                 double tCost = 1.0d;
-                
+
                 tech.TryGetValue("RateRecovery", ref tRate);
                 tech.TryGetValue("CostRecovery", ref tCost);
-                
+
                 e.rateRecovery = tRate;
                 e.costRecovery = tCost;
 
@@ -129,8 +144,17 @@ namespace RP0
             }
         }
 
+        /// <summary>
+        /// Goes back to the base values. Called when leaving a save, so the next one doesn't start with its tiers.
+        /// </summary>
+        public void ResetToBase()
+        {
+            RecalculateAndApply((techID, upgrade) => false);
+        }
+
         public void RecalculateAndApply()
         {
+            // Too early to read the tiers. SCMEvents.OnGameStateLoad runs this again once R&D has loaded.
             if (HighLogic.CurrentGame == null) return;
             if (HighLogic.CurrentGame.Mode != Game.Modes.SANDBOX && ResearchAndDevelopment.Instance == null) return;
 
@@ -150,16 +174,15 @@ namespace RP0
         }
 
         /// <summary>
-        /// Recomputes the recovery/refurbishment multipliers from the loaded entries, deciding
-        /// which tiers apply via the supplied (techID, upgrade) predicate. The parameterless
-        /// overload uses the live R&amp;D and upgrade state; this one takes the predicate so
-        /// the stacking can be exercised in tests without a running game.
+        /// Recomputes the recovery/refurbishment multipliers from the loaded entries. isActive
+        /// gets the tech and upgrade of a tier and decides whether it applies.
         /// </summary>
-        public void RecalculateAndApply(Func<string, string, bool> isActive)
+        private void RecalculateAndApply(Func<string, string, bool> isActive)
         {
             // Refurbishment
             double refurbRate = RefurbishmentRateBase;
             double refurbCost = RefurbishmentCostBase;
+            double vabSurcharge = VABCostSurchargeBase;
             double splashdown = SplashdownPenaltyMultBase;
             double editPenalty = ReflightEditPenaltyBase;
 
@@ -169,6 +192,7 @@ namespace RP0
                 {
                     refurbRate *= e.rateRefurbishment;
                     refurbCost *= e.costRefurbishment;
+                    vabSurcharge *= e.vabCostSurcharge;
                     splashdown *= e.splashdownPenaltyMult;
                     editPenalty *= e.reflightEditPenalty;
                 }
@@ -177,6 +201,7 @@ namespace RP0
             // Rates divide BP: a zero or negative rate from a bad cfg would make projects never finish
             RefurbishmentRateMult  = PositiveOrOne(refurbRate, "refurbishment rate");
             RefurbishmentCostMult  = refurbCost;
+            VABCostSurcharge       = Math.Max(0d, vabSurcharge);   // 0 is valid: no surcharge
             SplashdownPenaltyMult  = PositiveOrOne(splashdown, "splashdown penalty");
             ReflightEditPenalty    = Math.Max(0d, editPenalty);    // 0 is valid: no penalty at all
 

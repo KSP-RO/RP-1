@@ -67,8 +67,6 @@ namespace RP0
         public HermiteCurve subsidyCurve = new HermiteCurve();
 
         [Persistent]
-        public string VABRecoveryTech = null;
-        [Persistent]
         public int HireCost = 200;
         [Persistent]
         public double ResearcherIdleSalaryMult = 0.5;

@@ -320,7 +320,7 @@
         "engine_config": "LE9",
         "upgrade": false,
         "entry_cost_mods": "LE-9",
-        "identical_part_name": "",
+        "identical_part_name": "LE-9",
         "module_tags": [
             "EngineLiquidTurbo",
             "Hydrolox"

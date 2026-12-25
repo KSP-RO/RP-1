@@ -48,10 +48,15 @@ jobs:
             if (!artifacts.length) {
               return core.error(`No artifacts found`);
             }
-            let body = `Download the artifacts for this pull request:\n`;
-            for (const art of artifacts) {
-              body += `\n* [${art.name}.zip](https://nightly.link/${owner}/${repo}/actions/artifacts/${art.id}.zip)`;
-            }
+            const links = artifacts
+              .map((art) => `[${art.name}.zip](https://nightly.link/${owner}/${repo}/actions/artifacts/${art.id}.zip)`)
+              .join(", ");
+            const body = [
+              `To test this PR, download this zip (${links}).`,
+              `Then go to the folder you have installed KSP in, go to GameData, and delete the RP-1 folder that is already there.`,
+              `Finally, open the zip you have downloaded, open the GameData folder in the zip, and then copy the RP-1 folder you see in the zip into your KSP install's GameData. That is the place you just removed the RP-1 folder from.`,
+              `You have now completed the installation and can start your game normally.`,
+            ].join("\n\n");
 
             core.info("Review thread message body:", body);
 

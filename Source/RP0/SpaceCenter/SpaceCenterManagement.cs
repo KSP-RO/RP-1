@@ -165,7 +165,7 @@ namespace RP0
         public bool MergingAvailable => EditorShipEditingMode && EditedVessel.IsFinished;
         public List<VesselProject> MergedVessels = new List<VesselProject>();
         /// <summary>persistentId of the root part spawned for each merged vessel, by shipID.</summary>
-        public readonly Dictionary<Guid, uint> MergedRootParts = new Dictionary<Guid, uint>();
+        public Dictionary<Guid, uint> MergedRootParts { get; } = new Dictionary<Guid, uint>();
 
         private Button.ButtonClickedEvent _recoverCallback, _flyCallback;
         private SpaceTracking _trackingStation;
@@ -189,8 +189,8 @@ namespace RP0
         public double editProgressBP; // Mildly computationally heavy. Only valid when editing a craft.
         public double oldEditProgressPercentage;
         public double newEditProgressPercentage;
-        public readonly List<Part> matchingParts = new List<Part>();
-        public readonly Dictionary<Part, PartCompareResult> nonmatchingParts = new Dictionary<Part, PartCompareResult>();
+        public List<Part> matchingParts { get; } = new List<Part>();
+        public Dictionary<Part, PartCompareResult> nonmatchingParts { get; } = new Dictionary<Part, PartCompareResult>();
 
         private bool _isFlightReady;
         private bool _isSimGSTechLevelApplied;

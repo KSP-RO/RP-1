@@ -38,8 +38,8 @@ namespace RP0
             public double costRecovery;
         }
 
-        public readonly List<RefurbTechEntry> RefurbEntries = new List<RefurbTechEntry>();
-        public readonly List<RecoveryTechEntry> RecoveryEntries = new List<RecoveryTechEntry>();
+        public List<RefurbTechEntry> RefurbEntries { get; } = new List<RefurbTechEntry>();
+        public List<RecoveryTechEntry> RecoveryEntries { get; } = new List<RecoveryTechEntry>();
 
         public double RecoveryRateMult { get; private set; }
         public double RecoveryCostMult { get; private set; }

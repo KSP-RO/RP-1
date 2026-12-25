@@ -103,8 +103,8 @@ namespace RP0
         public int BackupSavesToKeep = 5;
 
         // The following values are persisted to the savegame but are not shown in the difficulty settings UI
-        public int CommsPayload = ContractGUI.MinPayload;
-        public int WeatherPayload = ContractGUI.MinPayload;
+        public int CommsPayload = ContractPayloads.MinPayload;
+        public int WeatherPayload = ContractPayloads.MinPayload;
         public string NewspaperTitle = "Space Gazette";
         public bool UseLastScreenshot = false;
 

@@ -28,8 +28,8 @@ namespace RP0
 
         private static void OnDialogDismiss()
         {
-            UIHolder.Instance?.ShowIfWasHidden();
             KCT_GUI.RestorePrevUIState();
+            UIHolder.Instance?.ShowIfWasHidden();
         }
     }
 }

@@ -9,7 +9,7 @@ namespace RP0.Harmony
         [HarmonyPatch("showShipSelection")]
         internal static bool Prefix_showShipSelection()
         {
-            if (!KCT_GUI.IsPrimarilyDisabled && HighLogic.LoadedScene == GameScenes.SPACECENTER)
+            if (!SCMSaveSettings.IsPrimarilyDisabled && HighLogic.LoadedScene == GameScenes.SPACECENTER)
             {
                 RP0Debug.LogError("LaunchSiteFacility tried to spawn VesselSpawnDialog! Aborting.");
                 return false;

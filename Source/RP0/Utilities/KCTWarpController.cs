@@ -17,6 +17,41 @@ namespace RP0
         public static KCTWarpController Instance { get; private set; } = null;
         private static GameObject go = null;
 
+        /// <summary>
+        /// Time can be warped to the project's end: outside the editor, while it makes progress.
+        /// </summary>
+        public static bool CanWarpTo(ISpaceCenterProject p) => !HighLogic.LoadedSceneIsEditor && p.GetBuildRate() > 0;
+
+        /// <summary>Time runs faster than normal, by this controller or by the player.</summary>
+        public static bool IsWarping => TimeWarp.CurrentRateIndex > 0;
+
+        /// <summary>Funds gained (or lost, below 0) by the budget until the project is done.</summary>
+        public static double BudgetDeltaUntilDone(ISpaceCenterProject p) => SpaceCenterManagement.Instance.GetBudgetDelta(p.GetTimeLeft());
+
+        /// <summary>Stops a running warp, or warps to the end of the project that finishes next.</summary>
+        public static void WarpToNextOrStop()
+        {
+            if (IsWarping)
+                StopAnyWarp();
+            else
+                Create(null);
+        }
+
+        /// <summary>Time can be warped ahead by a fixed time: outside the editor, while no warp runs.</summary>
+        public static bool CanWarpBy => !HighLogic.LoadedSceneIsEditor && !IsWarping && TimeWarp.fetch != null;
+
+        /// <summary>Warps ahead by <paramref name="seconds"/>, stopping any warp to a project first.</summary>
+        public static void WarpBy(double seconds)
+        {
+            if (!CanWarpBy)
+                return;
+            Instance?.StopWarp();
+            TimeWarp.fetch.WarpTo(Planetarium.GetUniversalTime() + seconds);
+        }
+
+        /// <summary>One day of the game's calendar, in seconds.</summary>
+        public static double Day => KSPUtil.dateTimeFormatter.Day;
+
         public static void Create(ISpaceCenterProject warpTarget)
         {
             if (go is GameObject)
@@ -69,7 +104,7 @@ namespace RP0
 
         public void FixedUpdate()
         {
-            if (KCT_GUI.IsPrimarilyDisabled || Instance is null || !(HighLogic.LoadedSceneIsFlight || HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedScene == GameScenes.TRACKSTATION))
+            if (SCMSaveSettings.IsPrimarilyDisabled || Instance is null || !(HighLogic.LoadedSceneIsFlight || HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedScene == GameScenes.TRACKSTATION))
             {
                 return;
             }
@@ -153,6 +188,15 @@ namespace RP0
             }
             TimeWarp.SetRate(newRate, true);
             return newRate;
+        }
+
+        /// <summary>
+        /// Stops the warp to a project, and any other time warp.
+        /// </summary>
+        public static void StopAnyWarp()
+        {
+            Instance?.StopWarp();
+            TimeWarp.SetRate(0, true);  // If the controller doesn't exist, stop warp anyway.
         }
 
         public void StopWarp()

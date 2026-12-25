@@ -18,11 +18,17 @@ namespace RP0
         private static GUISkin _windowSkin;
         private static GUIStyle _orangeText;
 
+        // the detail windows the toolbar button hid, opened again by its next press
+        private static DetailWindows _hiddenDetails;
+
         private static bool _unlockEditor;
         private static bool _isKSCLocked = false;
         private static bool _inSCSubscene = false;
         private static bool _rolloutTimeNeedsUpdate = true;
         public static bool InSCSubscene => _inSCSubscene;
+
+        /// <summary>A KCT window that takes the player's attention is open, so clicks on the KSC buildings are locked.</summary>
+        public static bool IsKSCLocked => _isKSCLocked;
         private static readonly List<GameScenes> _validScenes = new List<GameScenes> { GameScenes.FLIGHT, GameScenes.EDITOR, GameScenes.SPACECENTER, GameScenes.TRACKSTATION };
         private static GUIStyle _styleLabelRightAlign;
         private static GUIStyle _styleLabelRightAlignYellow;
@@ -33,10 +39,7 @@ namespace RP0
         /// <summary>
         /// Max amount of characters that can be entered for the name of a launch complex, pad or vessel.
         /// </summary>
-        private const int _MaxNameChars = 40;
-
-        public static bool IsPrimarilyDisabled => SCMSaveSettings.IsLoaded && (!SCMSaveSettings.Instance.Enabled ||
-                                                                               !SCMSaveSettings.Instance.BuildTimes);
+        private const int _MaxNameChars = LCActions.MaxNameChars;
 
         public static void SetGUIPositions()
         {
@@ -47,7 +50,7 @@ namespace RP0
 
             if (_validScenes.Contains(HighLogic.LoadedScene) && SpaceCenterManagement.Instance != null)
             {
-                if (GUIStates.ShowSettings)
+                if (GUIStates.ShowSettings && KCTSettings.UseLegacyUI)
                     _settingsPosition = DrawWindowWithTooltipSupport(_settingsPosition, "DrawSettingsWindow", "Settings", DrawSettingsWindow);
                 if (!SCMSaveSettings.Instance.Enabled)
                     return;
@@ -55,34 +58,34 @@ namespace RP0
                 if (Milestones.NewspaperUI.IsOpen)
                     return;
 
-                if (GUIStates.ShowEditorGUI)
+                if (GUIStates.ShowEditorGUI && KCTSettings.UseLegacyUI)
                     EditorWindowPosition = DrawWindowWithTooltipSupport(EditorWindowPosition, "DrawEditorGUI", "Integration Info", DrawEditorGUI);
                 else
                     _rolloutTimeNeedsUpdate = true; // as a simpler workaround, assume that the rollout effect needs updating if Editor GUI isn't already open
-                if (GUIStates.ShowSimulationGUI)
+                if (GUIStates.ShowSimulationGUI && KCTSettings.UseLegacyUI)
                     _simulationWindowPosition = DrawWindowWithTooltipSupport(_simulationWindowPosition, "DrawSimGUI", "Simulation", DrawSimulationWindow);
-                if (GUIStates.ShowSimConfig)
+                if (GUIStates.ShowSimConfig && KCTSettings.UseLegacyUI)
                     _simulationConfigPosition = DrawWindowWithTooltipSupport(_simulationConfigPosition, "DrawSimConfGUI", "Simulation Configuration", DrawSimulationConfigure);
-                if (GUIStates.ShowSimBodyChooser)
+                if (GUIStates.ShowSimBodyChooser && KCTSettings.UseLegacyUI)
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawSimBodyGUI", "Choose Body", DrawBodyChooser);
-                if (GUIStates.ShowBuildList)
+                if (GUIStates.ShowBuildList && KCTSettings.UseLegacyUI)
                 {
                     ref Rect pos = ref (HighLogic.LoadedSceneIsEditor ? ref EditorBuildListWindowPosition : ref BuildListWindowPosition);
                     pos = DrawWindowWithTooltipSupport(pos, "DrawBuildListWindow", "Space Center Management", DrawBuildListWindow);
                 }
-                if (GUIStates.ShowClearLaunch)
+                if (GUIStates.ShowClearLaunch && KCTSettings.UseLegacyUI)
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawClearLaunch", "Launch site not clear!", DrawClearLaunch);
-                if (GUIStates.ShowShipRoster)
+                if (GUIStates.ShowShipRoster && KCTSettings.UseLegacyUI)
                     _crewListWindowPosition = DrawWindowWithTooltipSupport(_crewListWindowPosition, "DrawShipRoster", "Select Crew", DrawShipRoster);
-                if (GUIStates.ShowCrewSelect)
+                if (GUIStates.ShowCrewSelect && KCTSettings.UseLegacyUI)
                     _crewListWindowPosition = DrawWindowWithTooltipSupport(_crewListWindowPosition, "DrawCrewSelect", "Select Crew & Launch", DrawCrewSelect);
                 //if (GUIStates.ShowUpgradeWindow)
                 //    _upgradePosition = DrawWindowWithTooltipSupport(_upgradePosition, "DrawUpgradeWindow", "Upgrades", DrawUpgradeWindow);
-                if (GUIStates.ShowPersonnelWindow)
+                if (GUIStates.ShowPersonnelWindow && KCTSettings.UseLegacyUI)
                     _personnelPosition = DrawWindowWithTooltipSupport(_personnelPosition, "DrawPersonnelWindow", "Staffing", DrawPersonnelWindow);
                 if (GUIStates.ShowBLPlus)
                     _blPlusPosition = DrawWindowWithTooltipSupport(_blPlusPosition, "DrawBLPlusWindow", "Options", DrawBLPlusWindow);
-                if (GUIStates.ShowLCManagement)
+                if (GUIStates.ShowLCManagement && KCTSettings.UseLegacyUI)
                     _manageLCWindowPosition = DrawWindowWithTooltipSupport(_manageLCWindowPosition, "DrawLCManagentWindow", "Launch Complexes", DrawLCManagentWindow);
                 if (GUIStates.ShowDismantlePad)
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawDismantlePadWindow", "Dismantle Pad", DrawDismantlePadOrLCWindow);
@@ -92,28 +95,32 @@ namespace RP0
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawRenameWindow", "Rename", DrawRenameWindow);
                 if (GUIStates.ShowNewPad)
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawNewPadWindow", "New Launch Pad", DrawNewPadWindow);
-                if (GUIStates.ShowNewLC)
+                // Not drawn while the new UI is on as well: these windows write their fields into the design every frame,
+                // which would undo the edits made in the new UI's window.
+                bool legacyOnly = KCTSettings.UseLegacyUI && !KCTSettings.UseNewUI;
+                if (GUIStates.ShowNewLC && legacyOnly)
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawNewLCWindow", "New Launch Complex", DrawNewLCWindow);
-                if (GUIStates.ShowModifyLC)
+                if (GUIStates.ShowModifyLC && legacyOnly)
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawModifyLCWindow", "Modify Launch Complex", DrawNewLCWindow);
-                if (GUIStates.ShowLCResources)
+                if (GUIStates.ShowLCResources && legacyOnly)
                     _lcResourcesPosition = DrawWindowWithTooltipSupport(_lcResourcesPosition, "DrawLCResourcesWindow", "Resources", DrawLCResourcesWindow);
-                if (GUIStates.ShowFirstRun)
+                if (GUIStates.ShowFirstRun && KCTSettings.UseLegacyUI)
                     _firstRunWindowPosition = DrawWindowWithTooltipSupport(_firstRunWindowPosition, "DrawFirstRun", "Space Center Setup", DrawFirstRun);
                 if (GUIStates.ShowLaunchSiteSelector)
                     _centralWindowPosition = DrawWindowWithTooltipSupport(_centralWindowPosition, "DrawLaunchSiteChooser", "Select Site", DrawLaunchSiteChooser);
 
                 // Only show plans if we don't have a popup
                 // or allow overriding if New/ModifyLC is up
-                if (_overrideShowBuildPlans || (GUIStates.ShowBuildPlansWindow && !_isKSCLocked))
+                if (_overrideShowBuildPlans || (GUIStates.ShowBuildPlansWindow && !_isKSCLocked && KCTSettings.UseLegacyUI))
                     _buildPlansWindowPosition = DrawWindowWithTooltipSupport(_buildPlansWindowPosition, "DrawBuildPlansWindow", "Plans", DrawBuildPlansWindow);
 
                 // both flags can be true when it's necessary to first show ClearLaunch and then Airlaunch right after that
-                if (GUIStates.ShowAirlaunch && !GUIStates.ShowClearLaunch)
+                // Not drawn while the new UI is on as well: their text fields are written into the launch parameters every frame.
+                if (GUIStates.ShowAirlaunch && !GUIStates.ShowClearLaunch && legacyOnly)
                     _airlaunchWindowPosition = DrawWindowWithTooltipSupport(_airlaunchWindowPosition, "DrawAirlaunchWindow", "Airlaunch", DrawAirlaunchWindow);
-                if (GUIStates.ShowAirlaunchPrep)
+                if (GUIStates.ShowAirlaunchPrep && legacyOnly)
                     _airlaunchPrepWindowPosition = DrawWindowWithTooltipSupport(_airlaunchPrepWindowPosition, "DrawAirlaunchPrepWindow", "Prep for Airlaunch", DrawAirlaunchPrepWindow);
-                if (GUIStates.ShowAirlaunchCapability && HighLogic.LoadedSceneIsEditor)
+                if (GUIStates.ShowAirlaunchCapability && HighLogic.LoadedSceneIsEditor && KCTSettings.UseLegacyUI)
                     _airlaunchCapabilityWindowPosition = DrawWindowWithTooltipSupport(_airlaunchCapabilityWindowPosition, "DrawAirlaunchCapabilityWindow", "Airlaunch Capability", DrawAirlaunchCapabilityWindow);
 
                 if (_unlockEditor)
@@ -146,9 +153,48 @@ namespace RP0
             GUI.skin = oldSkin;
         }
 
+        /// <summary>
+        /// The window the toolbar button opens in a save that has Space Center Management turned off, and so no main window.
+        /// </summary>
+        private static DetailWindows FallbackWindow
+        {
+            get
+            {
+                if (!KCTSettings.UseNewUI || !SCMSaveSettings.IsPrimarilyDisabled || SpaceCenterManagement.Instance?.IsSimulatedFlight == true)
+                    return DetailWindows.None;
+                return HighLogic.LoadedSceneIsEditor ? DetailWindows.Vessel : DetailWindows.Crew;
+            }
+        }
+
+        public static bool IsDetailOpen(DetailWindows window) => (GUIStates.OpenDetails & window) != 0;
+
+        public static void SetDetailOpen(DetailWindows window, bool open)
+        {
+            if (open)
+                GUIStates.OpenDetails |= window;
+            else
+                GUIStates.OpenDetails &= ~window;
+            RefreshToolbarState();
+        }
+
+        /// <summary>
+        /// The toolbar button: hides the main window of the scene with the detail windows, and shows the same windows again.
+        /// </summary>
         public static void ClickToggle()
         {
-            ToggleVisibility(!GUIStates.IsMainGuiVisible && !GUIStates.ShowSimConfig && !GUIStates.ShowSimulationGUI);
+            DetailWindows fallback = FallbackWindow;
+            bool show = !GUIStates.IsMainGuiVisible && !GUIStates.ShowSimConfig && !GUIStates.ShowSimulationGUI &&
+                (fallback == DetailWindows.None || GUIStates.OpenDetails == DetailWindows.None);
+            if (show)
+            {
+                GUIStates.OpenDetails |= _hiddenDetails != DetailWindows.None ? _hiddenDetails : fallback;
+                _hiddenDetails = DetailWindows.None;
+            }
+            else
+            {
+                _hiddenDetails = GUIStates.OpenDetails;
+            }
+            ToggleVisibility(show);
         }
 
         public static void ToggleVisibility(bool isVisible)
@@ -156,12 +202,16 @@ namespace RP0
             if (SCMEvents.Instance.KCTButtonStockImportant)
                 SCMEvents.Instance.KCTButtonStockImportant = false;
 
+            if (!isVisible)
+                GUIStates.OpenDetails = DetailWindows.None;
+
             if (HighLogic.LoadedScene == GameScenes.FLIGHT)
             {
-                if (!IsPrimarilyDisabled)
+                if (!SCMSaveSettings.IsPrimarilyDisabled)
                 {
                     BuildListWindowPosition.height = 1;
-                    GUIStates.ShowBuildList = isVisible;
+                    // in a simulation the new UI shows only the Simulation window
+                    GUIStates.ShowBuildList = isVisible && (KCTSettings.UseLegacyUI || !SpaceCenterManagement.Instance.IsSimulatedFlight);
                     GUIStates.ShowBLPlus = false;
                     ResetBLWindow();
                 }
@@ -178,7 +228,7 @@ namespace RP0
             }
             else if ((HighLogic.LoadedScene == GameScenes.EDITOR))
             {
-                if (!IsPrimarilyDisabled)
+                if (!SCMSaveSettings.IsPrimarilyDisabled)
                 {
                     EditorWindowPosition.height = 1;
                     GUIStates.ShowEditorGUI = isVisible;
@@ -186,12 +236,12 @@ namespace RP0
                         GUIStates.ShowBuildList = false;
                     SpaceCenterManagement.ShowWindows[1] = isVisible;
                 }
-                else
+                else if (SCMSaveSettings.Instance.Enabled)
                 {
                     GUIStates.ShowSimConfig = isVisible;
                 }
             }
-            else if ((HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedScene == GameScenes.TRACKSTATION) && !IsPrimarilyDisabled)
+            else if ((HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedScene == GameScenes.TRACKSTATION) && !SCMSaveSettings.IsPrimarilyDisabled)
             {
                 BuildListWindowPosition.height = 1;
                 GUIStates.ShowBuildList = isVisible;
@@ -204,16 +254,32 @@ namespace RP0
             RefreshToolbarState();
         }
 
+        /// <summary>A window that <see cref="ClickToggle"/> opens is shown.</summary>
+        public static bool IsToolbarWindowOpen => GUIStates.IsMainGuiVisible || GUIStates.ShowSimulationGUI ||
+            (FallbackWindow != DetailWindows.None && GUIStates.OpenDetails != DetailWindows.None);
+
+        /// <summary>Makes the toolbar buttons look pressed while a window they open is shown.</summary>
         private static void RefreshToolbarState()
         {
-            if (GUIStates.IsMainGuiVisible)
-            {
-                SpaceCenterManagement.ToolbarControl.SetTrue(false);
-            }
+            if (IsToolbarWindowOpen)
+                SpaceCenterManagement.ToolbarControl?.SetTrue(false);
             else
-            {
-                SpaceCenterManagement.ToolbarControl.SetFalse(false);
-            }
+                SpaceCenterManagement.ToolbarControl?.SetFalse(false);
+            UIHolder.Instance?.RefreshButton();
+        }
+
+        /// <summary>
+        /// A window of the toolbar button was opened or closed without the button, e.g. by its own close button. Puts the
+        /// button and the remembered window visibility in step with it.
+        /// </summary>
+        public static void OnMainGuiVisibilityChanged()
+        {
+            if (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedScene == GameScenes.TRACKSTATION)
+                SpaceCenterManagement.ShowWindows[0] = GUIStates.ShowBuildList;
+            else if (HighLogic.LoadedSceneIsEditor && !SCMSaveSettings.IsPrimarilyDisabled)
+                SpaceCenterManagement.ShowWindows[1] = GUIStates.ShowEditorGUI;
+
+            RefreshToolbarState();
         }
 
         public static void RestorePrevUIState()
@@ -284,6 +350,7 @@ namespace RP0
             GUIStates.ShowSimulationGUI = false;
             GUIStates.ShowSimConfig = false;
             GUIStates.ShowSimBodyChooser = false;
+            GUIStates.OpenDetails = DetailWindows.None;
 
             ResetBLWindow();
         }
@@ -406,6 +473,7 @@ namespace RP0
         {
             _wasShowBuildList = false;
             _overrideShowBuildPlans = false;
+            _hiddenDetails = DetailWindows.None;
         }
     }
 }

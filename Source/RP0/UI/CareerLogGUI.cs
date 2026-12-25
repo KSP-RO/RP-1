@@ -1,6 +1,5 @@
 ﻿using System;
 using System.IO;
-using System.Text;
 using UnityEngine;
 
 namespace RP0
@@ -15,14 +14,7 @@ namespace RP0
         protected override void OnStart()
         {
             base.OnStart();
-
-            var settings = HighLogic.CurrentGame.Parameters.CustomParams<RP0Settings>();
-            if (!string.IsNullOrWhiteSpace(settings?.CareerLog_URL))
-            {
-                byte[] bytes = Convert.FromBase64String(settings.CareerLog_URL);
-                _serverUrl = Encoding.UTF8.GetString(bytes);
-            }
-            _token = settings?.CareerLog_Token;
+            CareerLog.GetWebExportSettings(out _serverUrl, out _token);
         }
 
         public void RenderTab()
@@ -32,7 +24,7 @@ namespace RP0
             {
                 try
                 {
-                    string path = KSPUtil.ApplicationRootPath + "/RP-1_Career.csv";
+                    string path = CareerLog.CsvExportPath;
                     CareerLog.Instance.ExportToFile(path);
                     _exportStatus = $"Career progress exported to {Path.GetFullPath(path)}";
                 }
@@ -45,7 +37,7 @@ namespace RP0
             {
                 try
                 {
-                    string path = KSPUtil.ApplicationRootPath + "/RP-1_Career.json";
+                    string path = CareerLog.JsonExportPath;
                     CareerLog.Instance.ExportToJsonFile(path);
                     _exportStatus = $"Career log exported to {Path.GetFullPath(path)}";
                 }
@@ -67,9 +59,7 @@ namespace RP0
             {
                 try
                 {
-                    var settings = HighLogic.CurrentGame.Parameters.CustomParams<RP0Settings>();
-                    settings.CareerLog_URL = Convert.ToBase64String(Encoding.UTF8.GetBytes(_serverUrl));    // KSP really doesn't like the symbols that a typical URL contains
-                    settings.CareerLog_Token = _token;
+                    CareerLog.SaveWebExportSettings(_serverUrl, _token);
 
                     _exportStatusWeb = null;
                     CareerLog.Instance.ExportToWeb(_serverUrl, _token, () =>

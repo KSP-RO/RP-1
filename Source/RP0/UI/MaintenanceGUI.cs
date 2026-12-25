@@ -5,58 +5,23 @@ namespace RP0
 {
     public class MaintenanceGUI : UIBase
     {
-        public enum MaintenancePeriod { Day, Month, Year };
-
         private Vector2 _nautListScroll = new Vector2();
         private readonly GUIContent _infoBtnContent = new GUIContent("ⓘ", "View details");
 
-        private System.Collections.Generic.Dictionary<string, string> siteLocalizer = new System.Collections.Generic.Dictionary<string, string>();
+        private readonly BudgetSummary _summary = new BudgetSummary();
+        private readonly FacilityUpkeepReport _facilities = new FacilityUpkeepReport();
+        private readonly IntegrationSalaryReport _integration = new IntegrationSalaryReport();
+        private readonly ConstructionCostReport _construction = new ConstructionCostReport();
+        private readonly ProgramFundingReport _programs = new ProgramFundingReport();
+        private readonly AstronautUpkeepReport _astronauts = new AstronautUpkeepReport();
 
-        private string warpToFundsString;
-        private bool includeCredit;
+        private readonly WarpToFundsDialog _warpToFunds = new WarpToFundsDialog();
 
-        private string LocalizeSiteName(string siteID)
-        {
-            if (siteLocalizer.Count == 0)
-            {
-                foreach (var c in GameDatabase.Instance.GetConfigNodes("KSCSWITCHER"))
-                {
-                    foreach (var l in c.GetNode("LaunchSites").GetNodes("Site"))
-                    {
-                        string dName = l.GetValue("displayName");
-                        if (!string.IsNullOrEmpty(dName))
-                        {
-                            if (dName[0] == '#') // not using GetStringByTag in case a user screws this up. :)
-                                dName = KSP.Localization.Localizer.Format(dName);
+        private static MaintenancePeriod SelectedPeriod => MaintenanceHandler.Instance.guiSelectedPeriod;
 
-                            siteLocalizer[l.GetValue("name")] = dName;
-                        }
-                    }
-                }
-            }
+        private static double PeriodDays => SelectedPeriod.Days();
 
-            string val;
-            if (siteLocalizer.TryGetValue(siteID, out val))
-                return val;
-
-            return siteID;
-        }
-
-        private double PeriodFactor
-        {
-            get
-            {
-                return MaintenanceHandler.Instance.guiSelectedPeriod switch
-                {
-                    MaintenancePeriod.Day => 1,
-                    MaintenancePeriod.Month => 30,
-                    MaintenancePeriod.Year => 365.25,
-                    _ => 0,
-                };
-            }
-        }
-
-        private string PeriodDispFormat => MaintenanceHandler.Instance.guiSelectedPeriod == MaintenancePeriod.Day ? "N1" : "N0";
+        private string PeriodDispFormat => SelectedPeriod == MaintenancePeriod.Day ? "N1" : "N0";
 
         private string FormatCost(double cost)
         {
@@ -68,508 +33,198 @@ namespace RP0
                 return cost.ToString(PeriodDispFormat);
         }
 
+        private static bool TryUpdate(Action<double> update)
+        {
+            try
+            {
+                update(PeriodDays);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+                return false;
+            }
+        }
+
         private void RenderPeriodSelector()
         {
             GUILayout.BeginHorizontal();
 
-            if (RenderToggleButton("Day", MaintenanceHandler.Instance.guiSelectedPeriod == MaintenancePeriod.Day))
+            if (RenderToggleButton("Day", SelectedPeriod == MaintenancePeriod.Day))
                 MaintenanceHandler.Instance.guiSelectedPeriod = MaintenancePeriod.Day;
-            if (RenderToggleButton("Month", MaintenanceHandler.Instance.guiSelectedPeriod == MaintenancePeriod.Month))
+            if (RenderToggleButton("Month", SelectedPeriod == MaintenancePeriod.Month))
                 MaintenanceHandler.Instance.guiSelectedPeriod = MaintenancePeriod.Month;
-            if (RenderToggleButton("Year", MaintenanceHandler.Instance.guiSelectedPeriod == MaintenancePeriod.Year))
+            if (RenderToggleButton("Year", SelectedPeriod == MaintenancePeriod.Year))
                 MaintenanceHandler.Instance.guiSelectedPeriod = MaintenancePeriod.Year;
 
             GUILayout.EndHorizontal();
         }
 
-        public void RenderSummaryTab()
+        private void RenderPeriodHeader(string title)
         {
-            if (SpaceCenterManagement.Instance == null)
-                return;
-
-            double totalCost = 0d;
-            double cost;
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Budget (per ", HighLogic.Skin.label);
+            GUILayout.Label(title, HighLogic.Skin.label);
             RenderPeriodSelector();
             GUILayout.Label(")", HighLogic.Skin.label);
             GUILayout.EndHorizontal();
+        }
 
+        private void RenderCostRow(string label, double cost, UITab? detailsTab = null)
+        {
             GUILayout.BeginHorizontal();
-            try
-            {
-                GUILayout.Label("Facilities", HighLogic.Skin.label, GUILayout.Width(160));
-                cost = CurrencyUtils.Funds(TransactionReasonsRP0.StructureRepair, -MaintenanceHandler.Instance.FacilityUpkeepPerDay * PeriodFactor);
-                cost += CurrencyUtils.Funds(TransactionReasonsRP0.StructureRepairLC, -MaintenanceHandler.Instance.LCsCostPerDay * PeriodFactor);
-                totalCost += cost;
-                GUILayout.Label(FormatCost(cost), RightLabel, GUILayout.Width(160));
-                if (GUILayout.Button(_infoBtnContent, InfoButton))
-                {
-                    TopWindow.SwitchTabTo(UITab.Facilities);
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.LogException(ex);
-            }
+            GUILayout.Label(label, HighLogic.Skin.label, GUILayout.Width(160));
+            GUILayout.Label(FormatCost(cost), RightLabel, GUILayout.Width(160));
+            if (detailsTab.HasValue && GUILayout.Button(_infoBtnContent, InfoButton))
+                TopWindow.SwitchTabTo(detailsTab.Value);
             GUILayout.EndHorizontal();
+        }
 
+        private void RenderTotalRow(string label, double cost)
+        {
             GUILayout.BeginHorizontal();
-            try
-            {
-                GUILayout.Label("Integration Teams", HighLogic.Skin.label, GUILayout.Width(160));
-                cost = CurrencyUtils.Funds(TransactionReasonsRP0.SalaryEngineers, -MaintenanceHandler.Instance.IntegrationSalaryPerDay * PeriodFactor);
-                totalCost += cost;
-                GUILayout.Label(FormatCost(cost), RightLabel, GUILayout.Width(160));
-                if (GUILayout.Button(_infoBtnContent, InfoButton))
-                {
-                    TopWindow.SwitchTabTo(UITab.Integration);
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.LogException(ex);
-            }
+            GUILayout.Label(label, BoldLabel, GUILayout.Width(160));
+            GUILayout.Label(FormatCost(cost), BoldRightLabel, GUILayout.Width(160));
             GUILayout.EndHorizontal();
+        }
 
-            GUILayout.BeginHorizontal();
-            try
-            {
-                GUILayout.Label("Research Teams", HighLogic.Skin.label, GUILayout.Width(160));
-                cost = CurrencyUtils.Funds(TransactionReasonsRP0.SalaryResearchers, -MaintenanceHandler.Instance.ResearchSalaryPerDay * PeriodFactor);
-                totalCost += cost;
-                GUILayout.Label(FormatCost(cost), RightLabel, GUILayout.Width(160));
-            }
-            catch (Exception ex)
-            {
-                Debug.LogException(ex);
-            }
-            GUILayout.EndHorizontal();
+        public void RenderSummaryTab()
+        {
+            if (SpaceCenterManagement.Instance == null || !TryUpdate(_summary.Update))
+                return;
 
-            GUILayout.BeginHorizontal();
-            try
-            {
-                GUILayout.Label("Astronauts", HighLogic.Skin.label, GUILayout.Width(160));
-                cost = CurrencyUtils.Funds(TransactionReasonsRP0.SalaryCrew, -MaintenanceHandler.Instance.NautBaseUpkeepPerDay * PeriodFactor)
-                    + CurrencyUtils.Funds(TransactionReasonsRP0.SalaryCrew, -MaintenanceHandler.Instance.NautInFlightUpkeepPerDay * PeriodFactor);
-                totalCost += cost;
-                double cost2 = CurrencyUtils.Funds(TransactionReasonsRP0.CrewTraining, -MaintenanceHandler.Instance.TrainingUpkeepPerDay * PeriodFactor);
-                totalCost += cost2;
-                cost += cost2;
-                GUILayout.Label(FormatCost(cost), RightLabel, GUILayout.Width(160));
-                if (GUILayout.Button(_infoBtnContent, InfoButton))
-                {
-                    TopWindow.SwitchTabTo(UITab.AstronautCosts);
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.LogException(ex);
-            }
-            GUILayout.EndHorizontal();
+            RenderPeriodHeader("Budget (per ");
+
+            RenderCostRow("Facilities", _summary.Facilities, UITab.Facilities);
+            RenderCostRow("Integration Teams", _summary.IntegrationTeams, UITab.Integration);
+            RenderCostRow("Research Teams", _summary.ResearchTeams);
+            RenderCostRow("Astronauts", _summary.Astronauts, UITab.AstronautCosts);
 
             GUILayout.BeginHorizontal();
             GUILayout.Label("Avg. Subsidy", HighLogic.Skin.label, GUILayout.Width(160));
             // NOT formatcost since it is not, strictly speaking, a fund gain.
-            double subsidy = MaintenanceHandler.GetAverageSubsidyForPeriod(PeriodFactor * 86400d);
-            subsidy = CurrencyUtils.Funds(TransactionReasonsRP0.Subsidy, subsidy) * (PeriodFactor / 365.25d);
-            GUILayout.Label(subsidy.ToString(PeriodDispFormat), RightLabel, GUILayout.Width(160));
+            GUILayout.Label(_summary.AverageSubsidy.ToString(PeriodDispFormat), RightLabel, GUILayout.Width(160));
             GUILayout.EndHorizontal();
 
-            GUILayout.BeginHorizontal();
-            totalCost = Math.Min(0, totalCost + subsidy);
-            GUILayout.Label("Net (after subsidy)", BoldLabel, GUILayout.Width(160));
-            GUILayout.Label(FormatCost(totalCost), BoldRightLabel, GUILayout.Width(160));
-            GUILayout.EndHorizontal();
-
-            GUILayout.BeginHorizontal();
-            double rolloutCost = 0d;
-            try
-            {
-                rolloutCost = SpaceCenterManagement.Instance.GetReconRolloutCostOverTime(PeriodFactor * 86400d);
-                GUILayout.Label("Rollout/Airlaunch Prep", HighLogic.Skin.label, GUILayout.Width(160));
-                GUILayout.Label(FormatCost(rolloutCost), RightLabel, GUILayout.Width(160));
-            }
-            catch (Exception ex)
-            {
-                Debug.LogException(ex);
-            }
-            GUILayout.EndHorizontal();
-
-            GUILayout.BeginHorizontal();
-            double constrMaterials = SpaceCenterManagement.Instance.GetConstructionCostOverTime(PeriodFactor * 86400d);
-            GUILayout.Label("Constructions", HighLogic.Skin.label, GUILayout.Width(160));
-            GUILayout.Label(FormatCost(constrMaterials), RightLabel, GUILayout.Width(160));
-            if (GUILayout.Button(_infoBtnContent, InfoButton))
-            {
-                TopWindow.SwitchTabTo(UITab.Construction);
-            }
-            GUILayout.EndHorizontal();
-
-            double utDelta = PeriodFactor * 86400d;
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Program Budget", HighLogic.Skin.label, GUILayout.Width(160));
-            double programBudget = Programs.ProgramHandler.Instance.GetDisplayProgramFunding(utDelta);
-            GUILayout.Label(FormatCost(programBudget), RightLabel, GUILayout.Width(160));
-            if (GUILayout.Button(_infoBtnContent, InfoButton))
-            {
-                TopWindow.SwitchTabTo(UITab.Programs);
-            }
-            GUILayout.EndHorizontal();
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Balance", BoldLabel, GUILayout.Width(160));
-            double delta = programBudget + totalCost + constrMaterials + rolloutCost;
-            GUILayout.Label(FormatCost(delta), BoldRightLabel, GUILayout.Width(160));
-            GUILayout.EndHorizontal();
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Unlock Credit", HighLogic.Skin.label, GUILayout.Width(160));
-            double unlockCredit = UnlockCreditHandler.Instance.TotalCreditForTime(utDelta);
-            GUILayout.Label(FormatCost(CurrencyUtils.Rate(TransactionReasonsRP0.RateUnlockCreditIncrease) * unlockCredit), RightLabel, GUILayout.Width(160));
-            GUILayout.EndHorizontal();
+            RenderTotalRow("Net (after subsidy)", _summary.NetAfterSubsidy);
+            RenderCostRow("Rollout/Airlaunch Prep", _summary.RolloutPrep);
+            RenderCostRow("Constructions", _summary.Constructions, UITab.Construction);
+            RenderCostRow("Program Budget", _summary.ProgramFunding, UITab.Programs);
+            RenderTotalRow("Balance", _summary.Balance);
+            RenderCostRow("Unlock Credit", _summary.UnlockCredit);
 
             if (HighLogic.LoadedScene == GameScenes.SPACECENTER &&
                 GUILayout.Button(new GUIContent("Warp to Fund Target", "Warps to the fund target you specify in the resulting dialog"), HighLogic.Skin.button))
             {
-                ShowWarpToFundsDlg();
-            }
-        }
-
-        private void ShowWarpToFundsDlg()
-        {
-            InputLockManager.SetControlLock(ControlTypes.KSC_ALL, "warptofunds");
-            UIHolder.Instance.HideWindow();
-            if (SpaceCenterManagement.Instance.staffTarget.IsValid)
-            {
-                string msg = "This functionality cannot be used while there's automatic staff hiring in progress.";
-                PopupDialog dlg = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new MultiOptionDialog("warpToFunds", msg, "Warp To Funds", HighLogic.UISkin,
-                        new DialogGUIButton("Understood", CloseWarpToFundsDlg)
-                    ), false, HighLogic.UISkin);
-                dlg.OnDismiss = CloseWarpToFundsDlg;
-            }
-            else
-            {
-                PopupDialog dlg = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new MultiOptionDialog("warpToFunds", $"Current Funds: {Funding.Instance?.Funds ?? 0d:N0}\nCurrent Funds + Unlock Credit: {FundTargetProject.GetCurrentFunds(true):N0}\nEnter Target:", "Warp To Funds", HighLogic.UISkin,
-                        new DialogGUITextInput(warpToFundsString, false, 64, (string n) =>
-                        {
-                            warpToFundsString = n;
-                            return warpToFundsString;
-                        }, 24f),
-                        new DialogGUIToggle(includeCredit, "Include Unlock Credit", (bool val) => { includeCredit = val; }),
-                        new DialogGUIButton("Estimate Time", ShowConfirmWarpDialog),
-                        new DialogGUIButton("Cancel", CloseWarpToFundsDlg)
-                    ), false, HighLogic.UISkin);
-                dlg.OnDismiss = CloseWarpToFundsDlg;
-            }
-        }
-
-        private void CloseWarpToFundsDlg()
-        {
-            UIHolder.Instance.ShowWindow();
-            InputLockManager.RemoveControlLock("warptofunds");
-        }
-
-        private void CancelWarpToFunds()
-        {
-            SpaceCenterManagement.Instance.fundTarget.Clear();
-            CloseWarpToFundsDlg();
-        }
-
-        private void ShowConfirmWarpDialog()
-        {
-            if (!double.TryParse(warpToFundsString, out double fundTarget))
-            {
-                PopupDialog dlg = PopupDialog.SpawnPopupDialog(new MultiOptionDialog("warpToFundsConfirmFail",
-                    "Failed to parse funds!",
-                    "Error",
-                    HighLogic.UISkin,
-                    300,
-                    new DialogGUIButton("Understood", CloseWarpToFundsDlg)), false, HighLogic.UISkin);
-                dlg.OnDismiss = CloseWarpToFundsDlg;
-            }
-            else
-            {
-                if (fundTarget <= FundTargetProject.GetCurrentFunds(includeCredit))
-                {
-                    PopupDialog dlg = PopupDialog.SpawnPopupDialog(new MultiOptionDialog("warpToFundsConfirmAtFunds",
-                    "Already at this funding!",
-                    "No Warp Needed",
-                    HighLogic.UISkin,
-                    300,
-                    new DialogGUIButton("Understood", CancelWarpToFunds)), false, HighLogic.UISkin);
-                    dlg.OnDismiss = CancelWarpToFunds;
-                    return;
-                }
-
-                FundTargetProject target = new FundTargetProject(fundTarget, includeCredit);
-                double time = target.GetTimeLeft();
-                if (time < 0d)
-                {
-                    PopupDialog dlg = PopupDialog.SpawnPopupDialog(new MultiOptionDialog("warpToFundsConfirmFail",
-                        $"Failed to find a time to warp to, with a limit of {RP0DTUtils.PrintDateDeltaCompact(FundTargetProject.MaxTime, false, false)}",
-                        "Error",
-                        HighLogic.UISkin,
-                        300,
-                        new DialogGUIButton("Understood", CancelWarpToFunds)), false, HighLogic.UISkin);
-                    dlg.OnDismiss = CancelWarpToFunds;
-                }
-                else
-                {
-                    var options = new DialogGUIBase[] {
-                        new DialogGUIButton("Yes, Warp", () => 
-                        {
-                            SpaceCenterManagement.Instance.fundTarget.Clear();
-                            KCTWarpController.Create(target);
-                            CloseWarpToFundsDlg();
-                        }),
-                        new DialogGUIButton("Add Warp Target", () =>
-                        {
-                            SpaceCenterManagement.Instance.fundTarget = target;
-                            target.SetAutoWarp(false);
-                            CloseWarpToFundsDlg();
-                        }),
-                        new DialogGUIButton("Cancel", CancelWarpToFunds)
-                    };
-                    var dialog = new MultiOptionDialog("warpToFundsConfirm", $"Warp? Estimated to take {RP0DTUtils.PrintDateDelta(time, false, false)} and finish on {RP0DTUtils.PrintDate(Planetarium.GetUniversalTime() + time, false)}", "Confirm Warp", HighLogic.UISkin, 300, options);
-                    PopupDialog dlg = PopupDialog.SpawnPopupDialog(dialog, false, HighLogic.UISkin);
-                    dlg.OnDismiss = CancelWarpToFunds;
-                }
+                _warpToFunds.Show(UIHolder.Instance.HideWindow, UIHolder.Instance.ShowWindow);
             }
         }
 
         public void RenderFacilitiesTab()
         {
-            if (SpaceCenterManagement.Instance == null)
+            if (SpaceCenterManagement.Instance == null || !TryUpdate(_facilities.Update))
                 return;
 
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Facilities costs (per ", HighLogic.Skin.label);
-            RenderPeriodSelector();
-            GUILayout.Label(")", HighLogic.Skin.label);
-            GUILayout.EndHorizontal();
+            RenderPeriodHeader("Facilities costs (per ");
 
-            double grandTotal = 0d;
-            foreach (var ksc in SpaceCenterManagement.Instance.KSCs)
+            foreach (SiteUpkeep site in _facilities.Sites)
             {
-                string site = LocalizeSiteName(ksc.KSCName);
                 GUILayout.BeginHorizontal();
-                GUILayout.Label(site, BoldLabel, GUILayout.Width(160));
+                GUILayout.Label(KSCSwitcherInterop.GetSiteDisplayName(site.KSC.KSCName), BoldLabel, GUILayout.Width(160));
                 GUILayout.EndHorizontal();
 
-                double siteTotal = 0d;
-                foreach (var lc in ksc.LaunchComplexes)
+                foreach (LCUpkeepRow row in site.LaunchComplexes)
                 {
-                    double cost = MaintenanceHandler.Instance.LCUpkeep(lc) * PeriodFactor;
-                    if (!lc.IsOperational && cost == 0d)
-                        continue;
-
-                    cost = CurrencyUtils.Funds(TransactionReasonsRP0.StructureRepairLC, -cost);
-                    siteTotal += cost;
-
-                    string name = lc.Name;
-                    if (!lc.IsOperational)
-                    {
-                        LCConstructionProject lcc = ksc.LCConstructions.Find(c => c.lcID == lc.ID);
-                        if (lcc != null)
-                            name += lcc.isModify ? " (modifying)" : " (constructing)";
-                    }
-
                     GUILayout.BeginHorizontal();
-                    GUILayout.Label($"   {name}", HighLogic.Skin.label, GUILayout.Width(160));
-                    GUILayout.Label(FormatCost(cost), RightLabel, GUILayout.Width(160));
+                    GUILayout.Label($"   {row.LC.Name}{GetStatusSuffix(row.Status)}", HighLogic.Skin.label, GUILayout.Width(160));
+                    GUILayout.Label(FormatCost(row.Cost), RightLabel, GUILayout.Width(160));
                     GUILayout.EndHorizontal();
                 }
 
-                GUILayout.BeginHorizontal();
-                GUILayout.Label(" Total", BoldLabel, GUILayout.Width(160));
-                GUILayout.Label(FormatCost(siteTotal), BoldRightLabel, GUILayout.Width(160));
-                GUILayout.EndHorizontal();
-                grandTotal += siteTotal;
+                RenderTotalRow(" Total", site.Total);
             }
 
-            foreach (var facility in MaintenanceHandler.Instance.FacilitiesForMaintenance)
+            foreach (FacilityUpkeepRow row in _facilities.Facilities)
             {
-                if (!MaintenanceHandler.Instance.FacilityMaintenanceCosts.TryGetValue(facility, out double cost))
-                    continue;
-
                 GUILayout.BeginHorizontal();
-                try
-                {
-                    GUILayout.Label(ScenarioUpgradeableFacilities.GetFacilityName(facility), HighLogic.Skin.label, GUILayout.Width(200));
-                    cost = CurrencyUtils.Funds(TransactionReasonsRP0.StructureRepair, -cost * PeriodFactor);
-                    GUILayout.Label(FormatCost(cost), RightLabel, GUILayout.Width(120));
-                    grandTotal += cost;
-                }
-                catch (Exception ex)
-                {
-                    Debug.LogException(ex);
-                }
+                GUILayout.Label(ScenarioUpgradeableFacilities.GetFacilityName(row.Facility), HighLogic.Skin.label, GUILayout.Width(200));
+                GUILayout.Label(FormatCost(row.Cost), RightLabel, GUILayout.Width(120));
                 GUILayout.EndHorizontal();
             }
 
-            GUILayout.BeginHorizontal();
-            try
+            RenderTotalRow("Grand Total", _facilities.GrandTotal);
+        }
+
+        private static string GetStatusSuffix(LCUpkeepStatus status)
+        {
+            return status switch
             {
-                GUILayout.Label("Grand Total", BoldLabel, GUILayout.Width(160));
-                GUILayout.Label(FormatCost(grandTotal), BoldRightLabel, GUILayout.Width(160));
-            }
-            catch (Exception ex)
-            {
-                Debug.LogException(ex);
-            }
-            GUILayout.EndHorizontal();
+                LCUpkeepStatus.Constructing => " (constructing)",
+                LCUpkeepStatus.Modifying => " (modifying)",
+                _ => string.Empty,
+            };
         }
 
         public void RenderIntegrationTab()
         {
-            if (SpaceCenterManagement.Instance == null)
+            if (SpaceCenterManagement.Instance == null || !TryUpdate(_integration.Update))
                 return;
 
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Integration Teams Cost (per ", HighLogic.Skin.label);
-            RenderPeriodSelector();
-            GUILayout.Label(")", HighLogic.Skin.label);
-            GUILayout.EndHorizontal();
+            RenderPeriodHeader("Integration Teams Cost (per ");
 
-            double grandTotal = 0d;
-            foreach (var kvp in MaintenanceHandler.Instance.IntegrationSalaries)
-            {
-                string site = LocalizeSiteName(kvp.Key);
-                double engineers = kvp.Value;
-                if (engineers == 0)
-                    continue;
+            foreach (SiteSalaryRow row in _integration.Sites)
+                RenderCostRow(KSCSwitcherInterop.GetSiteDisplayName(row.KSCName), row.Cost);
 
-                GUILayout.BeginHorizontal();
-                try
-                {
-                    GUILayout.Label(site, HighLogic.Skin.label, GUILayout.Width(160));
-                    double cost = -engineers * Database.SettingsSC.salaryEngineers * PeriodFactor / 365.25d;
-                    cost = CurrencyUtils.Funds(TransactionReasonsRP0.SalaryEngineers, cost);
-                    grandTotal += cost;
-                    GUILayout.Label(FormatCost(cost), RightLabel, GUILayout.Width(160));
-                }
-                catch (Exception ex)
-                {
-                    Debug.LogException(ex);
-                }
-                GUILayout.EndHorizontal();
-            }
-
-            GUILayout.BeginHorizontal();
-            try
-            {
-                GUILayout.Label("Total", BoldLabel, GUILayout.Width(160));
-                GUILayout.Label(FormatCost(grandTotal), BoldRightLabel, GUILayout.Width(160));
-            }
-            catch (Exception ex)
-            {
-                Debug.LogException(ex);
-            }
-            GUILayout.EndHorizontal();
+            RenderTotalRow("Total", _integration.Total);
         }
 
         public void RenderConstructionTab()
         {
-            if (SpaceCenterManagement.Instance == null)
+            if (SpaceCenterManagement.Instance == null || !TryUpdate(_construction.Update))
                 return;
 
-            double totalCost = 0d;
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Construction Cost (per ", HighLogic.Skin.label);
-            RenderPeriodSelector();
-            GUILayout.Label(")", HighLogic.Skin.label);
-            GUILayout.EndHorizontal();
+            RenderPeriodHeader("Construction Cost (per ");
 
-            foreach (var ksc in SpaceCenterManagement.Instance.KSCs)
+            foreach (SiteConstructionCost site in _construction.Sites)
             {
-                string site = LocalizeSiteName(ksc.KSCName);
-                if (ksc.Constructions.Count == 0)
-                    continue;
+                RenderCostRow(KSCSwitcherInterop.GetSiteDisplayName(site.KSC.KSCName), site.Total);
 
-                GUILayout.BeginHorizontal();
-                try
+                for (int i = 0; i < site.Constructions.Count; ++i)
                 {
-                    double cost = SpaceCenterManagement.Instance.GetConstructionCostOverTime(PeriodFactor * 86400d, ksc);
-                    totalCost += cost;
-                    GUILayout.Label(site, HighLogic.Skin.label, GUILayout.Width(160));
-                    GUILayout.Label(FormatCost(cost), RightLabel, GUILayout.Width(160));
-                }
-                catch (Exception ex)
-                {
-                    Debug.LogException(ex);
-                }
-                GUILayout.EndHorizontal();
-
-                for (int i = 0; i < ksc.Constructions.Count; ++i)
-                {
-                    var c = ksc.Constructions[i];
+                    ConstructionCostRow row = site.Constructions[i];
+                    KCTUtilities.GetConstructionTooltip(row.Project, i, out string tooltip, out _);
                     GUILayout.BeginHorizontal();
-                    try
-                    {
-                        KCTUtilities.GetConstructionTooltip(c, i, out string tooltip, out _);
-                        GUILayout.Label(new GUIContent($"  {c.GetItemName()}", tooltip), HighLogic.Skin.label, GUILayout.Width(200));
-                        GUILayout.Label(FormatCost(c.GetConstructionCostOverTime(PeriodFactor * 86400d)), RightLabel, GUILayout.Width(120));
-                    }
-                    catch (Exception ex)
-                    {
-                        Debug.LogException(ex);
-                    }
+                    GUILayout.Label(new GUIContent($"  {row.Project.GetItemName()}", tooltip), HighLogic.Skin.label, GUILayout.Width(200));
+                    GUILayout.Label(FormatCost(row.Cost), RightLabel, GUILayout.Width(120));
                     GUILayout.EndHorizontal();
                 }
             }
 
-            GUILayout.BeginHorizontal();
-            try
-            {
-                GUILayout.Label("Total", BoldLabel, GUILayout.Width(160));
-                GUILayout.Label(FormatCost(totalCost), BoldRightLabel, GUILayout.Width(160));
-            }
-            catch (Exception ex)
-            {
-                Debug.LogException(ex);
-            }
-            GUILayout.EndHorizontal();
+            RenderTotalRow("Total", _construction.Total);
         }
 
         public void RenderProgramTab()
         {
-            if (Programs.ProgramHandler.Instance == null)
+            if (Programs.ProgramHandler.Instance == null || !TryUpdate(_programs.Update))
                 return;
 
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Active Programs (per ", HighLogic.Skin.label);
-            RenderPeriodSelector();
-            GUILayout.Label(")", HighLogic.Skin.label);
-            GUILayout.EndHorizontal();
+            RenderPeriodHeader("Active Programs (per ");
 
-            double total = 0d;
-            foreach (Programs.Program p in Programs.ProgramHandler.Instance.ActivePrograms)
+            foreach (ProgramFundingRow row in _programs.Programs)
             {
                 GUILayout.BeginHorizontal();
-                GUILayout.Label(p.title, BoldLabel);
+                GUILayout.Label(row.Program.title, BoldLabel);
                 GUILayout.EndHorizontal();
 
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(" Nominal Deadline:", HighLogic.Skin.label, GUILayout.Width(160));
-                GUILayout.Label(RP0DTUtils.PrintDate(p.deadlineUT, false), RightLabel, GUILayout.Width(160));
+                GUILayout.Label(RP0DTUtils.PrintDate(row.Program.deadlineUT, false), RightLabel, GUILayout.Width(160));
                 GUILayout.EndHorizontal();
 
-                GUILayout.BeginHorizontal();
-                GUILayout.Label(" Funding:", HighLogic.Skin.label, GUILayout.Width(160));
-                double amt = p.GetFundsForFutureTimestamp(Planetarium.GetUniversalTime() + PeriodFactor * 86400d) - p.GetFundsForFutureTimestamp(Planetarium.GetUniversalTime());
-                amt = CurrencyUtils.Funds(TransactionReasonsRP0.ProgramFunding, amt);
-                total += amt;
-                GUILayout.Label(FormatCost(amt), RightLabel, GUILayout.Width(160));
-                GUILayout.EndHorizontal();
+                RenderCostRow(" Funding:", row.Funding);
             }
 
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Total", BoldLabel, GUILayout.Width(160));
-            GUILayout.Label(FormatCost(total), BoldRightLabel, GUILayout.Width(160));
-            GUILayout.EndHorizontal();
+            RenderTotalRow("Total", _programs.Total);
         }
 
         private void RenderNautList()
@@ -580,121 +235,42 @@ namespace RP0
             GUILayout.Label("Retires NET", HighLogic.Skin.label, GUILayout.Width(120));
             GUILayout.Label("Upkeep", HighLogic.Skin.label, GUILayout.Width(50));
             GUILayout.EndHorizontal();
-            for (int i = 0; i < HighLogic.CurrentGame.CrewRoster.Count; ++i)
+
+            bool retirementEnabled = Crew.CrewHandler.Instance.RetirementEnabled;
+            foreach (AstronautUpkeepRow row in _astronauts.Astronauts)
             {
-                var k = HighLogic.CurrentGame.CrewRoster[i];
-                if (k.rosterStatus == ProtoCrewMember.RosterStatus.Dead || k.rosterStatus == ProtoCrewMember.RosterStatus.Missing ||
-                    k.type != ProtoCrewMember.KerbalType.Crew)
-                    continue;
-
-                double rt = Crew.CrewHandler.Instance.GetRetireTime(k.name);
-                if (rt == 0d)
-                    continue;
-
                 GUILayout.BeginHorizontal();
-                try
-                {
-                    GUILayout.Space(20);
-                    GUILayout.Label(k.displayName, HighLogic.Skin.label, GUILayout.Width(144));
-                    GUILayout.Label(Crew.CrewHandler.Instance.RetirementEnabled ? RP0DTUtils.PrintDate(rt, false) : "(n/a)", HighLogic.Skin.label, GUILayout.Width(120));
-                    double cost, flightCost;
-                    MaintenanceHandler.Instance.GetNautCost(k, out cost, out flightCost);
-                    cost += flightCost;
-                    cost = CurrencyUtils.Funds(TransactionReasonsRP0.SalaryCrew, -cost * PeriodFactor);
-                    GUILayout.Label(FormatCost(cost), RightLabel, GUILayout.Width(50));
-                }
-                catch (Exception ex)
-                {
-                    Debug.LogException(ex);
-                }
+                GUILayout.Space(20);
+                GUILayout.Label(row.Kerbal.displayName, HighLogic.Skin.label, GUILayout.Width(144));
+                GUILayout.Label(retirementEnabled ? RP0DTUtils.PrintDate(row.RetireTime, false) : "(n/a)", HighLogic.Skin.label, GUILayout.Width(120));
+                GUILayout.Label(FormatCost(row.Upkeep), RightLabel, GUILayout.Width(50));
                 GUILayout.EndHorizontal();
             }
         }
 
         public void RenderAstronautsTab()
         {
-            if (HighLogic.CurrentGame.Mode == Game.Modes.CAREER)
-            {
-                GUILayout.BeginHorizontal();
-                GUILayout.Label("Astronaut costs (per ", HighLogic.Skin.label);
-                RenderPeriodSelector();
-                GUILayout.Label(")", HighLogic.Skin.label);
-                GUILayout.EndHorizontal();
-            }
+            if (!TryUpdate(_astronauts.Update))
+                return;
+
+            bool isCareer = HighLogic.CurrentGame.Mode == Game.Modes.CAREER;
+            if (isCareer)
+                RenderPeriodHeader("Astronaut costs (per ");
 
             GUILayout.BeginHorizontal();
-            try
-            {
-                int nautCount = HighLogic.CurrentGame.CrewRoster.GetActiveCrewCount();
-                GUILayout.Label($"Corps: {nautCount:N0} astronauts", HighLogic.Skin.label, GUILayout.Width(160));
-            }
-            catch (Exception ex)
-            {
-                Debug.LogException(ex);
-            }
+            GUILayout.Label($"Corps: {_astronauts.CorpsSize:N0} astronauts", HighLogic.Skin.label, GUILayout.Width(160));
             GUILayout.EndHorizontal();
 
             _nautListScroll = GUILayout.BeginScrollView(_nautListScroll, GUILayout.Width(360), GUILayout.Height(280));
             RenderNautList();
             GUILayout.EndScrollView();
 
-            double total = 0d;
-            double cost;
-            if (HighLogic.CurrentGame.Mode == Game.Modes.CAREER)
+            if (isCareer)
             {
-                GUILayout.BeginHorizontal();
-                try
-                {
-                    GUILayout.Label("Astronaut base cost", HighLogic.Skin.label, GUILayout.Width(160));
-                    cost = CurrencyUtils.Funds(TransactionReasonsRP0.SalaryCrew, -MaintenanceHandler.Instance.NautBaseUpkeepPerDay * PeriodFactor);
-                    total += cost;
-                    GUILayout.Label(FormatCost(cost), RightLabel, GUILayout.Width(160));
-                }
-                catch (Exception ex)
-                {
-                    Debug.LogException(ex);
-                }
-                GUILayout.EndHorizontal();
-
-                GUILayout.BeginHorizontal();
-                try
-                {
-                    GUILayout.Label("Astronaut operational cost", HighLogic.Skin.label, GUILayout.Width(160));
-                    cost = CurrencyUtils.Funds(TransactionReasonsRP0.SalaryCrew, -MaintenanceHandler.Instance.NautInFlightUpkeepPerDay * PeriodFactor);
-                    total += cost;
-                    GUILayout.Label(FormatCost(cost), RightLabel, GUILayout.Width(160));
-                }
-                catch (Exception ex)
-                {
-                    Debug.LogException(ex);
-                }
-                GUILayout.EndHorizontal();
-
-                GUILayout.BeginHorizontal();
-                try
-                {
-                    GUILayout.Label("Astronaut training cost", HighLogic.Skin.label, GUILayout.Width(160));
-                    cost = CurrencyUtils.Funds(TransactionReasonsRP0.CrewTraining, -MaintenanceHandler.Instance.TrainingUpkeepPerDay * PeriodFactor);
-                    total += cost;
-                    GUILayout.Label(FormatCost(cost), RightLabel, GUILayout.Width(160));
-                }
-                catch (Exception ex)
-                {
-                    Debug.LogException(ex);
-                }
-                GUILayout.EndHorizontal();
-
-                GUILayout.BeginHorizontal();
-                try
-                {
-                    GUILayout.Label("Total", BoldLabel, GUILayout.Width(160));
-                    GUILayout.Label(FormatCost(total), BoldRightLabel, GUILayout.Width(160));
-                }
-                catch (Exception ex)
-                {
-                    Debug.LogException(ex);
-                }
-                GUILayout.EndHorizontal();
+                RenderCostRow("Astronaut base cost", _astronauts.BaseUpkeep);
+                RenderCostRow("Astronaut operational cost", _astronauts.OperationalUpkeep);
+                RenderCostRow("Astronaut training cost", _astronauts.TrainingUpkeep);
+                RenderTotalRow("Total", _astronauts.Total);
             }
         }
     }

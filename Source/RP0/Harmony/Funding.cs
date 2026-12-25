@@ -81,7 +81,7 @@ namespace RP0.Harmony
         [HarmonyPatch("onVesselRollout")]
         internal static bool Prefix_onVesselRollout(Funding __instance, ShipConstruct ship)
         {
-            if (!KCT_GUI.IsPrimarilyDisabled)
+            if (!SCMSaveSettings.IsPrimarilyDisabled)
                 return false;
 
             __instance.AddFunds(-KCTUtilities.GetTotalVesselCost(ship.Parts), TransactionReasonsRP0.VesselPurchase.Stock());

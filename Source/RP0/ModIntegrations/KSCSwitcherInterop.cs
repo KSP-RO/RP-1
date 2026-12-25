@@ -18,6 +18,7 @@ namespace RP0
         private static object _kscLoaderInstance;    // this is a static singleton
         private static object _sites;                // instance field in KSCLoader instance but in practice is never changed after parent object creation
         private static Dictionary<string, string> _groundStationNameDict = new Dictionary<string, string>();
+        private static Dictionary<string, string> _siteDisplayNames = null;
 
         public const string LegacyDefaultKscId = "Stock";
         public const string DefaultKscId = "us_cape_canaveral";
@@ -87,6 +88,33 @@ namespace RP0
             }
 
             return groundStationName;
+        }
+
+        /// <summary>
+        /// The localized display name of a launch site, from the KSCSWITCHER configs. Falls back to the site id.
+        /// </summary>
+        public static string GetSiteDisplayName(string siteID)
+        {
+            if (_siteDisplayNames == null)
+            {
+                _siteDisplayNames = new Dictionary<string, string>();
+                foreach (ConfigNode c in GameDatabase.Instance.GetConfigNodes("KSCSWITCHER"))
+                {
+                    foreach (ConfigNode l in c.GetNode("LaunchSites").GetNodes("Site"))
+                    {
+                        string dName = l.GetValue("displayName");
+                        if (!string.IsNullOrEmpty(dName))
+                        {
+                            if (dName[0] == '#') // not using GetStringByTag in case a user screws this up. :)
+                                dName = KSP.Localization.Localizer.Format(dName);
+
+                            _siteDisplayNames[l.GetValue("name")] = dName;
+                        }
+                    }
+                }
+            }
+
+            return _siteDisplayNames.TryGetValue(siteID, out string val) ? val : siteID;
         }
 
         public static List<(string id, string displayName)> GetAvailableSites()

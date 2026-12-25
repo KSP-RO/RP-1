@@ -169,8 +169,9 @@ namespace RP0
         private void EnterSCSubsceneAndHide()
         {
             EnterSCSubscene();
-            HideAllGUIs();
+            // first: hiding the other windows also closes this one, and it must be remembered as open
             UIHolder.Instance.HideIfShowing();
+            HideAllGUIs();
         }
 
         private void ExitSCSubsceneAndShow()
@@ -183,7 +184,7 @@ namespace RP0
 
         public void FacilityUpgradedEvent(Upgradeables.UpgradeableFacility facility, int lvl)
         {
-            if (KCT_GUI.IsPrimarilyDisabled) return;
+            if (SCMSaveSettings.IsPrimarilyDisabled) return;
 
             RP0Debug.Log($"Facility {facility.id} upgraded to lvl {lvl}");
             SpaceCenterManagement.Instance.RecalculateBuildRates();

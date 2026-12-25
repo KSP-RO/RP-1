@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using UniLinq;
 using UnityEngine;
 using ROUtils;
 
@@ -9,7 +8,6 @@ namespace RP0
     public static partial class KCT_GUI
     {
         public static Rect EditorWindowPosition = new Rect(Screen.width / 3.5f, Screen.height / 3.5f, 275, 135);
-        public static string BuildRateForDisplay;
 
         private static bool _isEditorLocked = false;
         private static bool _wasShowBuildList = false;
@@ -21,33 +19,42 @@ namespace RP0
         private static readonly GUIContent _gcNewLC = new GUIContent("New LC", "Build a new launch complex to support this vessel, with a margin of 10% to vessel mass and size upgrades.");
         private static readonly GUIContent _gcNoHangar = new GUIContent("Hangar Unavailable", "The Hangar is currently being modified.");
         private static readonly GUIContent _gcSwitchToHangar = new GUIContent("Switch to Hangar", "A Launch Complex is currently selected; this will switch to the Hangar, needed for planes.");
-        private static List<string> vesselFailedChecks = new List<string>();
+        private static readonly EditorBuildReport _editorBuildReport = new EditorBuildReport();
+        private static readonly EditorEditReport _editorEditReport = new EditorEditReport();
 
-        // Rollout Rate effects should not change when this window is open.
-        private static double _cachedRolloutRateLeader = -1;
-        private static double CachedRolloutRateLeader 
-        { 
-            get 
-            {
-                if (_cachedRolloutRateLeader < 0 || _rolloutTimeNeedsUpdate)
-                {
-                    _cachedRolloutRateLeader = CurrencyUtils.Rate(TransactionReasonsRP0.RateRollout);
-                    _rolloutTimeNeedsUpdate = false;
-                }
-                return _cachedRolloutRateLeader;
-            }
+        private static void DrawAirlaunchCapabilityButton()
+        {
+            if (GUILayout.Button("Airlaunch Capability"))
+                ToggleAirlaunchCapability();
         }
 
-        private static void DrawAirlaunchCapabilityButton(VesselProject vessel)
+        /// <summary>Shows or hides the Airlaunch Capability window of the hangar editor.</summary>
+        public static void ToggleAirlaunchCapability()
         {
-            if (vessel == null || Database.AirlaunchCarriers.Count == 0)
-                return;
+            _airlaunchCapabilityWindowPosition.height = 1;
+            GUIStates.ShowAirlaunchCapability = !GUIStates.ShowAirlaunchCapability;
+        }
 
-            if (GUILayout.Button("Airlaunch Capability"))
-            {
-                _airlaunchCapabilityWindowPosition.height = 1;
-                GUIStates.ShowAirlaunchCapability = !GUIStates.ShowAirlaunchCapability;
-            }
+        /// <summary>
+        /// Opens the simulation configuration for the vessel in the editor, and locks the editor while it is open.
+        /// <paramref name="editedVessel"/>: the vessel being edited, simulated as it is in the editor.
+        /// </summary>
+        public static void OpenSimulationConfig(VesselProject editedVessel = null)
+        {
+            _simulationConfigPosition.height = 1;
+            EditorLogic.fetch.Lock(true, true, true, "KCTGUILock");
+            GUIStates.ShowSimConfig = true;
+            if (editedVessel != null)
+                EditorIntegration.SetLaunchedVesselFromEdit(editedVessel);
+            else
+                GameplayTips.Instance.CheckAndShowExcessECTip(EditorLogic.fetch.ship);
+        }
+
+        /// <summary>Shows or hides Space Center Management from the editor, unless a New or Modify LC window is open.</summary>
+        public static void ToggleBuildListFromEditor()
+        {
+            if (!GUIStates.ShowNewLC && !GUIStates.ShowModifyLC)
+                GUIStates.ShowBuildList = !GUIStates.ShowBuildList;
         }
 
         public static void DrawEditorGUI(int windowID)
@@ -55,6 +62,12 @@ namespace RP0
             if (EditorLogic.fetch == null)
             {
                 return;
+            }
+            // Rollout Rate effects should not change when this window is open.
+            if (_rolloutTimeNeedsUpdate)
+            {
+                EditorIntegration.ResetRolloutRateLeader();
+                _rolloutTimeNeedsUpdate = false;
             }
             if (EditorWindowPosition.width < 275)    // the size keeps getting changed for some reason, so this will avoid that
             {
@@ -81,42 +94,28 @@ namespace RP0
 
         private static void RenderBuildMode()
         {
-            double buildPoints = SpaceCenterManagement.Instance.EditorVessel.buildPoints;
-            double bpLeaderEffect = SpaceCenterManagement.Instance.EditorVessel.LeaderEffect
-                * SpaceCenterManagement.Instance.ActiveSC.ActiveLC.StrategyRateMultiplier;
-            double effic = SpaceCenterManagement.Instance.ActiveSC.ActiveLC.Efficiency;
-            double rateWithCurEngis = KCTUtilities.GetBuildRate(SpaceCenterManagement.Instance.ActiveSC.ActiveLC, SpaceCenterManagement.Instance.EditorVessel.mass, SpaceCenterManagement.Instance.EditorVessel.buildPoints, SpaceCenterManagement.Instance.EditorVessel.humanRated, 0)
-                * effic;
-            int engineersUsed = Math.Min(
-                SpaceCenterManagement.Instance.ActiveSC.ActiveLC.MaxEngineersFor(SpaceCenterManagement.Instance.EditorVessel.mass, SpaceCenterManagement.Instance.EditorVessel.buildPoints, SpaceCenterManagement.Instance.EditorVessel.humanRated),
-                SpaceCenterManagement.Instance.ActiveSC.ActiveLC.Engineers
-            );
+            EditorBuildReport report = _editorBuildReport;
+            report.Update();
 
-            RenderBuildRateInputRow(buildPoints, rateWithCurEngis);
+            RenderBuildRateInputRow(report.BuildPoints, report.RateWithCurrentEngineers);
 
-            if (KSP.UI.Screens.DebugToolbar.DebugScreenSpawner.Instance?.screen?.isShown ?? false)
+            if (EditorIntegration.ShowDebugFigures)
             {
-                GUILayout.Label($"BP Cost: {buildPoints:N0}");
-                GUILayout.Label($"EC: {SpaceCenterManagement.Instance.EditorVessel.effectiveCost:N0}");
+                GUILayout.Label($"BP Cost: {report.BuildPoints:N0}");
+                GUILayout.Label($"EC: {report.EffectiveCost:N0}");
             }
 
-            if (Math.Abs(bpLeaderEffect - 1) > 0.001d)
-                GUILayout.Label($"Leader Effect on Integration Rate: {LocalizationHandler.FormatRatioAsPercent(bpLeaderEffect)}");
+            if (report.HasLeaderEffect)
+                GUILayout.Label($"Leader Effect on Integration Rate: {LocalizationHandler.FormatRatioAsPercent(report.LeaderEffect)}");
 
-            if (double.TryParse(BuildRateForDisplay, out double bR))
+            report.UpdateRate(EditorIntegration.ParseRate(report.RateWithCurrentEngineers));
+            if (report.HasRate)
             {
-                double postEffic = effic;
-                double buildTime = bR > 0d
-                    ? (effic >= LCEfficiency.MaxEfficiency
-                        ? buildPoints / (bR * bpLeaderEffect)
-                        : SpaceCenterManagement.Instance.EditorVessel.CalculateTimeLeftForBuildRate(buildPoints, bR / effic * bpLeaderEffect, effic, out postEffic))
-                    : 0d;
-                GUILayout.Label($"Integration Time: {(bR > 0 ? RP0DTUtils.PrintDateDeltaCompact(buildTime, true, false) : "infinity")} at {effic:P0}");
+                GUILayout.Label($"Integration Time: {(report.HasPositiveRate ? RP0DTUtils.PrintDateDeltaCompact(report.IntegrationTime, true, false) : "infinity")} at {report.Efficiency:P0}");
 
-                if (SpaceCenterManagement.EditorRolloutBP > 0)
+                if (report.HasRollout)
                 {
-                    double rolloutBR = bR * CachedRolloutRateLeader / effic * postEffic;
-                    GUILayout.Label(new GUIContent($"Rollout Time: {(bR > 0 ? RP0DTUtils.PrintDateDeltaCompact(SpaceCenterManagement.EditorRolloutBP / rolloutBR, true, false) : "infinity")} at {postEffic:P0}",
+                    GUILayout.Label(new GUIContent($"Rollout Time: {(report.HasPositiveRate ? RP0DTUtils.PrintDateDeltaCompact(report.RolloutTime, true, false) : "infinity")} at {report.EfficiencyAfterIntegration:P0}",
                         "Uses the predicted efficiency after integration is complete."));
                 }
             }
@@ -125,52 +124,38 @@ namespace RP0
                 GUILayout.Label("Invalid Integration Rate");
             }
 
-            if (EditorDriver.editorFacility == EditorFacility.SPH || (SpaceCenterManagement.Instance.ActiveSC.ActiveLC.LCType == LaunchComplexType.Pad && SpaceCenterManagement.Instance.ActiveSC.ActiveLC.IsHumanRated && !SpaceCenterManagement.Instance.EditorVessel.humanRated))
+            if (report.ShowEngineerCap)
             {
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("Engineer Cap:");
-                GUILayout.Label((EditorDriver.editorFacility == EditorFacility.SPH ? SpaceCenterManagement.Instance.ActiveSC.Hangar : SpaceCenterManagement.Instance.ActiveSC.ActiveLC).MaxEngineersFor(SpaceCenterManagement.Instance.EditorVessel).ToString(), GetLabelRightAlignStyle());
+                GUILayout.Label(report.EngineerCap.ToString(), GetLabelRightAlignStyle());
                 GUILayout.EndHorizontal();
             }
 
-            if (bR > 0d && rateWithCurEngis > 0d)
+            if (report.HasNetSalary)
             {
-                double effectiveEngCount = bR / rateWithCurEngis * engineersUsed;
-                double salaryPerDayAboveIdle = Database.SettingsSC.salaryEngineers * (1d / 365.25d) * (1d - Database.SettingsSC.EngineerIdleSalaryMult);
-                double cost = buildPoints / (bR * bpLeaderEffect) / 86400d * effectiveEngCount * salaryPerDayAboveIdle;
-                GUILayout.Label(new GUIContent($"Net Salary: √{-CurrencyUtils.Funds(TransactionReasonsRP0.SalaryEngineers, -cost):N1}", "The extra salary paid above the idle rate for these engineers"));
+                GUILayout.Label(new GUIContent($"Net Salary: √{report.NetSalary:N1}", "The extra salary paid above the idle rate for these engineers"));
             }
 
-            if (SpaceCenterManagement.EditorRolloutCost > 0)
+            if (report.HasLaunchCost)
             {
-                double rolloutCost = -CurrencyUtils.Funds(TransactionReasonsRP0.RocketRollout, -SpaceCenterManagement.EditorRolloutCost);
-                double recondCost = -CurrencyUtils.Funds(TransactionReasonsRP0.StructureRepair, -SpaceCenterManagement.EditorReconditionCost);
-                GUILayout.Label(new GUIContent($"Launch Cost: √{rolloutCost:N1} + √{recondCost:N1}", "Launch costs consist of rollout + pad reconditioning"));
+                GUILayout.Label(new GUIContent($"Launch Cost: √{report.RolloutCost:N1} + √{report.ReconditionCost:N1}", "Launch costs consist of rollout + pad reconditioning"));
             }
 
-            bool showCredit = false;
-            if (SpaceCenterManagement.EditorUnlockCosts > 0)
-            {
-                showCredit = true;
-                GUILayout.Label($"Unlock Cost: √{SpaceCenterManagement.EditorUnlockCosts:N1}");
-            }
+            if (report.HasUnlockCost)
+                GUILayout.Label($"Unlock Cost: √{report.UnlockCost:N1}");
 
-            if (SpaceCenterManagement.EditorToolingCosts > 0)
-            {
-                showCredit = true;
-                GUILayout.Label($"Tooling Cost: √{-CurrencyUtils.Funds(TransactionReasonsRP0.ToolingPurchase, -SpaceCenterManagement.EditorToolingCosts):N1}");
-            }
+            if (report.HasToolingCost)
+                GUILayout.Label($"Tooling Cost: √{report.ToolingCost:N1}");
 
-            if (showCredit)
-                GUILayout.Label($"Unlock Credit: √{UnlockCreditHandler.Instance.TotalCredit:N1}");
+            if (report.ShowUnlockCredit)
+                GUILayout.Label($"Unlock Credit: √{report.UnlockCredit:N1}");
 
-            if (SpaceCenterManagement.EditorRequiredTechs.Count > 0)
+            if (report.RequiredTechTitles.Count > 0)
             {
                 string techLabel = string.Empty;
-                foreach (string techId in SpaceCenterManagement.EditorRequiredTechs)
+                foreach (string techName in report.RequiredTechTitles)
                 {
-                    string techName = ResearchAndDevelopment.GetTechnologyTitle(techId);
-
                     if (string.IsNullOrEmpty(techLabel))
                         techLabel = $"Needs: {techName}";
                     else
@@ -179,55 +164,42 @@ namespace RP0
                 GUILayout.Label(techLabel);
             }
 
-            // Check that the vessel can be built at the current LC. If it can't
-            // show a warning with failure reasons.
-            vesselFailedChecks.Clear();
-            if (EditorLogic.fetch.ship.Parts.Count > 0)
+            // If the vessel can't be built at the current LC, show a warning with failure reasons.
+            bool isHangar = report.IsHangar;
+            if (report.LCCheck == EditorBuildReport.LCCheckResult.WrongLCType)
             {
-                bool isHangar = EditorDriver.editorFacility == EditorFacility.SPH;
-                if (isHangar != (SpaceCenterManagement.Instance.ActiveSC.ActiveLC.LCType == LaunchComplexType.Hangar))
-                {
-                    GUILayout.Label("Warning: wrong LC type, switch to " + (isHangar ? "hangar" : "a rocket LC"), _yellowText);
-                }
-                else if (!SpaceCenterManagement.Instance.EditorVessel.MeetsFacilityRequirements(SpaceCenterManagement.Instance.ActiveSC.ActiveLC.Stats, vesselFailedChecks, true))
-                {
-                    int count = vesselFailedChecks.Count;
-                    if (count > 5)
-                    {
-                        vesselFailedChecks.RemoveRange(4, count - 4);
-                        vesselFailedChecks.Add($"... and {count - 4} more errors");
-                    }
-                    GUILayout.Label($"Warning: cannot integrate at "
-                        + (isHangar ? "Hangar" : "this LC")
-                        + ":\n- "
-                        + String.Join("\n- ", vesselFailedChecks)
-                        + (isHangar ? "\nModify Hangar" : "\nModify LC or select another LC"),
-                        _yellowText);
-                }
-
-                if (isHangar)
-                    DrawAirlaunchCapabilityButton(SpaceCenterManagement.Instance.EditorVessel);
+                GUILayout.Label("Warning: wrong LC type, switch to " + (isHangar ? "hangar" : "a rocket LC"), _yellowText);
             }
+            else if (report.LCCheck == EditorBuildReport.LCCheckResult.RequirementsNotMet)
+            {
+                var vesselFailedChecks = new List<string>(report.FailedChecks);
+                int count = vesselFailedChecks.Count;
+                if (count > 5)
+                {
+                    vesselFailedChecks.RemoveRange(4, count - 4);
+                    vesselFailedChecks.Add($"... and {count - 4} more errors");
+                }
+                GUILayout.Label($"Warning: cannot integrate at "
+                    + (isHangar ? "Hangar" : "this LC")
+                    + ":\n- "
+                    + String.Join("\n- ", vesselFailedChecks)
+                    + (isHangar ? "\nModify Hangar" : "\nModify LC or select another LC"),
+                    _yellowText);
+            }
+
+            if (report.ShowAirlaunchCapability)
+                DrawAirlaunchCapabilityButton();
 
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Simulate"))
+                OpenSimulationConfig();
+            if (EditorIntegration.ShowIntegrate && GUILayout.Button("Integrate"))
             {
-                _simulationConfigPosition.height = 1;
-                EditorLogic.fetch.Lock(true, true, true, "KCTGUILock");
-                GUIStates.ShowSimConfig = true;
-                GameplayTips.Instance.CheckAndShowExcessECTip(EditorLogic.fetch.ship);
-            }
-            if (!KCTSettings.Instance.OverrideLaunchButton && GUILayout.Button("Integrate"))
-            {
-                KCTUtilities.TryAddVesselToBuildList();
-                SpaceCenterManagement.Instance.IsEditorRecalcuationRequired = true;
+                EditorIntegration.Integrate();
             }
             GUILayout.EndHorizontal();
             if (GUILayout.Button("Show/Hide Management"))
-            {
-                if (!GUIStates.ShowNewLC && !GUIStates.ShowModifyLC)
-                    GUIStates.ShowBuildList = !GUIStates.ShowBuildList;
-            }
+                ToggleBuildListFromEditor();
 
             RenderEditorLaunchComplexControls();
         }
@@ -247,85 +219,53 @@ namespace RP0
         private static void RenderEditorLaunchComplexControls()
         {
             LaunchComplex activeLC = SpaceCenterManagement.Instance.ActiveSC.ActiveLC;
-            bool rightLC = (EditorDriver.editorFacility == EditorFacility.SPH) == (activeLC.LCType == LaunchComplexType.Hangar);
-            int lcCount = SpaceCenterManagement.Instance.ActiveSC.LaunchComplexCountPad;
+            EditorLCState lcState = EditorIntegration.GetLCState();
+            bool rightLC = lcState == EditorLCState.RightType;
 
             GUILayout.BeginHorizontal();
             if (rightLC)
             {
-                if (EditorDriver.editorFacility == EditorFacility.VAB)
-                {
-                    if (lcCount > 1 && !GUIStates.ShowModifyLC && GUILayout.Button("<<", GUILayout.ExpandWidth(false)))
-                    {
-                        SpaceCenterManagement.Instance.ActiveSC.SwitchToPrevLaunchComplex();
-                        BuildRateForDisplay = null;
-                    }
-                }
+                bool canCycle = EditorIntegration.CanCycleLCsNow;
+                if (canCycle && GUILayout.Button("<<", GUILayout.ExpandWidth(false)))
+                    EditorIntegration.CycleLC(false);
                 GUILayout.FlexibleSpace();
                 string lcText = $"{activeLC.Name} ({activeLC.SupportedMassAsPrettyText})";
                 string lcTooltip = $"Size limit: {activeLC.SupportedSizeAsPrettyText}\nHuman-Rated: {(activeLC.IsHumanRated ? "Yes" : "No")}";
                 GUILayout.Label(new GUIContent(lcText, lcTooltip));
                 GUILayout.FlexibleSpace();
-                if (EditorDriver.editorFacility == EditorFacility.VAB)
-                {
-                    if (lcCount > 1 && !GUIStates.ShowModifyLC && GUILayout.Button(">>", GUILayout.ExpandWidth(false)))
-                    {
-                        SpaceCenterManagement.Instance.ActiveSC.SwitchToNextLaunchComplex();
-                        BuildRateForDisplay = null;
-                    }
-                }
+                if (canCycle && GUILayout.Button(">>", GUILayout.ExpandWidth(false)))
+                    EditorIntegration.CycleLC(true);
             }
             else
             {
-                if (EditorDriver.editorFacility == EditorFacility.VAB)
+                switch (lcState)
                 {
-                    if (lcCount > 0)
-                    {
+                    case EditorLCState.CanSwitchToLC:
                         if (GUILayout.Button(_gcSwitchToLC))
-                            SpaceCenterManagement.Instance.ActiveSC.SwitchToNextLaunchComplex();
-                    }
-                    else
-                    {
-                        GUILayout.Label(SpaceCenterManagement.Instance.ActiveSC.LaunchComplexes.Count > 1 ? _gcNoLCAvailableSomeConstructing : _gcNoLCAvailable, GetLabelCenterAlignStyle());
-                    }
-                }
-                else
-                {
-                    if (SpaceCenterManagement.Instance.ActiveSC.Hangar.IsOperational)
-                    {
+                            EditorIntegration.SwitchToLC();
+                        break;
+                    case EditorLCState.NoLC:
+                        GUILayout.Label(_gcNoLCAvailable, GetLabelCenterAlignStyle());
+                        break;
+                    case EditorLCState.NoLCSomeConstructing:
+                        GUILayout.Label(_gcNoLCAvailableSomeConstructing, GetLabelCenterAlignStyle());
+                        break;
+                    case EditorLCState.CanSwitchToHangar:
                         if (GUILayout.Button(_gcSwitchToHangar))
-                            SpaceCenterManagement.Instance.ActiveSC.SwitchLaunchComplex(SpaceCenterManagement.Instance.ActiveSC.LaunchComplexes.IndexOf(SpaceCenterManagement.Instance.ActiveSC.Hangar));
-                    }
-                    else
-                    {
+                            EditorIntegration.SwitchToHangar();
+                        break;
+                    case EditorLCState.HangarUnavailable:
                         GUILayout.Label(_gcNoHangar, GetLabelCenterAlignStyle());
-                    }
+                        break;
                 }
             }
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
-            if (EditorLogic.fetch.ship.shipFacility == EditorFacility.VAB && GUILayout.Button(_gcNewLC))
+            if (EditorIntegration.CanBuildNewLC && GUILayout.Button(_gcNewLC))
             {
-                // The window is filled from EditorVessel, which can lag behind a ship that was just loaded.
-                SpaceCenterManagement.Instance.EditorRecalculation();
-                if (EditorLogic.fetch.ship.parts.Count == 0)
-                {
+                if (!TryOpenNewLCForEditorVessel())
                     ShowBuildVesselFirstDialog();
-                }
-                else
-                {
-                    SetFieldsFromVessel(SpaceCenterManagement.Instance.EditorVessel);
-
-                    _wasShowBuildList = GUIStates.ShowBuildList;
-                    GUIStates.ShowNewLC = true;
-                    GUIStates.ShowLCResources = false;
-                    GUIStates.ShowModifyLC = false;
-                    GUIStates.ShowBuildList = false;
-                    GUIStates.ShowBLPlus = false;
-                    _centralWindowPosition.width = 300;
-                    _centralWindowPosition.height = 1;
-                }
             }
             if (rightLC)
             {
@@ -357,72 +297,92 @@ namespace RP0
                     $"Modify the {(activeLC.LCType == LaunchComplexType.Pad ? "launch complex" : "hangar")} to support the current vessel, keeping existing support where possible.{(canModify ? string.Empty : modifyFailTooltip)}"),
                     canModify ? GUI.skin.button : _yellowButton))
                 {
-                    SpaceCenterManagement.Instance.EditorRecalculation();
-                    if (EditorLogic.fetch.ship.parts.Count == 0)
-                    {
-                        ShowBuildVesselFirstDialog();
-                    }
-                    else
-                    {
-                        SetFieldsFromVesselKeepOld(SpaceCenterManagement.Instance.EditorVessel, activeLC);
-
-                        _wasShowBuildList = GUIStates.ShowBuildList;
-                        GUIStates.ShowModifyLC = true;
-                        GUIStates.ShowBuildList = false;
-                        GUIStates.ShowBLPlus = false;
-                        GUIStates.ShowNewLC = false;
-                        GUIStates.ShowLCResources = false;
-                        _centralWindowPosition.width = 300;
-                    }
+                    OpenModifyLC();
                 }
             }
             GUILayout.EndHorizontal();
         }
 
+        /// <summary>
+        /// Opens the Modify Launch Complex window for the active LC, sized for the vessel in the editor.
+        /// Asks for a vessel first when the editor has none.
+        /// </summary>
+        /// <param name="fromLCManagement">The Launch Complexes window closes, and opens again when the Modify LC window closes.</param>
+        public static void OpenModifyLC(bool fromLCManagement = false)
+        {
+            if (!TryOpenModifyLC(fromLCManagement))
+                ShowBuildVesselFirstDialog();
+        }
+
+        /// <summary>
+        /// Opens the New Launch Complex window sized for the vessel in the editor, with a margin for upgrades.
+        /// </summary>
+        /// <returns>False, and opens nothing, when the editor holds no vessel</returns>
+        public static bool TryOpenNewLCForEditorVessel()
+        {
+            // The window is filled from EditorVessel, which can lag behind a ship that was just loaded.
+            if (!EditorIntegration.UpdateVesselForLC())
+                return false;
+
+            SetFieldsFromVessel(SpaceCenterManagement.Instance.EditorVessel);
+
+            _reopenLCManagement = false;
+            _wasShowBuildList = GUIStates.ShowBuildList;
+            GUIStates.ShowNewLC = true;
+            GUIStates.ShowLCResources = false;
+            GUIStates.ShowModifyLC = false;
+            GUIStates.ShowBuildList = false;
+            GUIStates.ShowBLPlus = false;
+            _centralWindowPosition.width = 300;
+            _centralWindowPosition.height = 1;
+            return true;
+        }
+
+        /// <summary>
+        /// Opens the Modify Launch Complex window for the active LC, sized for the vessel in the editor.
+        /// </summary>
+        /// <param name="fromLCManagement">The Launch Complexes window closes, and opens again when the Modify LC window closes.</param>
+        /// <returns>False, and opens nothing, when the editor holds no vessel</returns>
+        public static bool TryOpenModifyLC(bool fromLCManagement = false)
+        {
+            if (!EditorIntegration.UpdateVesselForLC())
+                return false;
+
+            SetFieldsFromVesselKeepOld(SpaceCenterManagement.Instance.EditorVessel, SpaceCenterManagement.Instance.ActiveSC.ActiveLC);
+
+            _reopenLCManagement = fromLCManagement && GUIStates.ShowLCManagement;
+            if (fromLCManagement)
+                GUIStates.ShowLCManagement = false;
+            _wasShowBuildList = GUIStates.ShowBuildList;
+            GUIStates.ShowModifyLC = true;
+            GUIStates.ShowBuildList = false;
+            GUIStates.ShowBLPlus = false;
+            GUIStates.ShowNewLC = false;
+            GUIStates.ShowLCResources = false;
+            _centralWindowPosition.width = 300;
+            return true;
+        }
+
         private static void RenderEditMode()
         {
+            EditorEditReport report = _editorEditReport;
+            report.Update();
             VesselProject editedVessel = SpaceCenterManagement.Instance.EditedVessel;
-            double fullVesselBP = SpaceCenterManagement.Instance.EditorVessel.buildPoints;
-            double bpLeaderEffect = SpaceCenterManagement.Instance.EditorVessel.LeaderEffect * editedVessel.LC.StrategyRateMultiplier;
-            double effic = editedVessel.LC.Efficiency;
-            KCTUtilities.GetShipEditProgress(editedVessel, fullVesselBP, out double newProgressBP, out double originalCompletionPercent, out double newCompletionPercent);
-            GUILayout.Label($"Original: {Math.Max(0, originalCompletionPercent):P2}");
-            GUILayout.Label($"Edited: {newCompletionPercent:P2}");
-            
-            double rateWithCurEngis = KCTUtilities.GetBuildRate(editedVessel.LC, SpaceCenterManagement.Instance.EditorVessel.mass, SpaceCenterManagement.Instance.EditorVessel.buildPoints, SpaceCenterManagement.Instance.EditorVessel.humanRated, 0)
-                * effic;
+            GUILayout.Label($"Original: {report.OriginalCompletion:P2}");
+            GUILayout.Label($"Edited: {report.NewCompletion:P2}");
 
-            RenderBuildRateInputRow(fullVesselBP, rateWithCurEngis);
+            RenderBuildRateInputRow(report.BuildPoints, report.RateWithCurrentEngineers);
 
-            if (double.TryParse(BuildRateForDisplay, out double bR))
+            report.UpdateRate(EditorIntegration.ParseRate(report.RateWithCurrentEngineers));
+            if (report.HasRate)
             {
-                double startingEff = effic;
-                double rolloutEff = effic;
-                int idx = editedVessel.LC.BuildList.IndexOf(editedVessel);
-                if (idx != -1 && bR > 0d && effic < LCEfficiency.MaxEfficiency)
-                {
-                    double brTrue = bR / effic * editedVessel.LC.StrategyRateMultiplier;
-                    for (int i = 0; i < idx; ++i)
-                    {
-                        VesselProject ship = editedVessel.LC.BuildList[i];
-                        ship.CalculateTimeLeftForBuildRate(ship.buildPoints - ship.progress, brTrue * ship.LeaderEffect, startingEff, out startingEff);
-                    }
-                }
-
-                double buildPoints = Math.Abs(fullVesselBP - newProgressBP);
-                double buildTime = bR > 0d
-                    ? (effic >= LCEfficiency.MaxEfficiency
-                        ? buildPoints / (bR * bpLeaderEffect)
-                        : editedVessel.CalculateTimeLeftForBuildRate(buildPoints, bR / effic * bpLeaderEffect, startingEff, out rolloutEff))
-                    : double.NaN;
-                GUILayout.Label(new GUIContent($"Remaining: {RP0DTUtils.GetFormattedTime(buildTime, 0, false)}", 
-                    idx == -1 ? "Time left takes efficiency increase into account based on assuming vessel will be placed at head of integration list" :
+                GUILayout.Label(new GUIContent($"Remaining: {RP0DTUtils.GetFormattedTime(report.RemainingTime, 0, false)}",
+                    !report.IsInIntegrationList ? "Time left takes efficiency increase into account based on assuming vessel will be placed at head of integration list" :
                     "Time left takes efficiency increase into account based on vessel's current place in the integration list"));
 
-                if (SpaceCenterManagement.EditorRolloutBP > 0)
+                if (report.HasRollout)
                 {
-                    double rolloutBR = bR * CachedRolloutRateLeader;
-                    GUILayout.Label($"Rollout Time: {RP0DTUtils.GetFormattedTime(SpaceCenterManagement.EditorRolloutBP / (rolloutBR / effic * rolloutEff) , 0, false)} at {rolloutEff:P0}");
+                    GUILayout.Label($"Rollout Time: {RP0DTUtils.GetFormattedTime(report.RolloutTime, 0, false)} at {report.RolloutEfficiency:P0}");
                 }
             }
             else
@@ -431,11 +391,10 @@ namespace RP0
             }
 
             GUILayout.BeginHorizontal();
-            VesselProject curVessel = SpaceCenterManagement.Instance.EditorVessel;
-            if (curVessel.LC != null && (EditorDriver.editorFacility == EditorFacility.SPH || (curVessel.LC.IsHumanRated && !curVessel.humanRated)))
+            if (report.ShowEngineerCap)
             {
                 GUILayout.Label("Engineer Cap:");
-                GUILayout.Label(curVessel.LC.MaxEngineersFor(curVessel).ToString(), GetLabelRightAlignStyle());
+                GUILayout.Label(report.EngineerCap.ToString(), GetLabelRightAlignStyle());
             }
             else
             {
@@ -450,85 +409,40 @@ namespace RP0
             }
             if (GUILayout.Button("Cancel Edits"))
             {
-                RP0Debug.Log("Edits cancelled.");
-                SpaceCenterManagement.ClearVesselEditMode();
-
-                HighLogic.LoadScene(GameScenes.SPACECENTER);
+                EditorIntegration.CancelEdits();
             }
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Simulate"))
-            {
-                _simulationConfigPosition.height = 1;
-                EditorLogic.fetch.Lock(true, true, true, "KCTGUILock");
-                GUIStates.ShowSimConfig = true;
-
-                SpaceCenterManagement.Instance.LaunchedVessel = new VesselProject(EditorLogic.fetch.ship, EditorLogic.fetch.launchSiteName, EditorLogic.FlagURL, true);
-                SpaceCenterManagement.Instance.LaunchedVessel.LCID = editedVessel.LC.ID; // should already be correct, but just in case.
-            }
+                OpenSimulationConfig(editedVessel);
             GUILayout.EndHorizontal();
 
-            if (!SpaceCenterManagement.Instance.EditorVessel.AreTanksFull() &&
+            if (EditorIntegration.CanFillTanks &&
                 GUILayout.Button("Fill Tanks"))
             {
-                foreach (Part p in EditorLogic.fetch.ship.parts)
-                {
-                    //fill as part prefab would be filled?
-                    if (KCTUtilities.PartIsProcedural(p))
-                    {
-                        foreach (PartResource rsc in p.Resources)
-                        {
-                            if ((Database.ResourceInfo.LCResourceTypes.ValueOrDefault(rsc.resourceName) & LCResourceType.Fuel) != 0 && rsc.flowState)
-                            {
-                                rsc.amount = rsc.maxAmount;
-                            }
-                        }
-                    }
-                    else
-                    {
-                        foreach (PartResource rsc in p.Resources)
-                        {
-                            if ((Database.ResourceInfo.LCResourceTypes.ValueOrDefault(rsc.resourceName) & LCResourceType.Fuel) != 0 && rsc.flowState)
-                            {
-                                PartResource templateRsc = p.partInfo.partPrefab.Resources.FirstOrDefault(r => r.resourceName == rsc.resourceName);
-                                if (templateRsc != null)
-                                    rsc.amount = templateRsc.amount;
-                            }
-                        }
-                    }
-                }
-                GameEvents.onEditorShipModified.Fire(EditorLogic.fetch.ship);
+                EditorIntegration.FillTanks();
             }
-
-            //RenderMergeSection(ship);
         }
 
         private static void RenderBuildRateInputRow(double buildPoints, double rateWithCurEngis)
         {
-            if (BuildRateForDisplay == null)
-                BuildRateForDisplay = rateWithCurEngis.ToString();
+            EditorIntegration.ParseRate(rateWithCurEngis);
 
             GUILayout.BeginHorizontal();
             GUILayout.Label("Integration at");
 
-            BuildRateForDisplay = GUILayout.TextField(BuildRateForDisplay, GUILayout.Width(75));
+            EditorIntegration.RateText = GUILayout.TextField(EditorIntegration.RateText, GUILayout.Width(75));
             GUILayout.Label(" BP/s:");
 
-            double bR;
             if (GUILayout.Button(_gcCurBuildRate, GUILayout.ExpandWidth(false)))
             {
-                bR = rateWithCurEngis;
-                BuildRateForDisplay = bR.ToString();
+                EditorIntegration.ResetRate();
             }
 
             if (GUILayout.Button(_gcMaxBuildRate, GUILayout.ExpandWidth(false)))
             {
-                var ship = SpaceCenterManagement.Instance.EditorVessel;
-                var deltaToMaxEngineers = int.MaxValue - SpaceCenterManagement.Instance.ActiveSC.ActiveLC.Engineers;
-                bR = KCTUtilities.GetBuildRate(SpaceCenterManagement.Instance.ActiveSC.ActiveLC, ship.mass, buildPoints, ship.humanRated, deltaToMaxEngineers)
-                    * SpaceCenterManagement.Instance.ActiveSC.ActiveLC.Efficiency;
-                BuildRateForDisplay = bR.ToString();
+                EditorIntegration.UseMaxEngineersRate(buildPoints);
             }
 
             GUILayout.EndHorizontal();

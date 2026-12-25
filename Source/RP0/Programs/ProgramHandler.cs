@@ -307,7 +307,7 @@ namespace RP0.Programs
             double programBudget = 0d;
             foreach (Program p in ActivePrograms)
             {
-                programBudget += p.GetFundsForFutureTimestamp(Planetarium.GetUniversalTime() + utOffset) - p.GetFundsForFutureTimestamp(Planetarium.GetUniversalTime());
+                programBudget += p.GetFundsOverTime(utOffset);
             }
             return programBudget;
         }

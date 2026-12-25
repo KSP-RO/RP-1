@@ -11,8 +11,6 @@ namespace RP0
         public const int MinEngineersConst = 1;
         public const int EngineersPerPacket = 10;
 
-        public double accumEffic = 0d; // for UI use
-
         [Persistent(name = "LCName")]
         public string Name;
         [Persistent(name = "id")]
@@ -122,6 +120,17 @@ namespace RP0
         public static string SupportedSizeAsPrettyTextCalc(Vector3 size) => size.y == float.MaxValue ? "unlimited" : $"{size.z:N0}x{size.x:N0}x{size.y:N0}m";
         public string SupportedSizeAsPrettyText => SupportedSizeAsPrettyTextCalc(SizeMax);
 
+        /// <summary>
+        /// The size limits a diagram of the LC draws, across (x) and up (y): the width and height for a pad, the span and length (seen
+        /// from above) for the hangar. A limit of float.MaxValue is none.
+        /// </summary>
+        public Vector2 DiagramLimits => DiagramAxes(SizeMax);
+
+        /// <summary>A vessel's size on the axes of <see cref="DiagramLimits"/>.</summary>
+        public Vector2 DiagramSize(VesselProject vp) => DiagramAxes(vp.GetShipSize());
+
+        private Vector2 DiagramAxes(Vector3 size) => LCType == LaunchComplexType.Hangar ? new Vector2(size.x, size.z) : new Vector2(size.x, size.y);
+
         private LCSpaceCenter _ksc = null;
 
         public LCSpaceCenter KSC => _ksc;
@@ -212,6 +221,55 @@ namespace RP0
         public bool IsEmpty => LCType == LaunchComplexType.Hangar && BuildList.Count == 0 && Warehouse.Count == 0 && Engineers == 0 && LCData.StartingHangar.Compare(this);
 
         public bool IsActive => BuildList.Count > 0 || GetAllLCOps().Any(op => !op.IsComplete() && op.KeepsLCActive);
+
+        public enum EfficiencyGainState { Gaining, NotOperational, AtMax, NoEngineers, Idle, Rushing, Hangar }
+
+        /// <summary>
+        /// Whether this LC's efficiency grows right now, or why not. Uses the same checks as the efficiency gain in
+        /// <see cref="SpaceCenterManagement"/>.
+        /// </summary>
+        internal EfficiencyGainState EfficiencyGain
+        {
+            get
+            {
+                if (LCType == LaunchComplexType.Hangar)
+                    return EfficiencyGainState.Hangar;
+                if (!IsOperational)
+                    return EfficiencyGainState.NotOperational;
+                if (Efficiency >= LCEfficiency.MaxEfficiency)
+                    return EfficiencyGainState.AtMax;
+                if (Engineers == 0)
+                    return EfficiencyGainState.NoEngineers;
+                if (!IsActive)
+                    return EfficiencyGainState.Idle;
+                if (IsRushing)
+                    return EfficiencyGainState.Rushing;
+                return EfficiencyGainState.Gaining;
+            }
+        }
+
+        /// <summary>Where efficiency is between the tech minimum (0) and the tech maximum (1).</summary>
+        internal double EfficiencyTowardMax
+        {
+            get
+            {
+                double range = LCEfficiency.MaxEfficiency - LCEfficiency.MinEfficiency;
+                if (range <= 0d)
+                    return 1d;
+                return UtilMath.Clamp01((Efficiency - LCEfficiency.MinEfficiency) / range);
+            }
+        }
+
+        /// <summary>
+        /// Efficiency after <paramref name="seconds"/> of work at the current engineer count, without rushing.
+        /// Ignores gain shared from other LCs, so it can come out a little low.
+        /// </summary>
+        internal double PredictEfficiencyAfterWork(double seconds)
+        {
+            if (EfficiencySource == null || MaxEngineers <= 0)
+                return Efficiency;
+            return EfficiencySource.PredictEfficiency(seconds, Engineers / (double)MaxEngineers);
+        }
         public bool CanDismantle => CanModifyButton;
         public bool CanModifyButton => BuildList.Count == 0 && Warehouse.Count == 0 &&
                                        !Recon_Rollout.Any(r => r.RRType != ReconRolloutProject.RolloutReconType.Reconditioning) &&
@@ -264,6 +322,108 @@ namespace RP0
 
             RP0Debug.Log($"Build rate for {Name} = {_rate:N3}, capped {_rateHRCapped:N3}");
         }
+
+        /// <summary>
+        /// Turns rush integration on or off and updates the rates and upkeep.
+        /// </summary>
+        public void SetRushing(bool rushing)
+        {
+            if (rushing == IsRushing)
+                return;
+
+            IsRushing = rushing;
+            KCTUtilities.ChangeEngineers(this, 0);
+        }
+
+        /// <summary>
+        /// Moves a vessel up the integration list by one place, or to the top. Nothing happens when it isn't in the list any more.
+        /// </summary>
+        public void MoveUpInBuildList(VesselProject vessel, bool toTop) => MoveUpInBuildList(BuildList.IndexOf(vessel), toTop);
+
+        /// <summary>
+        /// Moves a vessel down the integration list by one place, or to the bottom. Nothing happens when it isn't in the list any more.
+        /// </summary>
+        public void MoveDownInBuildList(VesselProject vessel, bool toBottom) => MoveDownInBuildList(BuildList.IndexOf(vessel), toBottom);
+
+        /// <summary>
+        /// Moves a vessel up the integration list by one place, or to the top.
+        /// </summary>
+        public void MoveUpInBuildList(int index, bool toTop)
+        {
+            if (index <= 0 || index >= BuildList.Count)
+                return;
+
+            VesselProject b = BuildList[index];
+            BuildList.RemoveAt(index);
+            BuildList.Insert(toTop ? 0 : index - 1, b);
+            UpdateBuildListRates();
+        }
+
+        /// <summary>
+        /// Moves a vessel down the integration list by one place, or to the bottom.
+        /// </summary>
+        public void MoveDownInBuildList(int index, bool toBottom)
+        {
+            if (index < 0 || index >= BuildList.Count - 1)
+                return;
+
+            VesselProject b = BuildList[index];
+            BuildList.RemoveAt(index);
+            if (toBottom)
+            {
+                BuildList.Add(b);
+            }
+            else
+            {
+                BuildList.Insert(index + 1, b);
+            }
+            UpdateBuildListRates();
+        }
+
+        /// <summary>
+        /// Moves a vessel to place <paramref name="index"/> of the integration list, counted after it is taken out. False when it
+        /// isn't in the list any more or is already there.
+        /// </summary>
+        public bool MoveInBuildList(VesselProject vessel, int index)
+        {
+            int from = BuildList.IndexOf(vessel);
+            if (from < 0 || index < 0 || index >= BuildList.Count || index == from)
+                return false;
+
+            BuildList.RemoveAt(from);
+            BuildList.Insert(index, vessel);
+            UpdateBuildListRates();
+            return true;
+        }
+
+        private void UpdateBuildListRates()
+        {
+            for (int i = BuildList.Count; i-- > 0;)
+                BuildList[i].UpdateBuildRate();
+        }
+
+        /// <summary>
+        /// Moves a vessel to the top of the integration list. False if the vessel isn't in the list.
+        /// </summary>
+        public bool MoveToTopOfBuildList(VesselProject vp)
+        {
+            if (!BuildList.Remove(vp))
+                return false;
+
+            BuildList.Insert(0, vp);
+            RecalculateBuildRates();
+            return true;
+        }
+
+        public void CancelVesselRepair(VesselRepairProject repair)
+        {
+            VesselRepairs.Remove(repair);
+        }
+
+        /// <summary>
+        /// A pad can be dismantled while the LC has another operational pad.
+        /// </summary>
+        public bool CanDismantlePad(LCLaunchPad pad) => LaunchPadCount > 1 && pad.isOperational;
 
         public void SwitchToPrevLaunchPad() => SwitchLaunchPad(false);
         public void SwitchToNextLaunchPad() => SwitchLaunchPad(true);
@@ -494,7 +654,7 @@ namespace RP0
             _strategyRateMultiplier = CurrencyUtils.Rate(LCType == LaunchComplexType.Pad ? TransactionReasonsRP0.RateIntegrationVAB : TransactionReasonsRP0.RateIntegrationSPH);
             _rate = KCTUtilities.GetBuildRate(0, this, IsHumanRated, true);
             _rateHRCapped = KCTUtilities.GetBuildRate(0, this, false, true);
-            KCT_GUI.BuildRateForDisplay = null;
+            EditorIntegration.ResetRate();
         }
     }
 }

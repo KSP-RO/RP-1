@@ -34,6 +34,23 @@ namespace RP0
             return candidate;
         }
 
+        /// <summary>
+        /// Whether a tooled row of a bucket can refit the part: the part must be in the bucket and able to use one of the
+        /// row's materials. Returns null when it can, with the material to switch to; otherwise why not.
+        /// </summary>
+        public static string WhyCantRefit(Part p, string bucketKey, IEnumerable<string> sources, out string targetType)
+        {
+            targetType = null;
+            if (p == null)
+                return "Open a part's PAW (right-click) to enable.";
+            if (!ToolingBuckets.IsPartInBucket(p, bucketKey, out string currentType))
+                return $"{p.partInfo?.title} is a {currentType ?? "non-tank"} part -- switch to its bucket to refit.";
+            targetType = PickRfType(p, sources);
+            if (targetType == null)
+                return $"{p.partInfo?.title} can't use any material this tooling is for (tech-locked or incompatible).";
+            return null;
+        }
+
         /// <summary>Returns the part's current RF tank type if it has a ModuleFuelTanks, else null.</summary>
         public static string CurrentTankType(Part p)
         {

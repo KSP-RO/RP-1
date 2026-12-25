@@ -1516,7 +1516,7 @@
         "engine_config": "BE4",
         "upgrade": false,
         "entry_cost_mods": "0, BE-4",
-        "identical_part_name": "",
+        "identical_part_name": "BE-4",
         "module_tags": [
             "EngineLiquidTurbo"
         ]

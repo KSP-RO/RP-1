@@ -1043,6 +1043,27 @@
     <Content Include="..\GameData\RP-1\Contracts\Small Bodies Flyby\Vesta Flyby.cfg">
       <Link>Contracts\Small Bodies Flyby\Vesta Flyby.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Sun Exploration\CloseFlybySun.cfg">
+      <Link>Contracts\Sun Exploration\CloseFlybySun.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Sun Exploration\InclinedInnerOrbitSun.cfg">
+      <Link>Contracts\Sun Exploration\InclinedInnerOrbitSun.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Sun Exploration\InnerHeliosphereSun.cfg">
+      <Link>Contracts\Sun Exploration\InnerHeliosphereSun.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Sun Exploration\MultiPointSolarObservation.cfg">
+      <Link>Contracts\Sun Exploration\MultiPointSolarObservation.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Sun Exploration\PolarOrbitSun.cfg">
+      <Link>Contracts\Sun Exploration\PolarOrbitSun.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Sun Exploration\PolarOrbitSunExtended.cfg">
+      <Link>Contracts\Sun Exploration\PolarOrbitSunExtended.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Sun Exploration\SolarWindSampleReturn.cfg">
+      <Link>Contracts\Sun Exploration\SolarWindSampleReturn.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Uranus Moon Landings\Ariel Landing.cfg">
       <Link>Contracts\Uranus Moon Landings\Ariel Landing.cfg</Link>
     </Content>

@@ -176,6 +176,54 @@
     <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Applications 2\TundraRepeatComSats.cfg">
       <Link>Contracts\Earth Commercial Applications 2\TundraRepeatComSats.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Crew\CC_Circumlunar.cfg">
+      <Link>Contracts\Earth Commercial Crew\CC_Circumlunar.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Crew\CC_CrewRotation.cfg">
+      <Link>Contracts\Earth Commercial Crew\CC_CrewRotation.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Crew\CC_CrewRotationRep.cfg">
+      <Link>Contracts\Earth Commercial Crew\CC_CrewRotationRep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Crew\CC_DemoCrewed.cfg">
+      <Link>Contracts\Earth Commercial Crew\CC_DemoCrewed.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Crew\CC_DemoUncrewed.cfg">
+      <Link>Contracts\Earth Commercial Crew\CC_DemoUncrewed.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Crew\CC_Polar.cfg">
+      <Link>Contracts\Earth Commercial Crew\CC_Polar.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Development\CLD_BioSat.cfg">
+      <Link>Contracts\Earth Commercial Development\CLD_BioSat.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Development\CLD_ComSat.cfg">
+      <Link>Contracts\Earth Commercial Development\CLD_ComSat.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Development\CLD_ComSatRep.cfg">
+      <Link>Contracts\Earth Commercial Development\CLD_ComSatRep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Development\CLD_FirstSat.cfg">
+      <Link>Contracts\Earth Commercial Development\CLD_FirstSat.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Development\CLD_ReentryTest.cfg">
+      <Link>Contracts\Earth Commercial Development\CLD_ReentryTest.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Development\CLD_SSO.cfg">
+      <Link>Contracts\Earth Commercial Development\CLD_SSO.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Transport\COT_Demo.cfg">
+      <Link>Contracts\Earth Commercial Transport\COT_Demo.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Transport\COT_LowGReentry.cfg">
+      <Link>Contracts\Earth Commercial Transport\COT_LowGReentry.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Transport\COT_Resupply.cfg">
+      <Link>Contracts\Earth Commercial Transport\COT_Resupply.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Commercial Transport\COT_ResupplyRep.cfg">
+      <Link>Contracts\Earth Commercial Transport\COT_ResupplyRep.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Earth Crewed\CrewedScienceBasic.cfg">
       <Link>Contracts\Earth Crewed\CrewedScienceBasic.cfg</Link>
     </Content>
@@ -788,6 +836,21 @@
     <Content Include="..\GameData\RP-1\Contracts\Mercury Exploration\Mercury Rover.cfg">
       <Link>Contracts\Mercury Exploration\Mercury Rover.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Commercial Payload\CLPS_LanderRep.cfg">
+      <Link>Contracts\Moon Commercial Payload\CLPS_LanderRep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Commercial Payload\CLPS_LunarComNetwork.cfg">
+      <Link>Contracts\Moon Commercial Payload\CLPS_LunarComNetwork.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Commercial Payload\CLPS_LunarNavNetwork.cfg">
+      <Link>Contracts\Moon Commercial Payload\CLPS_LunarNavNetwork.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Commercial Payload\CLPS_PrecisionLanding.cfg">
+      <Link>Contracts\Moon Commercial Payload\CLPS_PrecisionLanding.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Moon Commercial Payload\CLPS_SouthPoleRover.cfg">
+      <Link>Contracts\Moon Commercial Payload\CLPS_SouthPoleRover.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Moon Crewed\CrewedLunarFlyby.cfg">
       <Link>Contracts\Moon Crewed\CrewedLunarFlyby.cfg</Link>
     </Content>
@@ -958,6 +1021,9 @@
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Pluto Landings\Pluto Rover.cfg">
       <Link>Contracts\Pluto Landings\Pluto Rover.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Records\2000_Gate.cfg">
+      <Link>Contracts\Records\2000_Gate.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Contracts\Records\AltRecord.cfg">
       <Link>Contracts\Records\AltRecord.cfg</Link>

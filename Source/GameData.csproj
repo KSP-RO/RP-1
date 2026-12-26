@@ -305,6 +305,15 @@
     <Content Include="..\GameData\RP-1\Contracts\Earth Observation 3\EOS3Nimbus7.cfg">
       <Link>Contracts\Earth Observation 3\EOS3Nimbus7.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Reusable Rockets\Reuse_ExpandedHop.cfg">
+      <Link>Contracts\Earth Reusable Rockets\Reuse_ExpandedHop.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Reusable Rockets\Reuse_Hop.cfg">
+      <Link>Contracts\Earth Reusable Rockets\Reuse_Hop.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Earth Reusable Rockets\Reuse_SuborbitalHop.cfg">
+      <Link>Contracts\Earth Reusable Rockets\Reuse_SuborbitalHop.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Earth Satellites\ComTestSat.cfg">
       <Link>Contracts\Earth Satellites\ComTestSat.cfg</Link>
     </Content>

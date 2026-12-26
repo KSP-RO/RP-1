@@ -179,6 +179,7 @@
     <Compile Include="Harmony\CustomBarnKit.cs" />
     <Compile Include="Addons\LoadingScreenChanger.cs" />
     <Compile Include="Settings\SpaceCenterSettings.cs" />
+    <Compile Include="Settings\RecoveryTechSettings.cs" />
     <Compile Include="Maintenance\MaintenanceHandler.cs" />
     <Compile Include="Crew\CrewHandler.cs" />
     <Compile Include="Settings\GameParameters.cs" />
@@ -286,6 +287,7 @@
     <Compile Include="SpaceCenter\LaunchComplex\LCLaunchPad.cs" />
     <Compile Include="Utilities\KCTWarpController.cs" />
     <Compile Include="Utilities\Formula.cs" />
+    <Compile Include="Utilities\FormulaCore.cs" />
     <Compile Include="SpaceCenter\Projects\ReconRolloutProject.cs" />
     <Compile Include="Settings\KCTSettings.cs" />
     <Compile Include="Settings\SCMSaveSettings.cs" />

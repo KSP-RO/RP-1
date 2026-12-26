@@ -1,18 +1,19 @@
-﻿using System;
-using System.Reflection;
+﻿using KSP.Localization;
+using KSP.UI.Screens;
+using ROUtils;
+using ROUtils.DataTypes;
+using RP0.UI;
+using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using ToolbarControl_NS;
 using UniLinq;
 using UnityEngine;
-using ROUtils.DataTypes;
-using ToolbarControl_NS;
-using KSP.UI.Screens;
-using System.Collections;
-using System.IO;
 using UnityEngine.Profiling;
 using UnityEngine.UI;
-using RP0.UI;
-using KSP.Localization;
-using ROUtils;
+using static RP0.KCTUtilities;
 
 namespace RP0
 {
@@ -36,6 +37,10 @@ namespace RP0
         public static double EditorRolloutCost = 0;
         public static double EditorReconditionCost = 0;
         public static double EditorRolloutBP = 0;
+        public static double EditorRefurbishmentCost = 0;
+        public static double EditorRefurbishmentBP = 0;
+        /// <summary>Funds charged (negative: refunded) for parts when saving the current edit.</summary>
+        public static double EditorPartCostDelta = 0;
         public static double EditorUnlockCosts = 0;
         public static double EditorToolingCosts = 0;
         public static List<string> EditorRequiredTechs = new List<string>();
@@ -48,6 +53,7 @@ namespace RP0
         public static void Reset()
         {
             VesselErrorAlerted = false;
+            Database.SettingsRecovery.ResetToBase();
 
             KCT_GUI.ResetFormulaRateHolders();
             KCT_GUI.ResetShowFirstRunAgain();
@@ -56,8 +62,13 @@ namespace RP0
         public static void ClearVesselEditMode()
         {
             EditorShipEditingMode = false;
+            EditorPartCostDelta = 0;
             Instance.EditedVessel = new VesselProject();
             Instance.MergedVessels.Clear();
+            Instance.MergedRootParts.Clear();
+            Instance.matchingParts.Clear();
+            Instance.nonmatchingParts.Clear();
+            KCT_GUI.ResetEditMode();
 
             InputLockManager.RemoveControlLock("KCTEditExit");
             InputLockManager.RemoveControlLock("KCTEditLoad");
@@ -97,7 +108,7 @@ namespace RP0
         [KSPField(isPersistant = true)] public bool DontShowFirstRunAgain = false;
         #endregion
 
-        public const int VERSION = 10;
+        public const int VERSION = 11;
         private bool _pendingAirlaunchUpgrade;
         [KSPField(isPersistant = true)] public int LoadedSaveVersion = VERSION;
 
@@ -151,8 +162,10 @@ namespace RP0
 
         public bool DoingVesselRepair;
 
-        public bool MergingAvailable;
+        public bool MergingAvailable => EditorShipEditingMode && EditedVessel.IsFinished;
         public List<VesselProject> MergedVessels = new List<VesselProject>();
+        /// <summary>persistentId of the root part spawned for each merged vessel, by shipID.</summary>
+        public Dictionary<Guid, uint> MergedRootParts { get; } = new Dictionary<Guid, uint>();
 
         private Button.ButtonClickedEvent _recoverCallback, _flyCallback;
         private SpaceTracking _trackingStation;
@@ -173,6 +186,11 @@ namespace RP0
         public VesselProject EditorVessel = new VesselProject("temp", "LaunchPad", 0d, 0d, string.Empty, 0f, EditorFacility.VAB, false);
         public Guid PreEditorSwapLCID = Guid.Empty;
         public bool IsLaunchSiteControllerDisabled;
+        public double editProgressBP; // Mildly computationally heavy. Only valid when editing a craft.
+        public double oldEditProgressPercentage;
+        public double newEditProgressPercentage;
+        public List<Part> matchingParts { get; } = new List<Part>();
+        public Dictionary<Part, PartCompareResult> nonmatchingParts { get; } = new Dictionary<Part, PartCompareResult>();
 
         private bool _isFlightReady;
         private bool _isSimGSTechLevelApplied;
@@ -621,6 +639,31 @@ namespace RP0
                     if (LoadedSaveVersion < 9)
                     {
                         KCTUtilities.RefreshGroundStationActiveState();
+                    }
+
+                    // Recovery BP used to be engineer BP; it is now the distance hauled at m/s.
+                    // Keep the fraction already done. Old recoveries stay free and skip refurbishment.
+                    if (LoadedSaveVersion < 11)
+                    {
+                        foreach (var ksc in KSCs)
+                        {
+                            foreach (var lc in ksc.LaunchComplexes)
+                            {
+                                foreach (var rr in lc.Recon_Rollout)
+                                {
+                                    if (rr.RRType != ReconRolloutProject.RolloutReconType.Recovery || rr.BP <= 0d)
+                                        continue;
+                                    double distance = KCTUtilities.FindVPByID(lc, rr.AssociatedIdAsGuid)?.kscDistance ?? 0d;
+                                    // Some test builds already saved the distance as version 10, leave those alone
+                                    if (Math.Abs(rr.BP - distance) <= distance * 1e-5d)
+                                        continue;
+                                    double fraction = rr.progress / rr.BP;
+                                    rr.BP = distance;
+                                    rr.progress = distance * fraction;
+                                    rr.skipRefurbishment = true;
+                                }
+                            }
+                        }
                     }
 
                     // This upgrades to new payloads
@@ -1107,7 +1150,9 @@ namespace RP0
             {
                 if (rr.RRType == ReconRolloutProject.RolloutReconType.Rollout ||
                     rr.RRType == ReconRolloutProject.RolloutReconType.Reconditioning ||
-                    rr.RRType == ReconRolloutProject.RolloutReconType.AirlaunchMount)
+                    rr.RRType == ReconRolloutProject.RolloutReconType.AirlaunchMount ||
+                    rr.RRType == ReconRolloutProject.RolloutReconType.Recovery ||
+                    rr.RRType == ReconRolloutProject.RolloutReconType.Refurbishment)
                 {
                     double t = rr.GetTimeLeft();
                     double fac = 1d;
@@ -1851,6 +1896,20 @@ namespace RP0
             if (EditorShipEditingMode)
             {
                 EditorVessel.LCID = EditedVessel.LCID;
+
+                // A merged vessel whose parts were deleted or undone is no longer used up by the edit.
+                // persistentId, not Part, because undo recreates the Part objects.
+                MergedVessels.RemoveAll(mv => !MergedRootParts.TryGetValue(mv.shipID, out uint rootId) ||
+                                              (!ship.parts.Exists(p => p.persistentId == rootId) &&
+                                               EditorLogic.SelectedPart?.persistentId != rootId));
+
+                KCTUtilities.GetShipEditProgress(EditedVessel, EditorVessel.buildPoints, out editProgressBP, out oldEditProgressPercentage, out newEditProgressPercentage);
+
+                // Mirrors KCTUtilities.TrySaveShipEdits / SaveShipEdits
+                double usedShipsCost = EditedVessel.GetTotalCost();
+                foreach (VesselProject v in MergedVessels)
+                    usedShipsCost += v.GetTotalCost();
+                EditorPartCostDelta = EditorVessel.cost - usedShipsCost;
             }
             else
             {
@@ -1911,6 +1970,10 @@ namespace RP0
                 EditorRolloutBP = 0;
             }
 
+            // Both VAB and SPH vessels can be recovered and refurbished
+            EditorRefurbishmentCost = Formula.GetRefurbishmentCost(EditorVessel);
+            EditorRefurbishmentBP = Formula.GetRefurbishmentBP(EditorVessel);
+
             Tuple<float, List<string>> unlockInfo = KCTUtilities.GetVesselUnlockInfo(ship);
             EditorUnlockCosts = unlockInfo.Item1;
             EditorRequiredTechs = unlockInfo.Item2;
@@ -1964,6 +2027,7 @@ namespace RP0
         public void RecalculateBuildRates()
         {
             LCEfficiency.RecalculateConstants();
+            Database.SettingsRecovery.RecalculateAndApply();
 
             foreach (var ksc in KSCs)
                 ksc.RecalculateBuildRates(true);
@@ -2074,6 +2138,8 @@ namespace RP0
                         vp.launchSiteIndex = -1;
                     }
                     Profiler.EndSample();
+
+                    QueueRefurbishmentIfRecovered(currentLC, rr);
                 }
 
                 for (int i = currentLC.VesselRepairs.Count; i-- > 0;)
@@ -2089,16 +2155,33 @@ namespace RP0
             }
             else
             {
-                // Process reconditioning even for LCs that have no engineers or are inactive
+                // Process non-blocking ops
                 for (int i = currentLC.Recon_Rollout.Count; i-- > 0;)
                 {
                     var rr = currentLC.Recon_Rollout[i];
-                    if (rr.RRType == ReconRolloutProject.RolloutReconType.Reconditioning)
+                    if (!rr.IsBlocking)
+                    {
                         rr.IncrementProgress(UTDiff);
+                        QueueRefurbishmentIfRecovered(currentLC, rr);
+                    }
                 }
             }
 
             currentLC.Recon_Rollout.RemoveAll(rr => rr.RRType != ReconRolloutProject.RolloutReconType.Rollout && rr.RRType != ReconRolloutProject.RolloutReconType.AirlaunchMount && rr.IsComplete());
+        }
+
+        private static void QueueRefurbishmentIfRecovered(LaunchComplex lc, ReconRolloutProject rr)
+        {
+            if (rr.RRType != ReconRolloutProject.RolloutReconType.Recovery || !rr.IsComplete() || rr.skipRefurbishment)
+                return;
+
+            if (KCTUtilities.FindVPByID(rr.LC, rr.AssociatedIdAsGuid) is VesselProject vp)
+            {
+                lc.Recon_Rollout.Add(rr.CreateFollowOnRefurbishment(vp));
+                // The Edit button is hidden until refurbishment finishes, so this is safe to set now.
+                vp.refurbished = true;
+                RP0Debug.Log($"Initiated follow-on refurbishment for {vp.shipName}");
+            }
         }
 
         #endregion
@@ -2234,46 +2317,7 @@ namespace RP0
             }
 
             Vessel v = FlightGlobals.ActiveVessel;
-            bool isSPHAllowed = KCTUtilities.IsSphRecoveryAvailable(v);
-            bool isVABAllowed = KCTUtilities.IsVabRecoveryAvailable(v);
-            var options = new List<DialogGUIBase>();
-            if (!v.isEVA)
-            {
-                string nodeTitle = ResearchAndDevelopment.GetTechnologyTitle(Database.SettingsSC.VABRecoveryTech);
-                string techLimitText = string.IsNullOrEmpty(nodeTitle) ? string.Empty :
-                                       $"\nAdditionally requires {nodeTitle} tech node to be researched (unless the vessel is in Prelaunch state).";
-                string genericReuseText = "Allows the vessel to be launched again after a short recovery delay.";
-
-                options.Add(new DialogGUIButtonWithTooltip("Recover to SPH", RecoverToSPH)
-                {
-                    OptionInteractableCondition = () => isSPHAllowed,
-                    tooltipText = isSPHAllowed ? genericReuseText : "Can only be used when the vessel was built in SPH."
-                });
-
-                options.Add(new DialogGUIButtonWithTooltip("Recover to VAB", RecoverToVAB)
-                {
-                    OptionInteractableCondition = () => isVABAllowed,
-                    tooltipText = isVABAllowed ? genericReuseText : $"Can only be used when the vessel was built in VAB.{techLimitText}"
-                });
-
-                options.Add(new DialogGUIButtonWithTooltip("Normal recovery", DoNormalRecoveryInFlight)
-                {
-                    tooltipText = "Vessel will be scrapped and the total value of recovered parts will be refunded."
-                });
-
-                if (TFInterop.HasSupportForReset && v.GetVesselBuiltAt() != EditorFacility.SPH &&
-                    TFInterop.VesselHasFailedParts(v) && FindRepairForVessel(v) == null)
-                {
-                    options.Add(new DialogGUIButtonWithTooltip("Repair failures", QueueRepairFailures)
-                    {
-                        tooltipText = "Repair all failures without leaving the flight scene.\nUse the \"Space Center Management\" window to track the time this process takes."
-                    });
-                }
-            }
-            else
-            {
-                options.Add(new DialogGUIButtonWithTooltip("Recover", DoNormalRecoveryInFlight));
-            }
+            List<DialogGUIBase> options = BuildRecoveryOptions(v);
 
             options.Add(new DialogGUIButton("Cancel", () => { }));
 
@@ -2282,10 +2326,7 @@ namespace RP0
             if (pausedByDialog)
                 FlightDriver.SetPause(true, postScreenMessage: false);
 
-            var diag = new MultiOptionDialog("RecoverVesselPopup",
-                string.Empty,
-                "Recover vessel",
-                null, options: options.ToArray());
+            var diag = new MultiOptionDialog("RecoverVesselPopup", string.Empty, "Recover vessel", null, options: options.ToArray());
             PopupDialog popup = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), diag, false, HighLogic.UISkin).HideGUIsWhilePopup();
 
             if (pausedByDialog)
@@ -2298,6 +2339,99 @@ namespace RP0
                         FlightDriver.SetPause(false, postScreenMessage: false);
                 });
             }
+        }
+
+        private List<DialogGUIBase> BuildRecoveryOptions(Vessel v)
+        {
+            var options = new List<DialogGUIBase>();
+
+            if (v.isEVA)
+            {
+                options.Add(new DialogGUIButtonWithTooltip("Recover", DoNormalRecoveryInFlight));
+                return options;
+            }
+
+            bool isSPHAllowed = KCTUtilities.IsSphRecoveryAvailable(v);
+            bool isVABAllowed = KCTUtilities.IsVabRecoveryAvailable(v);
+
+            options.Add(new DialogGUIButtonWithTooltip("Recover to SPH", RecoverToSPH)
+            {
+                OptionInteractableCondition = () => isSPHAllowed,
+                tooltipText = isSPHAllowed ? GenerateReuseTooltip(v, ProjectType.SPH) : "Can only be used when the vessel was built in SPH."
+            });
+
+            options.Add(new DialogGUIButtonWithTooltip("Recover to VAB", RecoverToVAB)
+            {
+                OptionInteractableCondition = () => isVABAllowed,
+                tooltipText = isVABAllowed ? GenerateReuseTooltip(v, ProjectType.VAB) : "Can only be used when the vessel was built in VAB."
+            });
+
+            options.Add(new DialogGUIButtonWithTooltip("Normal recovery", DoNormalRecoveryInFlight)
+            {
+                tooltipText = "Vessel will be scrapped and the total value of recovered parts will be refunded."
+            });
+
+            if (CanRepairFailures(v))
+            {
+                options.Add(new DialogGUIButtonWithTooltip("Repair failures", QueueRepairFailures)
+                {
+                    tooltipText = "Repair all failures without leaving the flight scene.\nUse the \"Space Center Management\" window to track the time this process takes."
+                });
+            }
+
+            return options;
+        }
+
+        private string GenerateReuseTooltip(Vessel v, ProjectType projType)
+        {
+            try
+            {
+                return EstimateReuse(v, projType);
+            }
+            catch (Exception ex)
+            {
+                // This is just an estimate, don't let it stop the recovery dialog from opening
+                RP0Debug.LogError($"Error while estimating the reuse cost of {v.vesselName}: {ex}");
+                return "Recovery time and cost could not be estimated.";
+            }
+        }
+
+        private static string EstimateReuse(Vessel v, ProjectType projType)
+        {
+            VesselProject dummyVessel = new VesselProject(v, projType, storeCraft: false);
+            // The constructor takes the mass from the last save, which can still include dropped stages and burnt fuel
+            dummyVessel.mass = v.GetTotalMass();
+
+            // Same LC choice as RecoverActiveVesselToStorage
+            dummyVessel.LCID = v.GetKCTVesselData()?.LCID ?? Guid.Empty;
+            LaunchComplex activeLC = dummyVessel.LC ?? KCTUtilities.FindRecoveryLC(projType);
+            if (activeLC == null)
+                return "No operational LC of matching type to store this vessel.";
+            dummyVessel.LC = activeLC;
+
+            ReconRolloutProject tmpRecover = new ReconRolloutProject(dummyVessel, ReconRolloutProject.RolloutReconType.Recovery, dummyVessel.shipID.ToString());
+            ReconRolloutProject tmpRefurb = new ReconRolloutProject(dummyVessel, ReconRolloutProject.RolloutReconType.Refurbishment, dummyVessel.shipID.ToString());
+
+            // estimate with the most engineers that the craft can use and the LC can hold
+            int maxEngs = Math.Min(activeLC.MaxEngineers, activeLC.MaxEngineersFor(dummyVessel));
+            int delta = maxEngs - activeLC.Engineers;
+            double recoverRate = tmpRecover.GetBuildRate(delta);
+            double refurbRate = tmpRefurb.GetBuildRate(delta);
+
+            double recTime = tmpRecover.BP / recoverRate;
+            double refTime = tmpRefurb.BP / refurbRate;
+
+            return $"Recovery time: {DTUtils.GetColonFormattedTime(recTime, false, 0, false, true)} for {tmpRecover.cost:N0} funds\n" +
+                $"Refurbishment time: {DTUtils.GetColonFormattedTime(refTime, false, 0, false, true)} with {maxEngs} engineers for {tmpRefurb.cost:N0} additional funds\n" +
+                $"Total cost: {tmpRecover.cost + tmpRefurb.cost:N0} funds (engineer salary not included)";
+        }
+
+        private bool CanRepairFailures(Vessel v)
+        {
+            return TFInterop.HasSupportForReset &&
+                   v.GetVesselBuiltAt() != EditorFacility.SPH &&
+                   TFInterop.VesselHasFailedParts(v) &&
+                   FindRepairForVessel(v) == null;
         }
 
         #endregion

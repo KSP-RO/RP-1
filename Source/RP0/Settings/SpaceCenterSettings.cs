@@ -67,14 +67,11 @@ namespace RP0
         public HermiteCurve subsidyCurve = new HermiteCurve();
 
         [Persistent]
-        public string VABRecoveryTech = null;
-        [Persistent]
         public int HireCost = 200;
         [Persistent]
         public double ResearcherIdleSalaryMult = 0.5;
         [Persistent]
-        public double AdditionalPadCostMult = 0.5d, RushRateMult = 1.5d, RushSalaryMult = 2d, EngineerIdleSalaryMult = 0.25, MergingTimePenalty = 0.05d,
-            EffectiveCostPerLiterPerResourceMult = 0.1d;
+        public double AdditionalPadCostMult = 0.5d, RushRateMult = 1.5d, RushSalaryMult = 2d, EngineerIdleSalaryMult = 0.25, PartAdditionTimePenalty = 0.25d, EffectiveCostPerLiterPerResourceMult = 0.1d;
         [Persistent]
         public HermiteCurve EngineerSkillupRate = new HermiteCurve();
         [Persistent]

@@ -1409,6 +1409,12 @@
     <Content Include="..\GameData\RP-1\SCMData\ModuleResetTemplates.cfg">
       <Link>SCMData\ModuleResetTemplates.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\SCMData\RecoveryLevels.cfg">
+      <Link>SCMData\RecoveryLevels.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\SCMData\RefurbishmentLevels.cfg">
+      <Link>SCMData\RefurbishmentLevels.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\SCMData\TechNodeData.cfg">
       <Link>SCMData\TechNodeData.cfg</Link>
     </Content>
@@ -1501,6 +1507,9 @@
     </Content>
     <Content Include="..\GameData\RP-1\Tree\ResourceTechs.cfg">
       <Link>Tree\ResourceTechs.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Tree\ReusabilityTechlevels.cfg">
+      <Link>Tree\ReusabilityTechlevels.cfg</Link>
     </Content>
     <Content Include="..\GameData\RP-1\Tree\RFTechLevels.cfg">
       <Link>Tree\RFTechLevels.cfg</Link>

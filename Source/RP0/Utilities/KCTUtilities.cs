@@ -457,6 +457,9 @@ namespace RP0
         /// <param name="editableShip">Must be the pre-edits (i.e what was initially loaded into the edit session) state of the vessel</param>
         public static void TrySaveShipEdits(VesselProject editableShip)
         {
+            // Recalculate first, so that merged vessels whose parts were deleted in the meantime aren't used up
+            SpaceCenterManagement.Instance.EditorRecalculation();
+
             // Load the current editor state as a fresh BuildListVessel
             string launchSite = EditorLogic.fetch.launchSiteName;
             var postEditShip = new VesselProject(EditorLogic.fetch.ship, launchSite, EditorLogic.FlagURL, true)
@@ -489,6 +492,7 @@ namespace RP0
                 Funding.Instance.AddFunds((float)costDelta, TransactionReasonsRP0.VesselPurchase.Stock());
             }
 
+            // remove merged vessels after validation
             foreach (VesselProject v in SpaceCenterManagement.Instance.MergedVessels)
             {
                 v.RemoveFromBuildList(out _);
@@ -527,6 +531,58 @@ namespace RP0
             HighLogic.LoadScene(GameScenes.SPACECENTER);
         }
 
+        public enum PartCompareResult
+        {
+            EQUAL, NAME_DIFF, COST_DIFF, MASS_DIFF, RESOURCES_DIFF, NOT_PRESENT
+        }
+
+        public static PartCompareResult ComparePart(ConfigNode cn, Part pt)
+        {
+            // confignode from original craft, part from new craft
+            string name = GetPartNameFromNode(cn);
+            if (pt.partInfo.name != name)
+                return PartCompareResult.NAME_DIFF;
+
+            var tags = ModuleTagList.GetTags(pt);
+            if (tags != null && tags.Contains("NoResourceCostMult"))
+            {
+                // if we don't care about the contents, give it a free pass, unless its avionics changed
+                var avionics = pt.FindModuleImplementing<ProceduralAvionics.ModuleProceduralAvionics>();
+                return avionics == null || avionics.HasSameAvionics(cn) ? PartCompareResult.EQUAL : PartCompareResult.COST_DIFF;
+            }
+
+            AvailablePart availablePart = GetAvailablePartByName(name);
+            if (availablePart == null)
+                return PartCompareResult.EQUAL; // no part to compare against, be lenient I guess?
+
+
+            Dictionary<string, double> resourceAmounts = new Dictionary<string, double>();
+            VesselProject.GetPartCostsAndMass(pt, out float dryCostPt, out _, out float dryMassPt, out _, resourceAmounts);
+
+            dryMassPt -= pt.kerbalMass + pt.kerbalInventoryMass + pt.kerbalResourceMass;
+            // ignore kerbal inventory mass, since it's factored in here but isn't in the other function
+
+            ShipConstruction.GetPartCostsAndMass(cn, availablePart, out float dryCost, out _, out float dryMass, out _);
+
+            if ((dryCost == 0 && dryCostPt != 0) || Math.Abs(dryCostPt / dryCost - 1) > 0.00001)
+                return PartCompareResult.COST_DIFF;
+
+            else if ((dryMass == 0 && dryMassPt != 0) || Math.Abs(dryMassPt / dryMass - 1) > 0.00001)
+                return PartCompareResult.MASS_DIFF;
+
+            foreach (ConfigNode rNode in cn.nodes)
+            {
+                if (rNode.name != "RESOURCE")
+                    continue;
+
+                string rName = rNode.GetValue("name");
+                double amt = double.Parse(rNode.GetValue("maxAmount"));
+                if (!resourceAmounts.TryGetValue(rName, out double amtPt) || Math.Abs(amtPt - amt) > 0.00001)
+                    return PartCompareResult.RESOURCES_DIFF;
+            }
+            return PartCompareResult.EQUAL;
+        }
+
         /// <summary>
         /// Calculates how much build progress a vessel keeps after being edited.
         /// </summary>
@@ -534,30 +590,89 @@ namespace RP0
         /// <param name="newTotalBP">Total build points of the vessel after the edits</param>
         public static void GetShipEditProgress(VesselProject ship, double newTotalBP, out double newProgressBP, out double originalCompletionPercent, out double newCompletionPercent)
         {
+            Profiler.BeginSample("RP0GetShipEditProgress");
             double origTotalBP;
             double oldProgressBP;
+            Dictionary<string, HashSet<ConfigNode>> parts = new Dictionary<string, HashSet<ConfigNode>>();
+            SpaceCenterManagement SCM = SpaceCenterManagement.Instance;
 
-            if (SpaceCenterManagement.Instance.MergedVessels.Count == 0)
+            origTotalBP = ship.buildPoints;
+            oldProgressBP = ship.IsFinished ? origTotalBP : ship.progress;
+            foreach (ConfigNode part in ship.ExtractedPartNodes)
             {
-                origTotalBP = ship.buildPoints;
-                oldProgressBP = ship.IsFinished ? origTotalBP : ship.progress;
+                string name = GetPartNameFromNode(part);
+                if (!parts.TryGetValue(name, out HashSet<ConfigNode> nodes))
+                    nodes = parts[name] = new HashSet<ConfigNode>();
+                nodes.Add(part);
             }
-            else
+
+            // Merging is back, and in a small way.
+            if (SCM.MergedVessels.Count > 0)
             {
                 double totalEffectiveCost = ship.effectiveCost;
                 foreach (VesselProject v in SpaceCenterManagement.Instance.MergedVessels)
                 {
                     totalEffectiveCost += v.effectiveCost;
+                    foreach (ConfigNode part in v.ExtractedPartNodes)
+                    {
+                        string name = GetPartNameFromNode(part);
+                        if (!parts.TryGetValue(name, out HashSet<ConfigNode> nodes))
+                            nodes = parts[name] = new HashSet<ConfigNode>();
+                        nodes.Add(part);
+                    }
+                    oldProgressBP += v.IsFinished ? v.buildPoints : v.progress;
                 }
-
-                origTotalBP = oldProgressBP = Formula.GetVesselBuildPoints(totalEffectiveCost);
-                oldProgressBP *= (1 - Database.SettingsSC.MergingTimePenalty);
+                origTotalBP = Formula.GetVesselBuildPoints(totalEffectiveCost);
+                // Intentionally penalise merging by not scaling up progress BP to correspond to the higher total EC.
+                // Do cap it, though.
+                oldProgressBP = Math.Min(origTotalBP, oldProgressBP);
             }
 
-            double totalBPDiff = Math.Abs(newTotalBP - origTotalBP);
-            newProgressBP = Math.Max(0, oldProgressBP - (1.1 * totalBPDiff));
+            SCM.matchingParts.Clear();
+            SCM.nonmatchingParts.Clear();
+
+            foreach (Part p in EditorLogic.fetch.ship.parts)
+            {
+                ConfigNode match = null;
+                if (!parts.ContainsKey(p.partInfo.name))
+                {
+                    SCM.nonmatchingParts.Add(p, PartCompareResult.NOT_PRESENT);
+                    RP0Debug.Log($"Nonmatching part: {p.partInfo.name}, NOT_PRESENT");
+                    continue;
+                }
+                PartCompareResult bestResult = PartCompareResult.NOT_PRESENT;
+                foreach (ConfigNode cn in parts[p.partInfo.name])
+                {
+                    PartCompareResult res = ComparePart(cn, p);
+                    if (res == PartCompareResult.EQUAL)
+                    {
+                        match = cn;
+                        break;
+                    }
+                    bestResult = (res < bestResult) ? res : bestResult;
+                }
+                if (match != null)
+                {
+                    parts[p.partInfo.name].Remove(match);
+                    SCM.matchingParts.Add(p);
+                }
+                else
+                {
+                    SCM.nonmatchingParts.Add(p, bestResult);
+                    RP0Debug.Log($"Nonmatching part: {p.partInfo.name}, {bestResult}");
+                }
+            }
+
+            double editProgressBP = Formula.GetVesselBuildPoints(VesselProject.GetEffectiveCost(SCM.matchingParts));
+            RP0Debug.Log($"Matching BP: {editProgressBP}");
+
+            newProgressBP = oldProgressBP / origTotalBP * editProgressBP;
+            double additionPenalty = ship.refurbished ? Database.SettingsRecovery.ReflightEditPenalty : Database.SettingsSC.PartAdditionTimePenalty;
+            newProgressBP = Math.Max(0, newProgressBP - (newTotalBP - editProgressBP) * additionPenalty);
+            RP0Debug.Log($"BP after Additive Penalty: {newProgressBP}");
             originalCompletionPercent = oldProgressBP / origTotalBP;
             newCompletionPercent = newProgressBP / newTotalBP;
+            Profiler.EndSample();
         }
 
         public static void UnlockExperimentalParts(List<AvailablePart> availableParts)
@@ -866,7 +981,6 @@ namespace RP0
                 SpaceCenterManagement.Instance.RecoveredVessel.KCTPersistentID = vData?.VesselID;
                 SpaceCenterManagement.Instance.RecoveredVessel.FacilityBuiltIn = vData?.FacilityBuiltIn ?? EditorFacility.None;
                 SpaceCenterManagement.Instance.RecoveredVessel.LCID = vData?.LCID ?? Guid.Empty;
-                SpaceCenterManagement.Instance.RecoveredVessel.LandedAt = FlightGlobals.ActiveVessel.landedAt;
 
                 // The original LC can be missing: it was dismantled or the vessel has no tracking data
                 if (SpaceCenterManagement.Instance.RecoveredVessel.LC == null)
@@ -889,6 +1003,9 @@ namespace RP0
 
                 //check for symmetry parts and remove those references if they can't be found
                 SpaceCenterManagement.Instance.RecoveredVessel.RemoveMissingSymmetry();
+
+                // Lock the vessel's progress to fully built for Refurbishment pipeline
+                SpaceCenterManagement.Instance.RecoveredVessel.progress = SpaceCenterManagement.Instance.RecoveredVessel.buildPoints;
 
                 // debug, save to a file
                 SpaceCenterManagement.Instance.RecoveredVessel.UpdateNodeAndSave("KCTVesselSave", false);
@@ -928,7 +1045,7 @@ namespace RP0
         /// Prefers the active LC, then the first matching one in the active space center.
         /// </summary>
         /// <returns>The LC, or null if there is none</returns>
-        private static LaunchComplex FindRecoveryLC(ProjectType listType)
+        public static LaunchComplex FindRecoveryLC(ProjectType listType)
         {
             LCSpaceCenter sc = SpaceCenterManagement.Instance.ActiveSC;
             LaunchComplexType lcType = listType == ProjectType.SPH ? LaunchComplexType.Hangar : LaunchComplexType.Pad;
@@ -1072,22 +1189,18 @@ namespace RP0
 
         public static bool IsVabRecoveryAvailable(Vessel v)
         {
-            return v != null && v.IsRecoverable && v.IsClearToSave() == ClearToSaveStatus.CLEAR &&
-                   v.GetVesselBuiltAt() != EditorFacility.SPH &&
-                   (v.situation == Vessel.Situations.PRELAUNCH || IsVabRecoveryTechResearched());
+            return CanRecoverForReuse(v) && v.GetVesselBuiltAt() != EditorFacility.SPH;
         }
 
         public static bool IsSphRecoveryAvailable(Vessel v)
         {
-            return v != null && v.IsRecoverable && v.IsClearToSave() == ClearToSaveStatus.CLEAR &&
-                   v.GetVesselBuiltAt() != EditorFacility.VAB;
+            return CanRecoverForReuse(v) && v.GetVesselBuiltAt() != EditorFacility.VAB;
         }
 
-        public static bool IsVabRecoveryTechResearched()
+        private static bool CanRecoverForReuse(Vessel v)
         {
-            string reqTech = Database.SettingsSC.VABRecoveryTech;
-            return string.IsNullOrEmpty(reqTech) ||
-                   ResearchAndDevelopment.GetTechnologyState(reqTech) == RDTech.State.Available;
+            // A kerbal on EVA counts as recoverable too, but can't be put in storage
+            return v != null && !v.isEVA && v.IsRecoverable && v.IsClearToSave() == ClearToSaveStatus.CLEAR;
         }
 
         public static void EnableSimulationLocks()

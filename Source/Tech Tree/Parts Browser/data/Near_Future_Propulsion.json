@@ -605,7 +605,7 @@
     },
     {
         "name": "vasimr-25",
-        "title": "VW-10K VASIMR",
+        "title": "VASIMR Cluster (10 MW)",
         "description": "",
         "mod": "Near Future Propulsion",
         "cost": 40000,
@@ -620,9 +620,9 @@
         "orphan": false,
         "rp0_conf": true,
         "spacecraft": "",
-        "engine_config": "VW10K",
+        "engine_config": "VASIMR10MW",
         "upgrade": false,
-        "entry_cost_mods": "VW-10K-Ar",
+        "entry_cost_mods": "VASIMR-10MW-Ar",
         "identical_part_name": "",
         "module_tags": [
             "EngineLiquidPF"

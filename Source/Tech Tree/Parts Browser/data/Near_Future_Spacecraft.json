@@ -129,6 +129,31 @@
         ]
     },
     {
+        "name": "command-ppd-1",
+        "title": "Inline Station Command",
+        "description": "",
+        "mod": "Near Future Spacecraft",
+        "cost": "10000",
+        "entry_cost": "250000",
+        "category": "COMMAND",
+        "info": "",
+        "year": "2015",
+        "technology": "modernCapsules",
+        "ro": true,
+        "orphan": false,
+        "rp0_conf": true,
+        "spacecraft": "",
+        "engine_config": "",
+        "upgrade": false,
+        "entry_cost_mods": "",
+        "identical_part_name": "",
+        "module_tags": [
+            "Cockpit",
+            "HumanRated",
+            "NoResourceCostMult"
+        ]
+    },
+    {
         "name": "inlineCmdPod",
         "title": "PPD-1 Heavy Command Module",
         "description": "This large command module is optimized for use with Kerlington's PPD series of products. Its seats 2 pilots and 4 passengers. No reaction wheels, but plenty of storage make it an excellent choice for large craft.",

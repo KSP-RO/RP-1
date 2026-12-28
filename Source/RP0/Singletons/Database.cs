@@ -54,6 +54,7 @@ namespace RP0
         public static readonly PersistentDictionaryValueTypes<string, NodeType> NodeTypes = new PersistentDictionaryValueTypes<string, NodeType>();
         public static readonly Dictionary<string, Dictionary<string, HashSet<ExperimentSituations>>> StartCompletedExperiments = new Dictionary<string, Dictionary<string, HashSet<ExperimentSituations>>>();
         public static Dictionary<string, Scenario> CustomScenarios = new Dictionary<string, Scenario>();
+        public static readonly List<AirlaunchTechLevel> AirlaunchCarriers = new List<AirlaunchTechLevel>();
 
         public static readonly SpaceCenterSettings SettingsSC = new SpaceCenterSettings();
         public static readonly CrewSettings SettingsCrew = new CrewSettings();
@@ -119,7 +120,7 @@ namespace RP0
 
     public class KCTDataLoader : LoadingSystem
     {
-        private const int NumLoaders = 8;
+        private const int NumLoaders = 9;
 
         private IEnumerator LoadRoutine()
         {
@@ -148,7 +149,10 @@ namespace RP0
             
             yield return StartCoroutine(LoadConfigurableStartPresets());
             _progress = ++idx;
-            
+
+            yield return StartCoroutine(LoadAirlaunchCarriers());
+            _progress = ++idx;
+
             yield return null;
 
             isReady = true;
@@ -330,6 +334,17 @@ namespace RP0
 
             int actualCount = scenarioDict.Count - 1;
             RP0Debug.Log($"Found {actualCount} scenario{(actualCount > 1 ? "s" : "")}");
+        }
+
+        private IEnumerator LoadAirlaunchCarriers()
+        {
+            Database.AirlaunchCarriers.Clear();
+            foreach (ConfigNode parentNode in GameDatabase.Instance.GetConfigNodes("KCTAIRLAUNCHTECHS"))
+            {
+                foreach (ConfigNode n in parentNode.GetNodes("AIRLAUNCHTECHLEVEL"))
+                    Database.AirlaunchCarriers.Add(new AirlaunchTechLevel(n));
+            }
+            yield return null;
         }
 
         private bool isReady = false;

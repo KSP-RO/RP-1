@@ -81,6 +81,18 @@ namespace RP0InstallChecker
                 $"<color={titleColor}>{titleText}</color>",
                 contentText, KSP.Localization.Localizer.GetStringByTag("#autoLOC_190905"), true, HighLogic.UISkin,
                 true, string.Empty);
+
+            Log("===================================");
+            Log("===================================");
+            Log(titleText);
+            Log(contentText);
+            Log("===================================");
+            Log("===================================");
+        }
+
+        private static void Log(string message)
+        {
+            Debug.Log($"RP0InstallChecker: {message}");
         }
     }
 }

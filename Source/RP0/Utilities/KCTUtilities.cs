@@ -504,7 +504,7 @@ namespace RP0
                 // We *could* insert at the right place to start with, but
                 // that requires changing AddVesselToBuildList, which is used as
                 // a void delegate elsewhere, so...
-                List<VesselProject> lst = newShip.LC.BuildList;
+                var lst = newShip.LC.BuildList;
                 lst.RemoveAt(lst.Count - 1);
                 lst.Insert(oldIdx, newShip);
             }

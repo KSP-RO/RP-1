@@ -150,6 +150,11 @@ namespace RP0.ProceduralAvionics
                 var tn = techNodesForConfig.TechNodes.Values.Last().name;
                 return tn;
             }
+            if (ScienceMode.IsActive)
+            {
+                // Researched levels don't have to be bought
+                return GetProceduralAvionicsConfig(avionicsConfigName).TechNodesSorted.LastOrDefault(techNode => techNode.IsAvailable)?.name ?? string.Empty;
+            }
             if (_unlockedTech.ContainsKey(avionicsConfigName))
             {
                 return _unlockedTech[avionicsConfigName];
@@ -167,7 +172,7 @@ namespace RP0.ProceduralAvionics
 
         internal static int GetUnlockCost(string avionicsConfigName, ProceduralAvionicsTechNode techNode)
         {
-            if (!PartUpgradeManager.Handler.CanHaveUpgrades()) return 0;
+            if (!PartUpgradeManager.Handler.CanHaveUpgrades() || ScienceMode.IsActive) return 0;
 
             string upgdName = GetPartUpgradeName(avionicsConfigName, techNode);
             PartUpgradeHandler.Upgrade upgd = PartUpgradeManager.Handler.GetUpgrade(upgdName);

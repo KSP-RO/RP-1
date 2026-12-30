@@ -513,7 +513,8 @@ namespace RP0.Crew
 
         private void LoadSettings()
         {
-            RetirementEnabled = HighLogic.CurrentGame.Parameters.CustomParams<RP0Settings>().IsRetirementEnabled;
+            // Nobody ever retires in Science games because MaintenanceHandler, which processes it, doesn't exist there
+            RetirementEnabled = HighLogic.CurrentGame.Parameters.CustomParams<RP0Settings>().IsRetirementEnabled && !ScienceMode.IsActive;
             CrewRnREnabled = HighLogic.CurrentGame.Parameters.CustomParams<RP0Settings>().IsCrewRnREnabled;
             IsMissionTrainingEnabled = HighLogic.CurrentGame.Parameters.CustomParams<RP0Settings>().IsMissionTrainingEnabled;
             ProfTrainRate = HighLogic.CurrentGame.Parameters.CustomParams<RP0Settings>().ProfTrainRate;
@@ -832,7 +833,7 @@ namespace RP0.Crew
                 }
             }
 
-            if (newHires.Count > 0)
+            if (RetirementEnabled && newHires.Count > 0)
             {
                 StringBuilder sb = new StringBuilder();
                 sb.Append("Earliest crew retirement dates:");

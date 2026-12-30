@@ -107,6 +107,7 @@
     <Compile Include="Harmony\PlayerProfileInfo.cs" />
     <Compile Include="Harmony\KSCFacilityContextMenu.cs" />
     <Compile Include="Harmony\LaunchSiteFacility.cs" />
+    <Compile Include="Harmony\VesselSpawnDialog.cs" />
     <Compile Include="Harmony\RDTechTree.cs" />
     <Compile Include="Harmony\RDTech.cs" />
     <Compile Include="Harmony\ScienceSubjectWidget.cs" />
@@ -294,6 +295,7 @@
     <Compile Include="Utilities\CraftFileSanitizer.cs" />
     <Compile Include="Utilities\KCTUtilities.cs" />
     <Compile Include="SpaceCenter\SpaceCenterManagement.cs" />
+    <Compile Include="Utilities\ScienceMode.cs" />
     <Compile Include="Utilities\ScienceUtils.cs" />
     <Compile Include="Utilities\TextureScale.cs" />
     <Compile Include="Persistence\KCTVesselTracker.cs" />

@@ -194,8 +194,9 @@ namespace RP0
             if (facility.id.Contains("LaunchPad"))
             {
                 RP0Debug.Log("LaunchPad was repaired.");
-                SpaceCenterManagement.Instance.ActiveSC.ActiveLC.ActiveLPInstance.RefreshDestructionNode();
-                SpaceCenterManagement.Instance.ActiveSC.ActiveLC.ActiveLPInstance.CompletelyRepairNode();
+                // There is no pad if the Hangar is active, which is always the case without SCM
+                SpaceCenterManagement.Instance.ActiveSC.ActiveLC.ActiveLPInstance?.RefreshDestructionNode();
+                SpaceCenterManagement.Instance.ActiveSC.ActiveLC.ActiveLPInstance?.CompletelyRepairNode();
             }
         }
 
@@ -204,7 +205,7 @@ namespace RP0
             if (facility.id.Contains("LaunchPad"))
             {
                 RP0Debug.Log("LaunchPad was damaged.");
-                SpaceCenterManagement.Instance.ActiveSC.ActiveLC.ActiveLPInstance.RefreshDestructionNode();
+                SpaceCenterManagement.Instance.ActiveSC.ActiveLC.ActiveLPInstance?.RefreshDestructionNode();
             }
         }
 

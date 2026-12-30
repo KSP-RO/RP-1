@@ -76,6 +76,10 @@ namespace RP0.Leaders
 
         private static IEnumerable<StrategyConfigRP0> GetAllLeaderStrategies()
         {
+            // Only exists in career games
+            if (StrategySystem.Instance == null)
+                return Enumerable.Empty<StrategyConfigRP0>();
+
             return StrategySystem.Instance.SystemConfig.Strategies
                 .OfType<StrategyConfigRP0>()
                 .Where(s => s.DepartmentName != "Programs");

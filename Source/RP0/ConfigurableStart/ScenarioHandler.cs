@@ -116,7 +116,7 @@ namespace RP0.ConfigurableStart
 
             if (CurrentScenario == null || CurrentScenario.ScenarioName == EmptyScenarioName)
             {
-                if (HighLogic.CurrentGame?.Mode == Game.Modes.CAREER)
+                if (HighLogic.CurrentGame?.Mode == Game.Modes.CAREER || HighLogic.CurrentGame?.Mode == Game.Modes.SCIENCE_SANDBOX)
                     StartCoroutine(ApplySelectedKSCWhenReady());
                 return;
             }
@@ -133,7 +133,7 @@ namespace RP0.ConfigurableStart
                     break;
                 case Game.Modes.SCIENCE_SANDBOX:
                     RP0Debug.Log("Science Mode Detected");
-                    ApplyScenarioToSandbox(CurrentScenario);
+                    ApplyScenarioToCareer(CurrentScenario);
                     break;
                 default:
                     break;
@@ -163,7 +163,9 @@ namespace RP0.ConfigurableStart
         }
 
         /// <summary>
-        /// Validates the scenario and applies every defined field
+        /// Validates the scenario and applies every defined field.
+        /// In Science mode, everything that needs funds, unlock credit, reputation, confidence, programs, contracts,
+        /// facility levels or launch complexes is skipped.
         /// </summary>
         /// <param name="scn"></param>
         public void ApplyScenarioToCareer(Scenario scn)
@@ -182,17 +184,24 @@ namespace RP0.ConfigurableStart
 
         private IEnumerator CheckKSPIntializationAndSetParameters(Scenario scn)
         {
+            // Science mode has no funds, reputation, confidence, contracts, maintenance, programs or facility levels
+            bool isCareer = HighLogic.CurrentGame.Mode == Game.Modes.CAREER;
+
             // make sure that everything has initialized properly first
-            yield return WaitForInitialization(() => ScenarioUpgradeableFacilities.Instance);
             yield return WaitForInitialization(() => ResearchAndDevelopment.Instance);
-            yield return WaitForInitialization(() => Reputation.Instance);
-            yield return WaitForInitialization(() => Funding.Instance);
-            yield return WaitForInitialization(() => Confidence.Instance);
             yield return WaitForInitialization(() => UnlockCreditHandler.Instance);
             yield return WaitForInitialization(() => PartLoader.Instance);
-            yield return WaitForInitialization(() => Contracts.ContractSystem.Instance);
-            yield return WaitForInitialization(() => MaintenanceHandler.Instance);
-            yield return WaitForInitialization(() => ProgramHandler.Instance);
+            yield return WaitForInitialization(() => SpaceCenterManagement.Instance);
+            if (isCareer)
+            {
+                yield return WaitForInitialization(() => ScenarioUpgradeableFacilities.Instance);
+                yield return WaitForInitialization(() => Reputation.Instance);
+                yield return WaitForInitialization(() => Funding.Instance);
+                yield return WaitForInitialization(() => Confidence.Instance);
+                yield return WaitForInitialization(() => Contracts.ContractSystem.Instance);
+                yield return WaitForInitialization(() => MaintenanceHandler.Instance);
+                yield return WaitForInitialization(() => ProgramHandler.Instance);
+            }
             if (TFInterop.IsTestFlightInstalled) yield return WaitForInitialization(() => TFInterop.ManagerScenarioInstance);
 
             // just to be even safer
@@ -208,29 +217,32 @@ namespace RP0.ConfigurableStart
 
                 CareerLog.Instance?.SetStartingScenario(scn.ScenarioName);
 
-                var allProgramsToAccept = scn.AcceptedPrograms.Concat(scn.CompletedPrograms);
-                foreach (Program p in allProgramsToAccept)
+                if (isCareer)
                 {
-                    var newProgram = ProgramHandler.Instance.ActivateProgram(p.name, p.speed);
-                    ApplyProgramParameters(p, newProgram);
-                }
+                    var allProgramsToAccept = scn.AcceptedPrograms.Concat(scn.CompletedPrograms);
+                    foreach (Program p in allProgramsToAccept)
+                    {
+                        var newProgram = ProgramHandler.Instance.ActivateProgram(p.name, p.speed);
+                        ApplyProgramParameters(p, newProgram);
+                    }
 
-                foreach (Program p in scn.CompletedPrograms)
-                {
-                    var complProgram = ProgramHandler.Instance.CompleteProgram(p.name);
-                    ApplyProgramParameters(p, complProgram);
-                }
+                    foreach (Program p in scn.CompletedPrograms)
+                    {
+                        var complProgram = ProgramHandler.Instance.CompleteProgram(p.name);
+                        ApplyProgramParameters(p, complProgram);
+                    }
 
-                if (!string.IsNullOrEmpty(scn.CompletedContracts))
-                {
-                    string[] contractNames = Utilities.ArrayFromCommaSeparatedList(scn.CompletedContracts);
-                    HandleContracts(contractNames, complete: true);
-                }
+                    if (!string.IsNullOrEmpty(scn.CompletedContracts))
+                    {
+                        string[] contractNames = Utilities.ArrayFromCommaSeparatedList(scn.CompletedContracts);
+                        HandleContracts(contractNames, complete: true);
+                    }
 
-                if (!string.IsNullOrEmpty(scn.AcceptedContracts))
-                {
-                    string[] contractNames = Utilities.ArrayFromCommaSeparatedList(scn.AcceptedContracts);
-                    HandleContracts(contractNames, complete: false);
+                    if (!string.IsNullOrEmpty(scn.AcceptedContracts))
+                    {
+                        string[] contractNames = Utilities.ArrayFromCommaSeparatedList(scn.AcceptedContracts);
+                        HandleContracts(contractNames, complete: false);
+                    }
                 }
                 _contractsIterated = true;
 
@@ -243,9 +255,11 @@ namespace RP0.ConfigurableStart
                         null : Utilities.DictionaryFromCommaSeparatedString<string>(scn.PartUnlockFilters, defaultValue: null);
 
                     UnlockTechnologies(techIDs, unlockFilters, scn.UnlockPartUpgrades, scn.UnlockPartsInParentNodes);
+                    // Scenarios can leave out parts that have to be bought, which isn't possible in Science games
+                    ScienceMode.UnlockResearched();
                 }
 
-                if (!string.IsNullOrEmpty(scn.FacilityUpgrades))
+                if (isCareer && !string.IsNullOrEmpty(scn.FacilityUpgrades))
                 {
                     Dictionary<string, int> facilities = Utilities.DictionaryFromCommaSeparatedString<int>(scn.FacilityUpgrades);
                     SetFacilityLevels(facilities);
@@ -274,14 +288,17 @@ namespace RP0.ConfigurableStart
 
                 ApplySelectedKSC();
 
-                foreach (LCData lcData in scn.LCs)
+                if (isCareer)
                 {
-                    var lc = new LaunchComplex(lcData, SpaceCenterManagement.Instance.ActiveSC);
-                    lc.IsOperational = true;
-                    SpaceCenterManagement.Instance.ActiveSC.LaunchComplexes.Add(lc);
+                    foreach (LCData lcData in scn.LCs)
+                    {
+                        var lc = new LaunchComplex(lcData, SpaceCenterManagement.Instance.ActiveSC);
+                        lc.IsOperational = true;
+                        SpaceCenterManagement.Instance.ActiveSC.LaunchComplexes.Add(lc);
+                    }
                 }
 
-                if (scn.StartingRep != null)
+                if (isCareer && scn.StartingRep != null)
                 {
                     SetReputation(scn.StartingRep.GetValueOrDefault(HighLogic.CurrentGame.Parameters.Career.StartingReputation));
                 }
@@ -296,17 +313,17 @@ namespace RP0.ConfigurableStart
                     SpaceCenterManagement.Instance.SciPointsTotal = scn.SciEarned.Value;
                 }
 
-                if (scn.StartingFunds != null)
+                if (isCareer && scn.StartingFunds != null)
                 {
                     SetFunds(scn.StartingFunds.GetValueOrDefault(HighLogic.CurrentGame.Parameters.Career.StartingFunds));
                 }
 
-                if (scn.UnlockCredit != null)
+                if (isCareer && scn.UnlockCredit != null)
                 {
                     UnlockCreditHandler.Instance.SetCredit(scn.UnlockCredit.Value);
                 }
 
-                if (scn.StartingConfidence != null)
+                if (isCareer && scn.StartingConfidence != null)
                 {
                     Confidence.Instance.SetConfidence(scn.StartingConfidence.Value);
                 }
@@ -361,7 +378,7 @@ namespace RP0.ConfigurableStart
             for (int i = 0; i < 3; i++)
                 yield return null;
 
-            if (scn.Applicants != null)
+            if (KSPUtils.CurrentGameIsCareer() && scn.Applicants != null)
             {
                 SpaceCenterManagement.Instance.Applicants = scn.Applicants.Value;
                 RP0Debug.Log($"Set applicants: {scn.Applicants.Value}");
@@ -830,6 +847,8 @@ namespace RP0.ConfigurableStart
 
         private static void ResetLastMaintenanceUpdate(double newUT)
         {
+            if (MaintenanceHandler.Instance == null) return;    // not present in Sandbox and Science mode
+
             try
             {
                 MaintenanceHandler.Instance.lastUpdate = newUT;

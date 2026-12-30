@@ -24,6 +24,11 @@ namespace RP0.Harmony
             double pts = SpaceCenterManagement.Instance.SciPointsTotal;
             if (pts < 0d)
                 pts = 0d;
+
+            // Science games have neither research times nor unlock credit
+            if (ScienceMode.IsActive)
+                return Localizer.Format("#rp0_Widgets_Science_Tooltip_ScienceMode", pts.ToString("N1"));
+
             return Localizer.Format("#rp0_Widgets_Science_Tooltip",
                                     pts.ToString("N1"),
                                     LocalizationHandler.FormatRatioAsPercent(Formula.GetScienceResearchEfficiencyMult(pts), "0.##"),

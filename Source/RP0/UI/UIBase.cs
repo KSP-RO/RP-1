@@ -84,6 +84,8 @@ namespace RP0
                 case UITab.Training:
                 case UITab.NewCourse:
                 case UITab.Naut:
+                    // No crew training in Science mode
+                    return HighLogic.CurrentGame.Mode != Game.Modes.SCIENCE_SANDBOX;
                 default:
                     return true;
             }

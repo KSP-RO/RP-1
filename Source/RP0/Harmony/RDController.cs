@@ -23,7 +23,7 @@ namespace RP0.Harmony
         internal static void Postfix_ShowNodePanel(RDController __instance, RDNode node)
         {
             string techID = node.tech.techID;
-            bool showCredit = node.tech.state == RDTech.State.Available;
+            bool showCredit = node.tech.state == RDTech.State.Available && !ScienceMode.IsActive;
             int techItemIndex = -1;
             bool showProgress = !showCredit && (techItemIndex = SpaceCenterManagement.Instance.TechListIndex(techID)) != -1;
             showCredit |= showProgress;

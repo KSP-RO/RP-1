@@ -23,7 +23,10 @@ namespace RP0
         public TopWindow()
         {
             // Reset the tab on scene changes
-            _currentTab = HighLogic.LoadedSceneIsEditor ? UITab.Tooling : default;
+            if (HighLogic.LoadedSceneIsEditor)
+                _currentTab = ShouldShowTab(UITab.Tooling) ? UITab.Tooling : UITab.Avionics;
+            else
+                _currentTab = default;
             _shouldResetUISize = true;
         }
 

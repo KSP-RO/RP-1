@@ -86,6 +86,11 @@ namespace RP0
 
         private void OnGuiAppLauncherReady()
         {
+            // The only tab in Science games is Avionics, which is just for the editor
+            ApplicationLauncher.AppScenes scenes = ScienceMode.IsActive ?
+                ApplicationLauncher.AppScenes.VAB | ApplicationLauncher.AppScenes.SPH :
+                ApplicationLauncher.AppScenes.ALWAYS & ~ApplicationLauncher.AppScenes.MAINMENU;
+
             _button = ApplicationLauncher.Instance.AddModApplication(
                 ShowWindow,
                 HideWindow,
@@ -93,7 +98,7 @@ namespace RP0
                 null,
                 null,
                 null,
-                ApplicationLauncher.AppScenes.ALWAYS & ~ApplicationLauncher.AppScenes.MAINMENU,
+                scenes,
                 GameDatabase.Instance.GetTexture("RP-1/maintecost", false));
         }
     }

@@ -5092,7 +5092,7 @@
     {
         "name": "ROE-RD0124",
         "title": "RD-0124",
-        "description": "",
+        "description": "The engine is used on the Block I upper stage of the Soyuz-2.1b and Soyuz-2.1v, increasing their payload capacity compared to the Soyuz-2.1a with its older RD-0110. Development began in 1993, with the first flight in 2006.",
         "mod": "ROEngines",
         "cost": 521,
         "entry_cost": 0,
@@ -5109,6 +5109,30 @@
         "upgrade": false,
         "entry_cost_mods": "RD-0124",
         "identical_part_name": "RD-0124",
+        "module_tags": [
+            "EngineLiquidTurbo"
+        ]
+    },
+    {
+        "name": "ROE-RD0124MS",
+        "title": "RD-0124MS",
+        "description": "A significant redesign of the RD-0124 used in the upper stage of the Soyuz-5 launch vehicle. It has twice the thrust, has a higher Isp, and is larger. It houses two independent powerheads in a single frame, each feeding two diagonally opposite chambers. This adds thrust and redundancy and allows the total thrust to be halved to reach higher orbits in a single burn. Development began in 2017, with the first flight in 2026.",
+        "mod": "ROEngines",
+        "cost": 1000,
+        "entry_cost": 0,
+        "category": "STAGED",
+        "info": "",
+        "year": "2020",
+        "technology": "stagedCombustion2019",
+        "era": "",
+        "ro": true,
+        "orphan": false,
+        "rp0_conf": true,
+        "spacecraft": "Soyuz-5",
+        "engine_config": "RD0124MS",
+        "upgrade": false,
+        "entry_cost_mods": "RD-0124MS",
+        "identical_part_name": "",
         "module_tags": [
             "EngineLiquidTurbo"
         ]

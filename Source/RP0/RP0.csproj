@@ -205,6 +205,7 @@
     <Compile Include="Programs\Program.cs" />
     <Compile Include="Programs\ProgramSpaceObject.cs" />
     <Compile Include="Harmony\ModuleAsteroid.cs" />
+    <Compile Include="Harmony\ModuleComet.cs" />
     <Compile Include="Programs\ProgramHandler.cs" />
     <Compile Include="Programs\ProgramHandlerSettings.cs" />
     <Compile Include="Requirements\Requirements.cs" />

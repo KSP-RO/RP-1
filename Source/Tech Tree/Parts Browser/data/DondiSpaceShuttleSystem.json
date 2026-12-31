@@ -280,7 +280,7 @@
         "title": "Orbital Maneuvering System Engine",
         "description": "The AJ10-190 hypergolic engine used for the Shuttle Orbiter's Orbital Maneuvering System. Provides thrust for orbital insertion, rendezvous, and deorbit burns.",
         "mod": "DondiSpaceShuttleSystem",
-        "cost": "8000",
+        "cost": 88,
         "entry_cost": "",
         "category": "ORBITAL",
         "info": "",

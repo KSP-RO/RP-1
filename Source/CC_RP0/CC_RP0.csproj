@@ -112,6 +112,11 @@
     <Compile Include="ParameterFactory\RP1ReturnHomeFactory.cs" />
     <Compile Include="Parameter\SustainedCruiseVesselParam.cs" />
     <Compile Include="ParameterFactory\SustainedCruiseFactory.cs" />
+    <Compile Include="Parameter\LandingWatcher.cs" />
+    <Compile Include="Parameter\PrecisionLandingVesselParam.cs" />
+    <Compile Include="ParameterFactory\PrecisionLandingFactory.cs" />
+    <Compile Include="Parameter\FirstStageLandingVesselParam.cs" />
+    <Compile Include="ParameterFactory\FirstStageLandingFactory.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\RP0\RP0.csproj">

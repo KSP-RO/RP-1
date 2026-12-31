@@ -5,9 +5,9 @@ using UnityEngine;
 namespace RP0.Programs
 {
     /// <summary>
-    /// A real asteroid that exists while its program is active. Defined by ASTEROID nodes in RP0_PROGRAM.
+    /// A real small body that exists while its program is active. Only asteroids are supported so far. Defined by SPACEOBJECT nodes in RP0_PROGRAM.
     /// </summary>
-    public class ProgramAsteroid
+    public class ProgramSpaceObject
     {
         private const string PartName = "PotatoRoid";
         private const double EpochJD = 2433647.5; // UT 0 = 1951-01-01 00:00 in both RSS and Sol
@@ -20,7 +20,7 @@ namespace RP0.Programs
         public string name;
 
         /// <summary>
-        /// Fixes the shape and identifies the asteroid. Must be unique and above 100,000,000, the highest seed stock picks.
+        /// Fixes the shape and identifies the object. Must be unique and above 100,000,000, the highest seed stock picks.
         /// </summary>
         [Persistent]
         public int seed;
@@ -38,7 +38,7 @@ namespace RP0.Programs
         // epoch (JD), SMA (km), eccentricity, inclination, LAN, argument of periapsis, mean anomaly (degrees)
         private readonly List<double[]> _orbits = new List<double[]>();
 
-        public ProgramAsteroid(ConfigNode node)
+        public ProgramSpaceObject(ConfigNode node)
         {
             ConfigNode.LoadObjectFromConfig(this, node);
             foreach (string s in node.GetValues("orbit"))
@@ -52,18 +52,18 @@ namespace RP0.Programs
                 if (valid)
                     _orbits.Add(elements);
                 else
-                    RP0Debug.LogError($"Invalid orbit for program asteroid {name}: {s}");
+                    RP0Debug.LogError($"Invalid orbit for program space object {name}: {s}");
             }
         }
 
-        public static ProgramAsteroid Find(int seed)
+        public static ProgramSpaceObject Find(int seed)
         {
             if (ProgramHandler.Programs == null)
                 return null;
 
             foreach (Program p in ProgramHandler.Programs)
             {
-                foreach (ProgramAsteroid a in p.asteroids)
+                foreach (ProgramSpaceObject a in p.spaceObjects)
                 {
                     if (a.seed == seed)
                         return a;
@@ -90,11 +90,11 @@ namespace RP0.Programs
 
             ProtoVessel pv = HighLogic.CurrentGame.AddVessel(vesselNode);
             GameEvents.onAsteroidSpawned.Fire(pv.vesselRef);
-            RP0Debug.Log($"Spawned program asteroid {name}");
+            RP0Debug.Log($"Spawned program space object {name}");
         }
 
         /// <summary>
-        /// Removes the asteroid unless something is attached to it or close by.
+        /// Removes the object unless something is attached to it or close by.
         /// </summary>
         public void Remove()
         {
@@ -104,18 +104,18 @@ namespace RP0.Programs
 
             if (v.protoVessel.protoPartSnapshots.Count > 1 || HasVisitor(v))
             {
-                RP0Debug.Log($"Keeping program asteroid {name} since it is in use");
+                RP0Debug.Log($"Keeping program space object {name} since it is in use");
                 return;
             }
 
             v.Die();
-            RP0Debug.Log($"Removed program asteroid {name}");
+            RP0Debug.Log($"Removed program space object {name}");
         }
 
         /// <summary>
-        /// Finds a program asteroid within the given distance of the vessel, or captured by it.
+        /// Finds a program space object within the given distance of the vessel, or captured by it.
         /// </summary>
-        public static ProgramAsteroid FindNear(Vessel vessel, double distance, int excludedSeed = 0)
+        public static ProgramSpaceObject FindNear(Vessel vessel, double distance, int excludedSeed = 0)
         {
             Vector3d pos = vessel.GetWorldPos3D();
             foreach (Vessel v in FlightGlobals.Vessels)
@@ -125,7 +125,7 @@ namespace RP0.Programs
 
                 foreach (int s in GetSeeds(v))
                 {
-                    ProgramAsteroid a = s == excludedSeed ? null : Find(s);
+                    ProgramSpaceObject a = s == excludedSeed ? null : Find(s);
                     if (a != null)
                         return a;
                 }
@@ -155,12 +155,12 @@ namespace RP0.Programs
             return seeds;
         }
 
-        private static bool HasVisitor(Vessel asteroid)
+        private static bool HasVisitor(Vessel spaceObject)
         {
-            Vector3d pos = asteroid.GetWorldPos3D();
+            Vector3d pos = spaceObject.GetWorldPos3D();
             foreach (Vessel v in FlightGlobals.Vessels)
             {
-                if (v == asteroid || v.vesselType <= VesselType.Unknown)
+                if (v == spaceObject || v.vesselType <= VesselType.Unknown)
                     continue;
 
                 if ((v.GetWorldPos3D() - pos).sqrMagnitude < KeepDistance * KeepDistance)

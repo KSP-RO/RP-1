@@ -427,13 +427,13 @@ namespace RP0.Programs
             CheckProgramObjectives();
         }
 
-        private IEnumerator SpawnAsteroidsNextFrame(Program p)
+        private IEnumerator SpawnSpaceObjectsNextFrame(Program p)
         {
             yield return null;
             if (!ActivePrograms.Contains(p))
                 yield break;
 
-            foreach (ProgramAsteroid a in p.asteroids)
+            foreach (ProgramSpaceObject a in p.spaceObjects)
                 a.Spawn();
         }
 
@@ -618,7 +618,7 @@ namespace RP0.Programs
             // Deferred so that callers which complete the program or set its state right after activation are done first
             // One such case is ConfigurableStart.
             StartCoroutine(CheckProgramObjectivesNextFrame());
-            StartCoroutine(SpawnAsteroidsNextFrame(activeP));
+            StartCoroutine(SpawnSpaceObjectsNextFrame(activeP));
 
             return activeP;
         }
@@ -638,7 +638,7 @@ namespace RP0.Programs
             ActivePrograms.Remove(p);
             CompletedPrograms.Add(p);
             p.Complete();
-            foreach (ProgramAsteroid a in p.asteroids)
+            foreach (ProgramSpaceObject a in p.spaceObjects)
                 a.Remove();
             // No change needed to ProgramStrategy because reference holds.
             ContractPreLoader.Instance?.ResetGenerationFailure();

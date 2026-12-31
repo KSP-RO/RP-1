@@ -6,9 +6,9 @@ using UnityEngine;
 namespace ContractConfigurator.RP0
 {
     /// <summary>
-    /// Parameter for being near one of the asteroids spawned by a program.
+    /// Parameter for being near one of the space objects spawned by a program.
     /// </summary>
-    public class VisitAsteroid : VesselParameter
+    public class VisitSpaceObject : VesselParameter
     {
         internal const float DEFAULT_UPDATE_FREQUENCY = 0.5f;
 
@@ -17,18 +17,18 @@ namespace ContractConfigurator.RP0
         protected float updateFrequency { get; set; }
 
         /// <summary>
-        /// Seed of the asteroid that was visited, 0 if none
+        /// Seed of the object that was visited, 0 if none
         /// </summary>
         public int VisitedSeed { get; private set; }
 
         private float lastUpdate = 0.0f;
 
-        public VisitAsteroid()
+        public VisitSpaceObject()
             : base(null)
         {
         }
 
-        public VisitAsteroid(double distance, string differentFrom, string title, float updateFrequency)
+        public VisitSpaceObject(double distance, string differentFrom, string title, float updateFrequency)
             : base(title)
         {
             this.distance = distance;
@@ -38,8 +38,8 @@ namespace ContractConfigurator.RP0
 
         protected override string GetParameterTitle()
         {
-            string output = string.IsNullOrEmpty(title) ? $"Be within {distance:N0} m of a tracked near-Earth asteroid" : title;
-            ProgramAsteroid excluded = ProgramAsteroid.Find(GetExcludedSeed());
+            string output = string.IsNullOrEmpty(title) ? $"Be within {distance:N0} m of a tracked space object" : title;
+            ProgramSpaceObject excluded = ProgramSpaceObject.Find(GetExcludedSeed());
             return excluded == null ? output : $"{output} (not {excluded.name})";
         }
 
@@ -76,13 +76,13 @@ namespace ContractConfigurator.RP0
 
         protected override bool VesselMeetsCondition(Vessel vessel)
         {
-            ProgramAsteroid asteroid = ProgramAsteroid.FindNear(vessel, distance, GetExcludedSeed());
-            if (asteroid == null)
+            ProgramSpaceObject spaceObject = ProgramSpaceObject.FindNear(vessel, distance, GetExcludedSeed());
+            if (spaceObject == null)
                 return false;
 
             // Don't overwrite the visit once the parent parameter is done
             if (!(Parent is Contracts.ContractParameter p) || p.State != Contracts.ParameterState.Complete)
-                VisitedSeed = asteroid.seed;
+                VisitedSeed = spaceObject.seed;
 
             return true;
         }
@@ -94,7 +94,7 @@ namespace ContractConfigurator.RP0
 
             ConfiguredContract contract = ConfiguredContract.CompletedContracts.FirstOrDefault(c => c.contractType?.name == differentFrom);
             // The last parameter is the stay, which is what counts as a visit
-            return contract?.GetAllDescendents().OfType<VisitAsteroid>().LastOrDefault(p => p.VisitedSeed != 0)?.VisitedSeed ?? 0;
+            return contract?.GetAllDescendents().OfType<VisitSpaceObject>().LastOrDefault(p => p.VisitedSeed != 0)?.VisitedSeed ?? 0;
         }
     }
 }

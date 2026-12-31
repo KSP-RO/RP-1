@@ -154,7 +154,7 @@ namespace RP0.Programs
 
         public List<string> optionalParams = new List<string>();
 
-        public List<ProgramAsteroid> asteroids = new List<ProgramAsteroid>();
+        public List<ProgramSpaceObject> spaceObjects = new List<ProgramSpaceObject>();
 
         public RequirementBlock RequirementsBlock;
         public RequirementBlock ObjectivesBlock;
@@ -210,7 +210,7 @@ namespace RP0.Programs
             programsToDisableOnAccept = toCopy.programsToDisableOnAccept;
             optionalContracts = toCopy.optionalContracts;
             optionalParams = toCopy.optionalParams;
-            asteroids = toCopy.asteroids;
+            spaceObjects = toCopy.spaceObjects;
             speed = toCopy.speed;
             confidenceCosts = new Dictionary<Speed, float>(toCopy.confidenceCosts);
             repToConfidence = toCopy.repToConfidence;
@@ -275,8 +275,8 @@ namespace RP0.Programs
                     optionalParams.Add(v.name);
             }
 
-            foreach (ConfigNode n in node.GetNodes("ASTEROID"))
-                asteroids.Add(new ProgramAsteroid(n));
+            foreach (ConfigNode n in node.GetNodes("SPACEOBJECT"))
+                spaceObjects.Add(new ProgramSpaceObject(n));
 
             LoadConfidenceCosts(node, confidenceCosts);
         }

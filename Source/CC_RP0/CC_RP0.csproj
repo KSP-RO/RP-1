@@ -112,8 +112,8 @@
     <Compile Include="ParameterFactory\RP1ReturnHomeFactory.cs" />
     <Compile Include="Parameter\SustainedCruiseVesselParam.cs" />
     <Compile Include="ParameterFactory\SustainedCruiseFactory.cs" />
-    <Compile Include="Parameter\VisitAsteroid.cs" />
-    <Compile Include="ParameterFactory\VisitAsteroidFactory.cs" />
+    <Compile Include="Parameter\VisitSpaceObject.cs" />
+    <Compile Include="ParameterFactory\VisitSpaceObjectFactory.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\RP0\RP0.csproj">

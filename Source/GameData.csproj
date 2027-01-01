@@ -671,6 +671,42 @@
     <Content Include="..\GameData\RP-1\Contracts\Earth X-Plane Early\XPlanesSupersonicOptionalLow.cfg">
       <Link>Contracts\Earth X-Plane Early\XPlanesSupersonicOptionalLow.cfg</Link>
     </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jupiter Crewed\Callisto_ESR.cfg">
+      <Link>Contracts\Jupiter Crewed\Callisto_ESR.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jupiter Crewed\Callisto_LandingCrewed.cfg">
+      <Link>Contracts\Jupiter Crewed\Callisto_LandingCrewed.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jupiter Crewed\Callisto_LandingCrewed_Rep.cfg">
+      <Link>Contracts\Jupiter Crewed\Callisto_LandingCrewed_Rep.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jupiter Crewed\Europa_ESR.cfg">
+      <Link>Contracts\Jupiter Crewed\Europa_ESR.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jupiter Crewed\Europa_LandingCrewed.cfg">
+      <Link>Contracts\Jupiter Crewed\Europa_LandingCrewed.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jupiter Crewed\Ganymede_ESR.cfg">
+      <Link>Contracts\Jupiter Crewed\Ganymede_ESR.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jupiter Crewed\Ganymede_LandingCrewed.cfg">
+      <Link>Contracts\Jupiter Crewed\Ganymede_LandingCrewed.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jupiter Crewed\Io_ESR.cfg">
+      <Link>Contracts\Jupiter Crewed\Io_ESR.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jupiter Crewed\Io_LandingCrewed.cfg">
+      <Link>Contracts\Jupiter Crewed\Io_LandingCrewed.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jupiter Crewed\Jupiter_AtmoESR.cfg">
+      <Link>Contracts\Jupiter Crewed\Jupiter_AtmoESR.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jupiter Crewed\Jupiter_OrbitCrewed.cfg">
+      <Link>Contracts\Jupiter Crewed\Jupiter_OrbitCrewed.cfg</Link>
+    </Content>
+    <Content Include="..\GameData\RP-1\Contracts\Jupiter Crewed\Jupiter_OrbitCrewed_Rep.cfg">
+      <Link>Contracts\Jupiter Crewed\Jupiter_OrbitCrewed_Rep.cfg</Link>
+    </Content>
     <Content Include="..\GameData\RP-1\Contracts\Jupiter Moon Landings\Callisto Landing.cfg">
       <Link>Contracts\Jupiter Moon Landings\Callisto Landing.cfg</Link>
     </Content>
